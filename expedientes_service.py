@@ -367,6 +367,7 @@ def _get_process(cur, radicado):
         "tipo_proceso_id", "naturaleza", "juzgado", "etapa_actual", "estado",
         "pretensiones", "medidas_cautelares", "abogado_id", "inmueble_id",
         "fecha_radicacion", "torre_apto",
+        "tipo_tramite_codigo", "calidad", "calidad_motivo", "asesora_deudor",
     ]
     avail = [c for c in wanted if c in cols]
     if not avail:
@@ -842,6 +843,48 @@ def _get_demandados(cur, radicado):
     return [dict(r) for r in cur.fetchall()]
 
 
+def _adjuntar_tramite(cur, lista):
+    """Tipo, calidad y dueño del plazo principal, si las columnas ya existen."""
+    if not lista or "tipo_tramite_codigo" not in _cols(cur, "procesos"):
+        return
+    rads = [str(d.get("radicado_interno") or "") for d in lista if d.get("radicado_interno")]
+    if not rads:
+        return
+    cur.execute(
+        """
+        SELECT radicado_interno, tipo_tramite_codigo, calidad, COALESCE(asesora_deudor, FALSE) AS asesora_deudor
+        FROM procesos
+        WHERE radicado_interno = ANY(%s)
+        """,
+        (rads,),
+    )
+    import fase2_catalogo as cat
+
+    por = {str(r["radicado_interno"]): dict(r) for r in cur.fetchall()}
+    for d in lista:
+        row = por.get(str(d.get("radicado_interno") or ""))
+        if not row:
+            continue
+        tipo = row.get("tipo_tramite_codigo") or ""
+        calidad = row.get("calidad") or ""
+        d["tipo_tramite_codigo"] = tipo
+        d["calidad"] = calidad
+        d["calidad_etiqueta"] = cat.ETIQUETA_CALIDAD.get(calidad, "")
+        tipo_nombre = next((t["nombre"] for t in cat.TIPOS if t["codigo"] == tipo), "")
+        d["tipo_tramite_nombre"] = tipo_nombre
+        plazo = None
+        for codigo in ("EXCEPCIONES", "CONTESTACION", "REQUERIMIENTO", "IMPUGNACION", "TRASLADO"):
+            plazo = cat.plazo(tipo, codigo)
+            if plazo:
+                break
+        if plazo and calidad:
+            info = cat.duenio_plazo(plazo["lado"], calidad)
+            d["reloj_fase2"] = info["duenio"]
+            d["reloj_fase2_nos_toca"] = info["nos_toca"]
+        else:
+            d["reloj_fase2"] = ""
+
+
 def _adjuntar_reloj_listado(cur, lista):
     """Dueño actual y días del tramo abierto (jurídico).
 
@@ -1047,6 +1090,7 @@ def cargar_procesos_general_sin_duplicados(estado_filtro: str = "ACTIVOS"):
                             d[k] = ""
                     lista.append(d)
                 _adjuntar_reloj_listado(cur, lista)
+                _adjuntar_tramite(cur, lista)
                 print(
                     f"[{time.strftime('%H:%M:%S')} UTC] 📂 [EXPEDIENTES] "
                     f"{len(lista)} registros cargados exitosamente "

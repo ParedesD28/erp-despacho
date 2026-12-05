@@ -131,6 +131,8 @@ app.include_router(usuarios_router.router)
 app.include_router(portal_ph_router.router)
 app.include_router(facturacion_mensual_router.router)
 app.include_router(tareas_router.router)
+import fase2_router
+app.include_router(fase2_router.router)
 
 # Configuración global de observabilidad y captura de excepciones
 observability.install_exception_handling(app)
@@ -764,7 +766,22 @@ def contactos(request: Request, buscar_cedula: str | None = None):
             cur.execute(sql, args)
             rows = [dict(r) for r in cur.fetchall()]
             contacto_actual = rows[0] if buscar_cedula and rows else None
-            return render_template("contactos.html", {"request": request, "lista_contactos": rows, "contacto_actual": contacto_actual})
+            canales = []
+            if contacto_actual and expedientes_service._table_exists(cur, "contacto_canales"):
+                cur.execute(
+                    """
+                    SELECT tipo, valor, es_principal, fuente, COALESCE(veces_reportado, 1) AS veces_reportado
+                    FROM contacto_canales
+                    WHERE contacto_id=%s
+                    ORDER BY tipo, es_principal DESC, id
+                    """,
+                    (contacto_actual["id"],),
+                )
+                canales = [dict(r) for r in cur.fetchall()]
+            return render_template(
+                "contactos.html",
+                {"request": request, "lista_contactos": rows, "contacto_actual": contacto_actual, "canales": canales},
+            )
     finally:
         conn.release()
 
@@ -1199,11 +1216,27 @@ def detalle_expediente(request: Request, radicado: str):
                     (proceso.get("inmueble") or {}).get("torre_apto") or ""
                 ).strip()
                 inmueble_bloque, inmueble_apartamento = partir_bloque_apto(torre_actual)
+                reloj_tipo = None
+                tipo_cod = proceso.get("tipo_tramite_codigo")
+                calidad_cod = proceso.get("calidad")
+                if tipo_cod and calidad_cod:
+                    import fase2_catalogo as _cat
+
+                    for codigo_plazo in ("EXCEPCIONES", "CONTESTACION", "REQUERIMIENTO", "IMPUGNACION", "TRASLADO"):
+                        plazo_tipo = _cat.plazo(tipo_cod, codigo_plazo)
+                        if plazo_tipo:
+                            reloj_tipo = _cat.duenio_plazo(plazo_tipo["lado"], calidad_cod)
+                            reloj_tipo["texto"] = plazo_tipo["nombre"]
+                            break
+                    aviso_121 = _cat.marco_alerta("ART_121", calidad_cod)
+                    if reloj_tipo is not None:
+                        reloj_tipo["aviso_121"] = aviso_121["texto"]
                 return render_template(
                     "detalle_expediente_v4.html",
                     {
                         "request": request,
                         "proceso": proceso,
+                        "reloj_tipo": reloj_tipo,
                         "demandantes": demandantes,
                         "demandados": demandados,
                         "obligaciones": obligaciones,
