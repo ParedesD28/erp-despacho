@@ -843,60 +843,54 @@ def _get_demandados(cur, radicado):
 
 
 def _adjuntar_reloj_listado(cur, lista):
-    """Dueño actual y días del tramo abierto (jurídico). No rompe si falta esquema."""
-    if not lista or not _table_exists(cur, "actuaciones_proceso"):
-        return
-    ap_cols = _cols(cur, "actuaciones_proceso")
-    if "responsable" not in ap_cols or "fecha_actuacion" not in ap_cols:
+    """Dueño actual y días del tramo abierto (jurídico).
+
+    Si el término no se puede determinar, el jurídico queda en el Abogado
+    con alerta. El conteo de días no cambia. No rompe si falta el esquema.
+    """
+    if not lista:
         return
     from datetime import date as _date
 
-    import plazos_procesales as pp
+    import reloj_listado
+    import desviaciones_procesales_service as dps
 
-    rads = [
-        str(d.get("radicado_interno") or "")
-        for d in lista
-        if str(d.get("tipo_cartera") or "").upper() == "JURIDICO" and d.get("radicado_interno")
-    ]
-    if not rads:
-        return
-    extra_fin = ", fin_termino_esperado" if "fin_termino_esperado" in ap_cols else ""
-    extra_fin2 = ", fin_termino" if "fin_termino" in ap_cols else ""
-    cur.execute(
-        f"""
-        SELECT DISTINCT ON (radicado_interno)
-            radicado_interno, responsable, fecha_actuacion
-            {extra_fin}{extra_fin2}
-        FROM actuaciones_proceso
-        WHERE radicado_interno = ANY(%s)
-        ORDER BY radicado_interno, fecha_actuacion DESC NULLS LAST, id DESC
-        """,
-        (rads,),
-    )
-    por = {str(r["radicado_interno"]): dict(r) for r in cur.fetchall()}
+    por = {}
+    if _table_exists(cur, "actuaciones_proceso"):
+        ap_cols = _cols(cur, "actuaciones_proceso")
+        if "responsable" in ap_cols and "fecha_actuacion" in ap_cols:
+            rads = [
+                str(d.get("radicado_interno") or "")
+                for d in lista
+                if str(d.get("tipo_cartera") or "").upper() == "JURIDICO" and d.get("radicado_interno")
+            ]
+            if rads:
+                extra_fin = ", fin_termino_esperado" if "fin_termino_esperado" in ap_cols else ""
+                extra_fin2 = ", fin_termino" if "fin_termino" in ap_cols else ""
+                cur.execute(
+                    f"""
+                    SELECT DISTINCT ON (radicado_interno)
+                        radicado_interno, responsable, fecha_actuacion
+                        {extra_fin}{extra_fin2}
+                    FROM actuaciones_proceso
+                    WHERE radicado_interno = ANY(%s)
+                    ORDER BY radicado_interno, fecha_actuacion DESC NULLS LAST, id DESC
+                    """,
+                    (rads,),
+                )
+                por = {str(r["radicado_interno"]): dict(r) for r in cur.fetchall()}
     hoy = _date.today()
     for d in lista:
         row = por.get(str(d.get("radicado_interno") or ""))
-        if not row:
-            continue
-        responsable = row.get("responsable")
-        fecha = row.get("fecha_actuacion")
-        d["reloj_responsable"] = responsable or ""
-        d["reloj_duenio"] = pp.etiqueta_reloj(responsable) if responsable else ""
-        d["reloj_fecha"] = fecha.isoformat() if hasattr(fecha, "isoformat") else str(fecha or "")
-        try:
-            import desviaciones_procesales_service as dps
-
-            d["reloj_dias"] = dps.dias_habiles_entre(fecha, hoy) if fecha else ""
-            d["reloj_semaforo"] = dps.semaforo_dias(responsable, d["reloj_dias"]) if d["reloj_dias"] != "" else ""
-        except Exception:
-            d["reloj_dias"] = ""
-            d["reloj_semaforo"] = ""
-        fin = row.get("fin_termino_esperado") or row.get("fin_termino")
-        if responsable == pp.RESPONSABLE_PARTE and fin:
-            d["reloj_vence"] = fin.isoformat() if hasattr(fin, "isoformat") else str(fin)
-        else:
-            d["reloj_vence"] = ""
+        d.update(
+            reloj_listado.resolver_reloj_listado(
+                tipo_cartera=d.get("tipo_cartera"),
+                actuacion=row,
+                hoy=hoy,
+                dias_habiles=dps.dias_habiles_entre,
+                semaforo=dps.semaforo_dias,
+            )
+        )
 
 
 def _get_actuaciones(cur, radicado):

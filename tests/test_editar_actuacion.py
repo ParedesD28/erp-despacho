@@ -59,7 +59,10 @@ class TemplateEditarActuacionTests(unittest.TestCase):
         class _Proc:
             radicado_interno = "EXP-0003"
 
-        html = Environment().from_string(bloque).render(
+        entorno = Environment()
+        import fechas_display
+        fechas_display.instalar(entorno)
+        html = entorno.from_string(bloque).render(
             timeline=[
                 {
                     "id": 51,

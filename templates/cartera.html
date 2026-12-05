@@ -23,7 +23,7 @@
             <tbody class="divide-y divide-slate-100">
                 {% for gestion in gestiones %}
                 <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-6 py-4 text-xs font-medium text-slate-500 whitespace-nowrap">{{ gestion.fecha_hora }}</td>
+                    <td class="px-6 py-4 text-xs font-medium text-slate-500 whitespace-nowrap">{{ gestion.fecha_hora|fecha }}</td>
                     <td class="px-6 py-4">
                         <div class="font-bold text-slate-800">{{ gestion.deudor_nombre or "Sin registrar" }}</div>
                         <div class="text-xs text-slate-400">CC: {{ gestion.identificacion_deudor }}</div>
@@ -43,7 +43,7 @@
                         {% if gestion.promesa_pago_fecha %}
                             <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-md text-xs font-bold shadow-sm">
                                 <i data-lucide="calendar-check" class="w-4 h-4"></i>
-                                {{ gestion.promesa_pago_fecha }}
+                                {{ gestion.promesa_pago_fecha|fecha }}
                             </span>
                         {% else %}
                             <span class="text-slate-300 text-xs font-medium italic">Sin acuerdo</span>

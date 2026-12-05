@@ -746,7 +746,10 @@ class TimelineTareasCompletadasTests(unittest.TestCase):
             radicado_interno = "EXP-0089"
             medidas_cautelares = ""
 
-        html = Environment().from_string(detalle[start:end]).render(
+        entorno = Environment()
+        import fechas_display
+        fechas_display.instalar(entorno)
+        html = entorno.from_string(detalle[start:end]).render(
             timeline=eventos,
             actuaciones=eventos,
             proceso=_Proc(),
@@ -758,7 +761,7 @@ class TimelineTareasCompletadasTests(unittest.TestCase):
         self.assertIn("Radicar demanda", memoria)
         self.assertIn("data-tareas-hechas", memoria)
         self.assertNotIn("data-tareas-hechas", reloj)
-        self.assertLess(memoria.index("2025-11-04"), memoria.index("Radicar demanda"))
+        self.assertLess(memoria.index("04-11-2025"), memoria.index("Radicar demanda"))
 
     def test_limita_chips_y_cuenta_las_demas(self):
         eventos = [{"id": 4, "fecha": date(2026, 4, 1)}]
@@ -860,7 +863,10 @@ class TemplatesTareasTests(unittest.TestCase):
                 "descripcion": "",
             },
         ]
-        html = Environment().from_string(bloque).render(
+        entorno = Environment()
+        import fechas_display
+        fechas_display.instalar(entorno)
+        html = entorno.from_string(bloque).render(
             tareas_proceso=tareas,
             usuarios_tareas=[],
             request=_Req(),
@@ -874,7 +880,7 @@ class TemplatesTareasTests(unittest.TestCase):
         self.assertIn("Pendiente", html)
         self.assertIn("En progreso", html)
 
-        vacio = Environment().from_string(bloque).render(
+        vacio = entorno.from_string(bloque).render(
             tareas_proceso=[tareas[1], tareas[2]],
             usuarios_tareas=[],
             request=_Req(),

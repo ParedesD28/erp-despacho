@@ -37,7 +37,7 @@
                     <li class="text-xs text-amber-950 bg-white/70 border border-amber-100 rounded-xl px-3 py-2">
                         <span class="font-bold">{{ d.nombre_deudor or d.identificacion_deudor }}</span>
                         · Obligación #{{ d.obligacion_id or '—' }}
-                        · Fecha {{ d.fecha_compromiso }}
+                        · Fecha {{ d.fecha_compromiso|fecha }}
                         · {{ d.cantidad }} registros (ids: {{ d.ids }})
                         · Total ${{ "{:,.0f}".format(d.suma_valores or 0) }}
                     </li>
@@ -83,7 +83,7 @@
                             {{ a.conjunto_residencial or '—' }}{% if a.torre_apto %} · {{ a.torre_apto }}{% endif %}
                             {% if a.obligacion_id %}<div class="text-[10px] text-slate-400 mt-0.5">Oblig. #{{ a.obligacion_id }}</div>{% endif %}
                         </td>
-                        <td class="px-4 py-3 font-medium text-slate-800">{{ a.fecha_compromiso }}</td>
+                        <td class="px-4 py-3 font-medium text-slate-800">{{ a.fecha_compromiso|fecha }}</td>
                         <td class="px-4 py-3 text-right font-bold text-emerald-700">${{ "{:,.0f}".format(a.valor_acordado or 0) }}</td>
                         <td class="px-4 py-3">
                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border
@@ -122,22 +122,6 @@
             <p class="text-xs text-slate-500 mt-1">Los eliminados permanecen en base de datos pero no se listan ni se informan.</p>
         </div>
         {% endif %}
-    </section>
-
-    <section class="bg-white rounded-2xl border border-rose-200 p-5 shadow-xs">
-        <h2 class="text-sm font-bold text-rose-800">Zona de limpieza (datos de prueba)</h2>
-        <p class="text-xs text-slate-500 mt-1">Borra definitivamente todos los acuerdos, sus cuotas y oculta vencimientos/CRM asociados. Escribe exactamente <b>ELIMINAR TODOS</b> para confirmar.</p>
-        <form method="POST" action="/acuerdos/purgar-todos" class="mt-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
-              onsubmit="return confirm('Esta acción borra TODOS los acuerdos de pago de Neon. ¿Continuar?');">
-            <div class="flex-1">
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Confirmación</label>
-                <input type="text" name="confirmacion" required placeholder="ELIMINAR TODOS"
-                       class="w-full rounded-xl border border-rose-200 px-3 py-2 text-sm">
-            </div>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs">
-                Purgar todos los acuerdos
-            </button>
-        </form>
     </section>
 </div>
 

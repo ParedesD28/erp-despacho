@@ -73,6 +73,23 @@ async def cron_sync_rama(request: Request, background_tasks: BackgroundTasks):
     )
 
 
+@router.post("/api/v1/cron/keep-warm")
+def cron_keep_warm(request: Request):
+    """Ping barato para que un cron de Render despierte Neon antes del login.
+
+    No sincroniza la Rama ni escribe datos. Misma llave que /sync-rama.
+    """
+    denied = _require_cron_secret(request)
+    if denied is not None:
+        return denied
+    try:
+        db.ping()
+    except Exception as exc:
+        log_msg("⚠️ [KEEP WARM]", f"No respondió la base: {type(exc).__name__}")
+        return JSONResponse({"ok": False, "db": "down"}, status_code=503)
+    return {"ok": True, "db": "up"}
+
+
 def _render(name: str, context: dict, status_code: int = 200):
     try:
         return templates.TemplateResponse(name, context, status_code=status_code)

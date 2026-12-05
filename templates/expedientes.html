@@ -97,9 +97,13 @@
                             {% if (p.tipo_cartera or 'JURIDICO')|upper == 'PREJURIDICO' %}
                                 <span class="text-[10px] text-slate-400">—</span>
                             {% elif p.reloj_duenio %}
-                                <div class="font-black {% if p.reloj_responsable == 'Parte' %}text-amber-700{% else %}text-sky-700{% endif %}">{{ p.reloj_duenio }}</div>
-                                <div class="text-xs text-slate-500 mt-1">{% if p.reloj_dias != '' and p.reloj_dias is not none %}{{ p.reloj_dias }} d{% endif %}{% if p.reloj_fecha %} · {{ p.reloj_fecha }}{% endif %}</div>
-                                {% if p.reloj_vence %}<div class="text-[10px] text-amber-700 mt-1">vence {{ p.reloj_vence }}</div>{% endif %}
+                                <div class="font-black {% if p.reloj_incierto or p.reloj_responsable == 'Parte' %}text-amber-700{% else %}text-sky-700{% endif %}">{{ p.reloj_duenio }}</div>
+                                {% if p.reloj_incierto %}
+                                <div class="mt-1 inline-block text-[10px] font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded px-1.5 py-0.5">{{ p.reloj_alerta }}</div>
+                                {% else %}
+                                <div class="text-xs text-slate-500 mt-1">{% if p.reloj_dias != '' and p.reloj_dias is not none %}{{ p.reloj_dias }} d{% endif %}{% if p.reloj_fecha %} · {{ p.reloj_fecha|fecha }}{% endif %}</div>
+                                {% if p.reloj_vence %}<div class="text-[10px] text-amber-700 mt-1">vence {{ p.reloj_vence|fecha }}</div>{% endif %}
+                                {% endif %}
                             {% else %}
                                 <span class="text-[10px] text-slate-400">Sin dato</span>
                             {% endif %}

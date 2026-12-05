@@ -10,7 +10,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                     Torre de Control · Despacho Judicial
                 </span>
-                <span class="text-xs text-slate-400 font-medium">Pereira, Colombia · {{ hoy }}</span>
+                <span class="text-xs text-slate-400 font-medium">Pereira, Colombia · {{ hoy|fecha }}</span>
             </div>
             <h1 class="text-2xl font-bold text-slate-900">Panel General de Gestión y Cobranzas</h1>
             <p class="text-xs text-slate-500 mt-1">Supervisión integral de procesos ejecutivos, cartera PH y acuerdos pactados por el Agente IA.</p>
@@ -31,7 +31,7 @@
             </a>
             <a href="/vencimientos" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all">
                 <i data-lucide="calendar" class="w-4 h-4"></i>
-                <span>Calendario de Pagos</span>
+                <span>Agenda y Calendario</span>
             </a>
         </div>
     </header>
@@ -60,7 +60,7 @@
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Cartera Actualizada</h2>
                 <p class="text-xs text-slate-500 mt-0.5">
                     {% if totales_cartera.saldo_calculado_en %}
-                    Última actualización: {{ totales_cartera.saldo_calculado_en }}
+                    Última actualización: {{ totales_cartera.saldo_calculado_en|fecha }}
                     · {{ totales_cartera.obligaciones_incluidas }} obligación(es)
                     {% else %}
                     Aún no se ha calculado. Pulse <b>Actualizar cartera</b> para liquidar.
@@ -86,7 +86,7 @@
                         <i data-lucide="wallet" class="w-4 h-4"></i>
                     </div>
                 </div>
-                <div class="text-2xl lg:text-3xl font-bold text-emerald-700 mt-3">${{ "{:,.0f}".format(totales_cartera.valor_cartera or 0) }}</div>
+                <div class="text-2xl lg:text-3xl font-bold text-emerald-700 mt-3">{% if totales_cartera.actualizado %}${{ "{:,.0f}".format(totales_cartera.valor_cartera or 0) }}{% else %}<span class="text-slate-400">—</span>{% endif %}</div>
                 <p class="text-xs text-slate-500 mt-1">Total actualizado (capital + intereses + honorarios)</p>
             </div>
 
@@ -97,7 +97,7 @@
                         <i data-lucide="landmark" class="w-4 h-4"></i>
                     </div>
                 </div>
-                <div class="text-2xl lg:text-3xl font-bold text-slate-900 mt-3">${{ "{:,.0f}".format(totales_cartera.capital or 0) }}</div>
+                <div class="text-2xl lg:text-3xl font-bold text-slate-900 mt-3">{% if totales_cartera.actualizado %}${{ "{:,.0f}".format(totales_cartera.capital or 0) }}{% else %}<span class="text-slate-400">—</span>{% endif %}</div>
                 <p class="text-xs text-slate-500 mt-1">Saldo de capital pendiente de recaudo</p>
             </div>
 
@@ -108,7 +108,7 @@
                         <i data-lucide="percent" class="w-4 h-4"></i>
                     </div>
                 </div>
-                <div class="text-2xl lg:text-3xl font-bold text-amber-700 mt-3">${{ "{:,.0f}".format(totales_cartera.intereses or 0) }}</div>
+                <div class="text-2xl lg:text-3xl font-bold text-amber-700 mt-3">{% if totales_cartera.actualizado %}${{ "{:,.0f}".format(totales_cartera.intereses or 0) }}{% else %}<span class="text-slate-400">—</span>{% endif %}</div>
                 <p class="text-xs text-slate-500 mt-1">Intereses causados a la fecha de corte</p>
             </div>
 
@@ -119,7 +119,7 @@
                         <i data-lucide="briefcase" class="w-4 h-4"></i>
                     </div>
                 </div>
-                <div class="text-2xl lg:text-3xl font-bold text-indigo-700 mt-3">${{ "{:,.0f}".format(totales_cartera.honorarios or 0) }}</div>
+                <div class="text-2xl lg:text-3xl font-bold text-indigo-700 mt-3">{% if totales_cartera.actualizado %}${{ "{:,.0f}".format(totales_cartera.honorarios or 0) }}{% else %}<span class="text-slate-400">—</span>{% endif %}</div>
                 <p class="text-xs text-slate-500 mt-1">Honorarios sobre base histórica liquidada</p>
             </div>
         </div>
@@ -286,7 +286,7 @@
                         <div class="min-w-0">
                             <p class="font-bold text-xs text-slate-800 truncate">{{ av.nombre_deudor or av.identificacion_deudor }}</p>
                             <p class="text-[11px] text-slate-500 truncate">{{ av.conjunto_residencial or 'PH' }} · {{ av.torre_apto or 'Inmueble' }}</p>
-                            <span class="text-[10px] font-bold text-rose-600">Venció: {{ av.fecha_compromiso }}</span>
+                            <span class="text-[10px] font-bold text-rose-600">Venció: {{ av.fecha_compromiso|fecha }}</span>
                         </div>
                         <div class="text-right shrink-0">
                             <span class="text-xs font-bold text-slate-800 block">${{ "{:,.0f}".format(av.valor_acordado) }}</span>
@@ -315,8 +315,32 @@
                 <a href="/vencimientos" class="text-xs font-bold text-blue-600 hover:text-blue-800">Ver Calendario →</a>
             </div>
 
-            <div class="divide-y divide-slate-100 overflow-y-auto max-h-80 flex-1">
+            <div class="overflow-y-auto max-h-[28rem] flex-1">
+                {% if terminos_vencidos %}
+                <div class="border-b border-rose-100 bg-rose-50/70">
+                    <div class="px-4 py-2 flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Vencidos</span>
+                        <span class="text-[10px] font-bold text-rose-700 bg-white border border-rose-200 px-2 py-0.5 rounded-full">{{ terminos_vencidos|length }}{% if terminos_vencidos_ocultos %} +{{ terminos_vencidos_ocultos }}{% endif %}</span>
+                    </div>
+                    <div class="divide-y divide-rose-100">
+                        {% for t in terminos_vencidos %}
+                        <div class="px-4 py-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold bg-white text-rose-700 px-2 py-0.5 rounded border border-rose-200">{{ t.radicado_interno }}</span>
+                                <p class="font-bold text-xs text-rose-950 mt-1 truncate">{{ t.titulo }}</p>
+                            </div>
+                            <span class="text-xs font-bold text-rose-800 bg-white px-2 py-0.5 rounded border border-rose-300 shrink-0">{{ t.fecha_vencimiento|fecha }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="px-4 py-2 bg-slate-50/80 border-b border-slate-100">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Desde hoy</span>
+                </div>
                 {% if terminos_proximos %}
+                    <div class="divide-y divide-slate-100">
                     {% for t in terminos_proximos %}
                     <div class="p-3.5 hover:bg-blue-50/30 transition-colors flex items-center justify-between gap-3">
                         <div class="min-w-0">
@@ -324,13 +348,17 @@
                             <p class="font-bold text-xs text-slate-800 mt-1 truncate">{{ t.titulo }}</p>
                         </div>
                         <div class="text-right shrink-0">
-                            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 block">{{ t.fecha_vencimiento }}</span>
+                            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 block">{{ t.fecha_vencimiento|fecha }}</span>
                         </div>
                     </div>
                     {% endfor %}
+                    </div>
+                    {% if terminos_proximos_ocultos %}
+                    <p class="px-4 py-2 text-[11px] text-slate-500">Y {{ terminos_proximos_ocultos }} más en la agenda.</p>
+                    {% endif %}
                 {% else %}
                     <div class="p-8 text-center text-slate-400 text-xs">
-                        No hay términos judiciales pendientes para esta semana.
+                        No hay términos judiciales desde hoy.
                     </div>
                 {% endif %}
             </div>

@@ -59,9 +59,12 @@ _MAX_CONN = max(
 
 # IMPORTANTE:
 # psycopg2/libpq espera este parámetro como entero.
+# 20 s cubre un solo despertar de Neon (suele tardar menos de 15 s).
+# El valor anterior, 8 s, se vencía y el siguiente intento sumaba otros 8 s:
+# el login, que es la primera consulta tras el silencio, medía ~17 s.
 _CONNECT_TIMEOUT = max(
     1,
-    _env_int("DB_CONNECT_TIMEOUT", 8),
+    _env_int("DB_CONNECT_TIMEOUT", 20),
 )
 
 _MAX_ATTEMPTS = max(
@@ -75,10 +78,23 @@ _RETRY_DELAY = max(
 )
 
 # Este valor sí puede ser float porque es control interno de Python.
+# Alcanza para un solo connect_timeout. No se usa para encadenar dos.
 _ACQUISITION_TIMEOUT = max(
-    1.0,
-    _env_float("DB_ACQUISITION_TIMEOUT", 12.0),
+    float(_CONNECT_TIMEOUT) + 2.0,
+    _env_float("DB_ACQUISITION_TIMEOUT", float(_CONNECT_TIMEOUT) + 2.0),
 )
+
+
+def reintentar_tras_fallo_lento(duracion_s: float, connect_timeout: float | None = None) -> bool:
+    """True solo si el fallo fue rápido y vale la pena otro intento.
+
+    Un intento que ya esperó casi todo el connect_timeout es Neon despertando
+    o la red colgada. Repetirlo duplica la espera (8 s + 8 s ≈ 17 s en el login).
+    Un fallo inmediato (pool ocupado, rechazo al momento) sí se reintenta.
+    """
+    tope = float(_CONNECT_TIMEOUT if connect_timeout is None else connect_timeout)
+    umbral = max(1.0, tope * 0.75)
+    return float(duracion_s) < umbral
 
 _DSN = os.getenv("DATABASE_URL")
 
@@ -644,6 +660,7 @@ def get_connection() -> PooledConnection:
 
         raw = None
         pool = None
+        inicio_intento = time.monotonic()
 
         try:
 
@@ -677,6 +694,16 @@ def get_connection() -> PooledConnection:
             )
 
         if raw is None:
+
+            duracion_intento = time.monotonic() - inicio_intento
+            if not reintentar_tras_fallo_lento(duracion_intento):
+                _log(
+                    "⏳ [DB]",
+                    "Intento lento agotado; no se repite para no duplicar la espera",
+                    intento=intento,
+                    duracion_s=round(duracion_intento, 2),
+                )
+                break
 
             restante = (
                 _ACQUISITION_TIMEOUT
@@ -770,6 +797,16 @@ def get_connection() -> PooledConnection:
                     raw.close()
                 except Exception:
                     pass
+
+        duracion_intento = time.monotonic() - inicio_intento
+        if not reintentar_tras_fallo_lento(duracion_intento):
+            _log(
+                "⏳ [DB]",
+                "Validación lenta agotada; no se repite para no duplicar la espera",
+                intento=intento,
+                duracion_s=round(duracion_intento, 2),
+            )
+            break
 
         restante = (
             _ACQUISITION_TIMEOUT
@@ -872,6 +909,15 @@ def release_connection(conn) -> None:
 # =============================================================================
 # COMPATIBILIDAD CON start.py
 # =============================================================================
+
+def ping() -> bool:
+    """Una consulta mínima. La usa el cron que despierta Neon."""
+    conn = get_connection()
+    try:
+        return True
+    finally:
+        conn.release()
+
 
 def install_psycopg2_pool() -> None:
     """Compatibilidad con start.py.

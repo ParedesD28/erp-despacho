@@ -43,6 +43,7 @@ M2M_VARS = (
 AUTH_PROPIA = {
     "/api/bot/pdf/{filename}": "URL firmada HMAC con expiración",
     "/api/v1/cron/sync-rama": "X-Cron-Secret",
+    "/api/v1/cron/keep-warm": "X-Cron-Secret",
 }
 
 
