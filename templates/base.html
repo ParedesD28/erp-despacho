@@ -4,6 +4,7 @@
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
  <title>Despacho Digital</title>
+ <link rel="icon" href="/static/img/marca-despacho.svg" type="image/svg+xml">
  <!-- 1. Tailwind vía JSDelivr (rápido, estable y anti-bloqueos en Colombia) -->
  <script src="https://cdn.jsdelivr.net/npm/tailwindcss-cdn@3.4.10/tailwindcss.js"></script>
  <!-- 2. Lucide Icons vía JSDelivr diferido -->
@@ -14,7 +15,7 @@
  {% macro puede(p) -%}{{ p in perms }}{%- endmacro %}
  <aside class="group w-20 hover:w-64 transition-all duration-300 ease-in-out bg-slate-900 text-slate-300 flex flex-col shadow-2xl z-20 relative overflow-hidden">
  <div class="h-16 flex items-center px-6 border-b border-slate-800">
- <i data-lucide="scale" class="w-7 h-7 text-blue-500 flex-shrink-0"></i>
+ <img src="/static/img/marca-despacho.svg" alt="Despacho Digital" width="32" height="32" class="w-8 h-8 rounded-lg flex-shrink-0">
  <h1 class="text-white font-bold text-lg tracking-wide ml-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap">Firma Digital</h1>
  </div>
  <nav class="flex-1 px-3 py-6 space-y-2 overflow-x-hidden overflow-y-auto pointer-events-auto" aria-label="Navegación principal">

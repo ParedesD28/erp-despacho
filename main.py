@@ -154,7 +154,9 @@ def _respuesta_error(request: Request, status_code: int, mensaje: str, headers: 
     if _es_ruta_json(request.url.path):
         return JSONResponse({"error": mensaje}, status_code=status_code, headers=headers)
     return HTMLResponse(
-        f"<!doctype html><meta charset='utf-8'><title>{status_code}</title><p>{mensaje}</p>",
+        f"<!doctype html><meta charset='utf-8'><title>{status_code}</title>"
+        f"<link rel='icon' href='/static/img/marca-despacho.svg' type='image/svg+xml'>"
+        f"<p>{mensaje}</p>",
         status_code=status_code,
         headers=headers,
     )
@@ -331,7 +333,7 @@ async def _flujo_seguridad(request: Request, call_next):
                 getattr(request.state, "perfil_codigo", None)
             )
             return _redirect(home, error="No tienes permiso para esa pantalla")
-    elif path in permisos.PUBLIC_EXACT_PATHS:
+    elif path in permisos.PUBLIC_EXACT_PATHS and path != "/favicon.ico":
         # Ruta pública con sesión válida: hidrata permisos para vistas condicionales.
         token = request.cookies.get(SESSION_COOKIE)
         user_id = verify_session(token)
@@ -476,6 +478,19 @@ def root_compat(request: Request):
         )
         return RedirectResponse(url=destino, status_code=303)
     return render_template("landing_gestionlegal.html", {"request": request})
+
+
+_FAVICON_SVG = Path(__file__).resolve().parent / "static" / "img" / "marca-despacho.svg"
+
+
+@app.head("/favicon.ico", include_in_schema=False)
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(
+        _FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/health")
