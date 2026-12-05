@@ -845,7 +845,13 @@ def _get_demandados(cur, radicado):
 
 def _adjuntar_tramite(cur, lista):
     """Tipo, calidad y dueño del plazo principal, si las columnas ya existen."""
-    if not lista or "tipo_tramite_codigo" not in _cols(cur, "procesos"):
+    if not lista:
+        return
+    try:
+        columnas = _cols(cur, "procesos")
+    except Exception:
+        return
+    if "tipo_tramite_codigo" not in columnas:
         return
     rads = [str(d.get("radicado_interno") or "") for d in lista if d.get("radicado_interno")]
     if not rads:
