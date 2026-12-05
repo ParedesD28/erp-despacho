@@ -231,6 +231,12 @@ def _candidatos_cartera(
         "   AND prev.fecha_envio >= NOW() - INTERVAL '24 hours'"
         ")",
     ]
+    import fase2_cobro
+
+    where.append(fase2_cobro.sql_contacto_no_es_cliente_defensa("c.id"))
+    where.append(
+        f"({fase2_cobro.clausula_proceso_es_cobro('p')} OR p.radicado_interno IS NULL)"
+    )
     params: List[Any] = []
 
     if cartera:
@@ -263,7 +269,7 @@ def _candidatos_cartera(
         JOIN contactos c ON c.id=op.contacto_id
         JOIN inmuebles_ph i ON i.id=o.inmueble_id
         LEFT JOIN LATERAL (
-            SELECT p0.tipo_cartera,p0.radicado_interno
+            SELECT p0.tipo_cartera,p0.radicado_interno,p0.calidad,p0.asesora_deudor
             FROM procesos p0
             JOIN proceso_obligaciones po0
               ON po0.radicado_interno=p0.radicado_interno

@@ -169,6 +169,12 @@ def listar_candidatos(
                 " AND UPPER(BTRIM(COALESCE(i.conjunto_residencial,'')))=UPPER(BTRIM(%s))"
                 "))",
             ]
+            import fase2_cobro
+
+            where.append(fase2_cobro.sql_contacto_no_es_cliente_defensa("deudor.contacto_id"))
+            where.append(
+                f"({fase2_cobro.clausula_proceso_es_cobro('p')} OR p.radicado_interno IS NULL)"
+            )
             params: list[Any] = [int(conjunto_id), conjunto["nombre"]]
 
             if cartera:
@@ -218,7 +224,7 @@ def listar_candidatos(
                     LIMIT 1
                 ) codeudor ON TRUE
                 LEFT JOIN LATERAL (
-                    SELECT p0.tipo_cartera, p0.radicado_interno
+                    SELECT p0.tipo_cartera, p0.radicado_interno, p0.calidad, p0.asesora_deudor
                     FROM procesos p0
                     JOIN proceso_obligaciones po0
                       ON po0.radicado_interno=p0.radicado_interno

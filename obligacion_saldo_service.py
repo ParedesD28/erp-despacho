@@ -307,6 +307,33 @@ def calcular_totales_cartera(
                                   AND UPPER(COALESCE(p_act.estado, 'ACTIVO')) <> 'INACTIVO'
                           )
                   )
+                  AND NOT EXISTS (
+                        SELECT 1
+                        FROM proceso_obligaciones po_def
+                        JOIN procesos p_def
+                          ON p_def.radicado_interno = po_def.radicado_interno
+                        WHERE po_def.obligacion_id = o.id
+                          AND (
+                                COALESCE(p_def.asesora_deudor, FALSE) = TRUE
+                             OR COALESCE(p_def.calidad, '') IN (
+                                    'DEMANDADO_EJECUTADO','ACCIONADO','VINCULADO','DEUDOR','TERCERO'
+                                )
+                          )
+                  )
+                  AND NOT EXISTS (
+                        SELECT 1
+                        FROM obligacion_partes op_cli
+                        JOIN procesos p_cli
+                          ON p_cli.cliente_contacto_id = op_cli.contacto_id
+                        WHERE op_cli.obligacion_id = o.id
+                          AND UPPER(op_cli.rol) = 'DEUDOR'
+                          AND (
+                                COALESCE(p_cli.asesora_deudor, FALSE) = TRUE
+                             OR COALESCE(p_cli.calidad, '') IN (
+                                    'DEMANDADO_EJECUTADO','ACCIONADO','VINCULADO','DEUDOR','TERCERO'
+                                )
+                          )
+                  )
                 ORDER BY o.inmueble_id, o.id DESC
                 """
             )

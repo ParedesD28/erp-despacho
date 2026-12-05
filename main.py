@@ -2228,6 +2228,27 @@ def crm_guardar(
                             "demandado o titular de esta cuenta."
                         )
 
+                if radicado:
+                    cur.execute(
+                        """
+                        SELECT calidad, COALESCE(asesora_deudor, FALSE) AS asesora_deudor
+                        FROM procesos
+                        WHERE radicado_interno=%s
+                        LIMIT 1
+                        """,
+                        (radicado,),
+                    )
+                    proc_cobro = cur.fetchone()
+                    if proc_cobro:
+                        from fase2_cobro import mensaje_si_proceso_defensa
+
+                        bloqueo = mensaje_si_proceso_defensa(
+                            proc_cobro.get("calidad"),
+                            bool(proc_cobro.get("asesora_deudor")),
+                        )
+                        if bloqueo:
+                            raise ValueError(bloqueo)
+
                 cur.execute(
                     """
                     INSERT INTO gestiones_crm
