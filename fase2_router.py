@@ -8,6 +8,7 @@ from psycopg2.extras import RealDictCursor
 
 import db
 import fase2_canales
+import fase2_migracion
 import fase2_titulo
 import fase2_unidades
 import main
@@ -17,6 +18,92 @@ router = APIRouter()
 
 def _plantilla(nombre: str, context: dict, status_code: int = 200):
     return main.render_template(nombre, context, status_code)
+
+
+@router.get("/expedientes/revision-tramite")
+def revision_tramite(request: Request):
+    conn = db.get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT p.radicado_interno, p.naturaleza,
+                       p.tipo_tramite_codigo, p.calidad,
+                       tob.codigo AS tipo_obligacion,
+                       o.fuente_saldo
+                FROM procesos p
+                LEFT JOIN proceso_obligaciones po
+                  ON po.radicado_interno = p.radicado_interno AND po.es_principal
+                LEFT JOIN obligaciones o ON o.id = po.obligacion_id
+                LEFT JOIN tipos_obligacion tob ON tob.id = o.tipo_obligacion_id
+                ORDER BY p.radicado_interno
+                """
+            )
+            filas = []
+            for row in cur.fetchall():
+                propuesta = fase2_migracion.clasificar_existente(
+                    naturaleza=row.get("naturaleza") or "",
+                    tipo_obligacion=row.get("tipo_obligacion") or "",
+                    fuente_saldo=row.get("fuente_saldo") or "",
+                )
+                propuesta["radicado"] = row["radicado_interno"]
+                propuesta["ya_tipo"] = row.get("tipo_tramite_codigo") or ""
+                propuesta["ya_calidad"] = row.get("calidad") or ""
+                filas.append(propuesta)
+        return _plantilla("revision_tramite.html", {"request": request, "filas": filas})
+    finally:
+        conn.release()
+
+
+@router.post("/expedientes/revision-tramite/aplicar")
+def aplicar_tramite_claro(request: Request):
+    conn = db.get_connection()
+    aplicados = 0
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """
+                    SELECT p.radicado_interno, p.naturaleza, p.tipo_tramite_codigo,
+                           tob.codigo AS tipo_obligacion, o.fuente_saldo
+                    FROM procesos p
+                    LEFT JOIN proceso_obligaciones po
+                      ON po.radicado_interno = p.radicado_interno AND po.es_principal
+                    LEFT JOIN obligaciones o ON o.id = po.obligacion_id
+                    LEFT JOIN tipos_obligacion tob ON tob.id = o.tipo_obligacion_id
+                    WHERE p.tipo_tramite_codigo IS NULL
+                    """
+                )
+                for row in cur.fetchall():
+                    propuesta = fase2_migracion.clasificar_existente(
+                        naturaleza=row.get("naturaleza") or "",
+                        tipo_obligacion=row.get("tipo_obligacion") or "",
+                        fuente_saldo=row.get("fuente_saldo") or "",
+                    )
+                    if not propuesta["auto"]:
+                        continue
+                    cur.execute(
+                        """
+                        UPDATE procesos
+                        SET tipo_tramite_codigo=%s,
+                            tipo_tramite_motivo=%s,
+                            calidad=%s,
+                            calidad_motivo=%s
+                        WHERE radicado_interno=%s
+                          AND tipo_tramite_codigo IS NULL
+                        """,
+                        (
+                            propuesta["tipo"],
+                            propuesta["motivo"],
+                            propuesta["calidad"],
+                            propuesta["calidad_motivo"],
+                            row["radicado_interno"],
+                        ),
+                    )
+                    aplicados += cur.rowcount or 0
+    finally:
+        conn.release()
+    return main._redirect("/expedientes/revision-tramite", mensaje=f"Aplicados {aplicados}")
 
 
 @router.get("/liquidador/titulo")
