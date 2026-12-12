@@ -305,7 +305,7 @@
           '<div class="text-[11px] text-slate-500">' + escapeHtml(e.inmueble || '') + ' · $' + Number(e.valor || 0).toLocaleString('es-CO') + '</div></div>' +
           '<form method="POST" action="/acuerdos/eliminar" onsubmit="return confirm(\'¿Eliminar todo el acuerdo y sus cuotas?\');">' +
           '<input type="hidden" name="acuerdo_id" value="' + e.acuerdo_id + '"><input type="hidden" name="next" value="/vencimientos"><button class="px-2 py-1 rounded bg-red-600 text-white font-bold text-[10px]">Eliminar</button></form></div>' +
-          '<div class="mt-2 flex items-center justify-between"><span>Fecha: <b>' + escapeHtml(e.fecha) + '</b></span>' +
+          '<div class="mt-2 flex items-center justify-between"><span>Fecha: <b>' + escapeHtml(e.fecha_texto || e.fecha) + '</b></span>' +
           (e.estado === 'CUMPLIDO'
             ? '✅ Cumplida'
             : '<form method="POST" action="/acuerdos/cumplir"><input type="hidden" name="acuerdo_id" value="' + e.acuerdo_id + '"><input type="hidden" name="cuota_id" value="' + e.cuota_id + '"><button class="px-2 py-1 rounded bg-emerald-600 text-white font-bold text-[10px]">Pagada</button></form>') +
@@ -318,9 +318,9 @@
         (esOtro ? 'border-indigo-200 bg-indigo-50/40' : 'border-blue-200 bg-blue-50/40') +
         ' text-xs"><div class="flex justify-between gap-2"><div><b>' +
         (esOtro ? '＋' : '⚖️') + ' ' + escapeHtml(e.titulo) + '</b><div class="text-[11px] text-slate-500">' + escapeHtml(e.radicado || '') + '</div></div>' +
-        '<form method="POST" action="/vencimientos/anular"><input type="hidden" name="vencimiento_id" value="' + id + '"><button class="px-2 py-1 rounded bg-red-600 text-white font-bold text-[10px]">Anular</button></form></div>' +
+        '<form method="POST" action="/vencimientos/anular" onsubmit="return confirm(\'¿Anular este vencimiento?\');"><input type="hidden" name="vencimiento_id" value="' + id + '"><button class="px-2 py-1 rounded bg-red-600 text-white font-bold text-[10px]">Anular</button></form></div>' +
         (e.observaciones ? '<div class="mt-2 text-[11px] text-slate-600">' + escapeHtml(e.observaciones) + '</div>' : '') +
-        '<div class="mt-2">Fecha: <b>' + escapeHtml(e.fecha) + '</b></div></div>';
+        '<div class="mt-2">Fecha: <b>' + escapeHtml(e.fecha_texto || e.fecha) + '</b></div></div>';
     }).join('');
   }
 

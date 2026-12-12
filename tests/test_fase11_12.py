@@ -87,6 +87,8 @@ class Fase11ContractsTests(unittest.TestCase):
         base = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
         detalle = (ROOT / "templates" / "detalle_expediente_v4.html").read_text(encoding="utf-8")
         env = Environment(loader=DictLoader({"base.html": base, "detalle_expediente_v4.html": detalle}))
+        import fechas_display
+        fechas_display.instalar(env)
         env.get_template("detalle_expediente_v4.html")
 
     def test_navegacion_sms_visible_antes_de_cerrar_sesion(self):

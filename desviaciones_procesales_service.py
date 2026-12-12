@@ -928,14 +928,24 @@ def reloj_abierto(timeline: dict) -> dict:
     abierto = timeline.get("abierto") or {}
     totales = timeline.get("totales") or {}
     responsable = abierto.get("responsable")
+    if not abierto or not str(responsable or "").strip():
+        import reloj_listado
+
+        sin_termino = reloj_listado.reloj_sin_termino()
+        sin_termino["totales"] = totales
+        sin_termino["dias"] = abierto.get("dias")
+        sin_termino["desde"] = abierto.get("desde")
+        return sin_termino
     return {
-        "duenio": abierto.get("duenio") or "—",
+        "duenio": abierto.get("duenio") or pp.etiqueta_reloj(responsable),
         "responsable": responsable,
         "dias": abierto.get("dias"),
         "semaforo": abierto.get("semaforo"),
         "desde": abierto.get("desde"),
         "totales": totales,
         "nos_toca": responsable == pp.RESPONSABLE_PARTE,
+        "incierto": False,
+        "alerta": "",
     }
 
 

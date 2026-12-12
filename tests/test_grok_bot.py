@@ -262,7 +262,6 @@ class LlaveGrokNoAbreAdministracionTests(_Base):
         ("POST", "/admin/usuarios/crear"),
         ("POST", "/admin/usuarios/actualizar"),
         ("POST", "/admin/usuarios/desactivar"),
-        ("POST", "/acuerdos/purgar-todos"),
         ("POST", "/acuerdos/eliminar"),
         ("POST", "/sms/cola/limpiar"),
         ("GET", "/acuerdos"),

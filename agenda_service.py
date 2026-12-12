@@ -19,6 +19,7 @@ from fastapi.responses import StreamingResponse
 
 import db
 from dbrows import names_set
+import fechas_display
 import main
 from vencimientos_estado import ESTADO_COMPLETADO, ESTADO_PENDIENTE, sql_abierto
 
@@ -30,7 +31,6 @@ AGENDA_ROUTE_NAMES = {
     "agenda_cumplir_acuerdo",
     "agenda_anular_acuerdo",
     "agenda_eliminar_acuerdo",
-    "agenda_purgar_acuerdos",
     "agenda_guardar_vencimiento",
     "agenda_completar_vencimiento",
     "agenda_reabrir_vencimiento",
@@ -351,11 +351,13 @@ def _crear_router_agenda() -> APIRouter:
                     tipo_evento = "LEGACY_ACUERDO"
                 else:
                     tipo_evento = "TERMINO_JUDICIAL"
+                fecha_iso = _fecha_json(v.get("fecha_vencimiento"))
                 eventos.append({
                     "id": f"v-{v['id']}",
                     "tipo": tipo_evento,
                     "titulo": v.get("titulo") or "Vencimiento",
-                    "fecha": _fecha_json(v.get("fecha_vencimiento")),
+                    "fecha": fecha_iso,
+                    "fecha_texto": fechas_display.formatear_fecha(fecha_iso),
                     "radicado": v.get("radicado_interno") or "",
                     "observaciones": v.get("observaciones") or "",
                     "categoria": categoria or "TERMINO",
@@ -364,11 +366,13 @@ def _crear_router_agenda() -> APIRouter:
             for c in cuotas:
                 n = int(c.get("numero_cuotas") or 1)
                 nombre = c.get("nombre_deudor") or c.get("identificacion_deudor") or "Persona"
+                fecha_iso = _fecha_json(c.get("fecha_vencimiento"))
                 eventos.append({
                     "id": f"c-{c['id']}",
                     "tipo": "ACUERDO_PAGO",
                     "titulo": f"Cuota {c.get('numero_cuota')}/{n} - {nombre}",
-                    "fecha": _fecha_json(c.get("fecha_vencimiento")),
+                    "fecha": fecha_iso,
+                    "fecha_texto": fechas_display.formatear_fecha(fecha_iso),
                     "valor": float(c.get("valor_cuota") or 0),
                     "estado": c.get("estado") or "PENDIENTE",
                     "deudor": nombre,
@@ -611,64 +615,6 @@ def _crear_router_agenda() -> APIRouter:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     _soft_delete_acuerdo(cur, request, acuerdo_id)
             return main._redirect(dest, mensaje="Acuerdo+eliminado")
-        finally:
-            conn.release()
-
-    @router.post("/acuerdos/purgar-todos", name="agenda_purgar_acuerdos")
-    def agenda_purgar_acuerdos(request: Request, confirmacion: str = Form(...)):
-        """Borra definitivamente todos los acuerdos (uso: limpiar datos de prueba)."""
-        if str(confirmacion or "").strip().upper() != "ELIMINAR TODOS":
-            return main._redirect("/acuerdos", error="Confirmacion+incorrecta")
-        ensure_schema()
-        conn = db.get_connection()
-        try:
-            with conn:
-                with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    cur.execute("SELECT COUNT(*) AS total FROM acuerdos_pago")
-                    antes = int((cur.fetchone() or {}).get("total") or 0)
-                    if _table_exists(cur, "acuerdos_pago_cuotas"):
-                        cur.execute("DELETE FROM acuerdos_pago_cuotas")
-                    if _table_exists(cur, "vencimientos"):
-                        cur.execute(
-                            """
-                            UPDATE vencimientos
-                            SET anulado=TRUE
-                            WHERE tipo='ACUERDO_PAGO'
-                               OR COALESCE(observaciones,'') ILIKE '%Acuerdo #%'
-                            """
-                        )
-                    if _table_exists(cur, "gestiones_crm"):
-                        try:
-                            cur.execute(
-                                """
-                                UPDATE gestiones_crm
-                                SET anulado=TRUE, estado='ANULADO'
-                                WHERE resumen ILIKE '%[ACUERDO DE PAGO #%'
-                                   OR COALESCE(tipo_contacto,'') ILIKE '%Acuerdo%'
-                                """
-                            )
-                        except Exception:
-                            cur.execute(
-                                """
-                                UPDATE gestiones_crm
-                                SET anulado=TRUE
-                                WHERE resumen ILIKE '%[ACUERDO DE PAGO #%'
-                                """
-                            )
-                    cur.execute("DELETE FROM acuerdos_pago")
-                    _audit(
-                        cur,
-                        request,
-                        "PURGAR_ACUERDOS",
-                        "ACUERDO_PAGO",
-                        None,
-                        None,
-                        None,
-                        None,
-                        None,
-                        f"Purga total de acuerdos de prueba: {antes} eliminados",
-                    )
-            return main._redirect("/acuerdos", mensaje=f"Se+eliminaron+{antes}+acuerdos")
         finally:
             conn.release()
 

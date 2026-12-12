@@ -116,6 +116,8 @@ def _timeline():
 
 def _render(perfil: str) -> str:
     env = Environment(loader=FileSystemLoader(str(ROOT / "templates")))
+    import fechas_display
+    fechas_display.instalar(env)
     return env.get_template("detalle_expediente_v4.html").render(
         request=_request(perfil),
         proceso=_proceso(),

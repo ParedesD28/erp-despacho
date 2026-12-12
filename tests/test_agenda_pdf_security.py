@@ -24,7 +24,6 @@ AGENDA_PATHS = {
     "/acuerdos/cumplir",
     "/acuerdos/anular",
     "/acuerdos/eliminar",
-    "/acuerdos/purgar-todos",
     "/vencimientos/guardar",
     "/vencimientos/completar",
     "/vencimientos/reabrir",

@@ -89,6 +89,20 @@ import tareas_router
 app = FastAPI(title="Gestión Judicial ERP", version="2.0.0")
 templates = Jinja2Templates(directory="templates")
 
+import fechas_display
+
+fechas_display.instalar(
+    templates,
+    sms_router.templates,
+    cartas_cobro_router.templates,
+    usuarios_router.templates,
+    portal_ph_router.templates,
+    sync_rama_router.templates,
+    facturacion_mensual_router.templates,
+    tareas_router.templates,
+    agent_supervision.templates,
+)
+
 import api_recaudos
 
 app.include_router(api_recaudos.router)
@@ -202,6 +216,8 @@ def _login_error(request: Request, mensaje: str, status_code: int = 401, headers
 
 
 async def _procesar_login(request: Request, ip: str):
+    import time
+
     try:
         form = await request.form()
         email = str(form.get("email") or "").strip().lower()
@@ -220,11 +236,16 @@ async def _procesar_login(request: Request, ip: str):
                 headers={"Retry-After": str(espera)},
             )
 
+        t_db = time.perf_counter()
         usuario = usuarios_service.obtener_usuario_por_email(email)
+        db_ms = round((time.perf_counter() - t_db) * 1000, 1)
         # Se verifica siempre un bcrypt (hash ficticio si no existe) para no
         # revelar por tiempos si el correo está registrado.
         hash_guardado = usuario.get("password") if usuario else _DUMMY_BCRYPT_HASH
+        t_hash = time.perf_counter()
         password_ok = verify_password(password, hash_guardado)
+        bcrypt_ms = round((time.perf_counter() - t_hash) * 1000, 1)
+        _json_log("INFO", "login_timing", db_ms=db_ms, bcrypt_ms=bcrypt_ms)
         if not usuario or not password_ok:
             rate_limit.limiter.login_failure(ip, email)
             _json_log("INFO", "login_failed", ip=ip)
@@ -587,8 +608,12 @@ def vista_dashboard(request: Request):
                 row_s = cur.fetchone()
                 monto_acuerdos_vigentes = float(row_s["suma"]) if row_s else 0.0
 
-            # 4. Términos Judiciales Próximos (excluye procesos inactivos)
+            # 4. Términos judiciales: desde hoy en «próximos»; los ya pasados
+            # en «vencidos». Una fila por expediente y término.
             terminos_proximos = []
+            terminos_vencidos = []
+            terminos_proximos_ocultos = 0
+            terminos_vencidos_ocultos = 0
             if expedientes_service._table_exists(cur, "vencimientos"):
                 cur.execute(f"""
                     SELECT v.*
@@ -610,9 +635,20 @@ def vista_dashboard(request: Request):
                             AND p_rad.radicado_interno = v.radicado_interno
                             AND UPPER(COALESCE(p_rad.estado, 'ACTIVO')) = 'INACTIVO'
                       )
-                    ORDER BY v.fecha_vencimiento ASC LIMIT 10
+                    ORDER BY v.fecha_vencimiento ASC
                 """)
-                terminos_proximos = [dict(r) for r in cur.fetchall()]
+                import terminos_dashboard
+
+                clasificados = terminos_dashboard.clasificar_terminos(
+                    [dict(r) for r in cur.fetchall()],
+                    hoy,
+                )
+                terminos_proximos, terminos_proximos_ocultos = terminos_dashboard.recortar(
+                    clasificados["proximos"], 15
+                )
+                terminos_vencidos, terminos_vencidos_ocultos = terminos_dashboard.recortar(
+                    clasificados["vencidos"], 15
+                )
 
             # 4b. Alertas de sync Rama (in-ERP)
             import sync_procesos_service
@@ -655,6 +691,9 @@ def vista_dashboard(request: Request):
                 "acuerdos_proximos": acuerdos_proximos,
                 "monto_acuerdos_vigentes": monto_acuerdos_vigentes,
                 "terminos_proximos": terminos_proximos,
+                "terminos_vencidos": terminos_vencidos,
+                "terminos_proximos_ocultos": terminos_proximos_ocultos,
+                "terminos_vencidos_ocultos": terminos_vencidos_ocultos,
                 "alertas_sync_unread": alertas_sync_unread,
                 "alertas_sync_recientes": alertas_sync_recientes,
                 "totales_cartera": totales_cartera,
@@ -1075,7 +1114,10 @@ def detalle_expediente(request: Request, radicado: str):
                 demandados = expedientes_service._get_demandados(cur, radicado)
                 actuaciones = expedientes_service._get_actuaciones(cur, radicado)
                 timeline = {"eventos": actuaciones, "tramos": [], "abierto": None, "totales": {"despacho": 0, "firma": 0}}
-                reloj = {"duenio": "—", "dias": None, "semaforo": None, "totales": timeline["totales"], "nos_toca": False}
+                import reloj_listado
+
+                reloj = reloj_listado.reloj_sin_termino()
+                reloj["totales"] = timeline["totales"]
                 try:
                     import desviaciones_procesales_service as dps
 

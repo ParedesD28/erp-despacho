@@ -24,19 +24,23 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            <div id="stats-cargando" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold">
+                <span class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
+                <span>Cargando…</span>
+            </div>
             <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
                 <span class="text-slate-400">Total:</span>
-                <span id="stat-total" class="font-bold">0</span>
+                <span id="stat-total" class="font-bold text-slate-400" data-cargando="1">…</span>
             </div>
             <div id="stat-agent-wrap" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium">
                 <span class="w-2 h-2 rounded-full bg-blue-500"></span>
                 <span>IA:</span>
-                <span id="stat-agent" class="font-bold">0</span>
+                <span id="stat-agent" class="font-bold text-slate-400" data-cargando="1">…</span>
             </div>
             <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-medium">
                 <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                 <span>Humano:</span>
-                <span id="stat-human" class="font-bold">0</span>
+                <span id="stat-human" class="font-bold text-slate-400" data-cargando="1">…</span>
             </div>
             <div id="conexion" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-slate-50 border-slate-200 text-slate-600 text-xs font-medium">
                 <span id="conexion-dot" class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
@@ -238,10 +242,32 @@ function parseFecha(fechaStr) {
     return isNaN(d.getTime()) ? null : d;
 }
 
-function formatHora(fechaStr) {
+function partesBogota(fechaStr) {
     const d = parseFecha(fechaStr);
-    if (!d) return '';
-    return d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    if (!d) return null;
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Bogota',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    const partes = {};
+    fmt.formatToParts(d).forEach(p => { if (p.type !== 'literal') partes[p.type] = p.value; });
+    return partes;
+}
+
+function formatHora(fechaStr) {
+    const p = partesBogota(fechaStr);
+    if (!p) return '';
+    let hora = parseInt(p.hour, 10);
+    const sufijo = hora < 12 ? 'a. m.' : 'p. m.';
+    hora = hora % 12 || 12;
+    return String(hora).padStart(2, '0') + ':' + p.minute + ' ' + sufijo;
+}
+
+function formatFechaCorta(fechaStr) {
+    const p = partesBogota(fechaStr);
+    if (!p) return '';
+    return p.day + '-' + p.month + '-' + p.year;
 }
 
 function inicioDia(d) {
@@ -256,7 +282,7 @@ function etiquetaDia(fechaStr) {
     const unDia = 24 * 60 * 60 * 1000;
     if (diff === 0) return 'Hoy';
     if (diff === unDia) return 'Ayer';
-    return d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return formatFechaCorta(fechaStr) || d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 function claveDia(fechaStr) {
@@ -265,13 +291,31 @@ function claveDia(fechaStr) {
     return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
+function pintarContador(id, valor) {
+    const el = document.getElementById(id);
+    el.textContent = valor;
+    el.classList.remove('text-slate-400');
+    el.removeAttribute('data-cargando');
+}
+
+function marcarStatsSinDato() {
+    const aviso = document.getElementById('stats-cargando');
+    if (aviso) {
+        aviso.classList.remove('hidden');
+        aviso.querySelector('span:last-child').textContent = 'Sin datos';
+    }
+    ['stat-total', 'stat-agent', 'stat-human'].forEach(id => pintarContador(id, '—'));
+}
+
 function renderStats(avisoIa) {
+    const aviso = document.getElementById('stats-cargando');
+    if (aviso) aviso.classList.add('hidden');
     const total = conversaciones.length;
     const human = conversaciones.filter(x => String(x.mode_current || x.modo || '').toUpperCase() === 'HUMANO').length;
     const agent = total - human;
-    document.getElementById('stat-total').textContent = total;
-    document.getElementById('stat-agent').textContent = agent;
-    document.getElementById('stat-human').textContent = human;
+    pintarContador('stat-total', total);
+    pintarContador('stat-agent', agent);
+    pintarContador('stat-human', human);
 
     const wrap = document.getElementById('stat-agent-wrap');
     const banner = document.getElementById('aviso-ia');
@@ -393,6 +437,7 @@ async function cargarConversaciones() {
         document.getElementById('conexion-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
         document.getElementById('conexion-text').textContent = 'Desconectado';
         document.getElementById('lista').innerHTML = `<div class="p-8 text-center text-rose-500 text-xs">${escapeHtml(e.message)}</div>`;
+        if (document.getElementById('stat-total').getAttribute('data-cargando') === '1') marcarStatsSinDato();
     }
 }
 

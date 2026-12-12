@@ -55,7 +55,7 @@
             {% else %}
             <span>Tarea libre</span>
             {% endif %}
-            {% if t.fecha_vencimiento %}<span>vence {{ t.fecha_vencimiento }}</span>{% endif %}
+            {% if t.fecha_vencimiento %}<span>vence {{ t.fecha_vencimiento|fecha }}</span>{% endif %}
             <span>{{ t.estado }}</span>
             {% if t.es_automatica %}<span class="font-bold text-indigo-700">plazo</span>{% endif %}
           </div>
