@@ -59,14 +59,40 @@ ETIQUETA_CALIDAD = {
 }
 
 TIPOS = (
-    {"codigo": "EJECUTIVO_PH", "nombre": "Ejecutivo de propiedad horizontal", "plazos_automaticos": True, "aplica_317": True},
-    {"codigo": "EJECUTIVO_SINGULAR", "nombre": "Ejecutivo singular", "plazos_automaticos": True, "aplica_317": True},
-    {"codigo": "MONITORIO", "nombre": "Monitorio", "plazos_automaticos": True, "aplica_317": True},
-    {"codigo": "RESTITUCION", "nombre": "Restitución de inmueble arrendado", "plazos_automaticos": True, "aplica_317": True},
-    {"codigo": "INSOLVENCIA_PNNC", "nombre": "Insolvencia de persona natural no comerciante", "plazos_automaticos": False, "aplica_317": True},
-    {"codigo": "TUTELA", "nombre": "Acción de tutela", "plazos_automaticos": True, "aplica_317": False},
-    {"codigo": "VERBAL", "nombre": "Verbal civil o comercial", "plazos_automaticos": True, "aplica_317": True},
+    {"codigo": "EJECUTIVO_PH", "nombre": "Ejecutivo de propiedad horizontal", "plazos_automaticos": True, "aplica_317": True, "activo": True},
+    {"codigo": "EJECUTIVO_SINGULAR", "nombre": "Ejecutivo singular", "plazos_automaticos": True, "aplica_317": True, "activo": True},
+    {"codigo": "EJECUTIVO_ALIMENTOS", "nombre": "Ejecutivo de alimentos", "plazos_automaticos": True, "aplica_317": True, "activo": True},
+    {"codigo": "MONITORIO", "nombre": "Monitorio", "plazos_automaticos": True, "aplica_317": True, "activo": True},
+    {"codigo": "RESTITUCION", "nombre": "Restitución de inmueble arrendado", "plazos_automaticos": True, "aplica_317": True, "activo": True},
+    {"codigo": "INSOLVENCIA_PNNC", "nombre": "Insolvencia de persona natural no comerciante", "plazos_automaticos": False, "aplica_317": True, "activo": True},
+    {"codigo": "TUTELA", "nombre": "Acción de tutela", "plazos_automaticos": True, "aplica_317": False, "activo": True},
+    {"codigo": "VERBAL", "nombre": "Verbal civil o comercial", "plazos_automaticos": True, "aplica_317": True, "activo": True},
 )
+
+# El procedimiento viejo (EJECUTIVO / VERBAL) sale del tipo. Lo que no crea
+# obligación de cartera queda en VERBAL: el preflight exige obligación a todo
+# lo que no es verbal. Monitorio y los ejecutivos sí crean obligación.
+_NATURALEZA_EJECUTIVO = frozenset({
+    "EJECUTIVO_PH",
+    "EJECUTIVO_SINGULAR",
+    "EJECUTIVO_ALIMENTOS",
+    "MONITORIO",
+})
+
+NOMBRE_CORTO = {
+    "EJECUTIVO_PH": "Ejecutivo PH",
+    "EJECUTIVO_SINGULAR": "Ejecutivo singular",
+    "EJECUTIVO_ALIMENTOS": "Ejecutivo de alimentos",
+    "MONITORIO": "Monitorio",
+    "RESTITUCION": "Restitución",
+    "INSOLVENCIA_PNNC": "Insolvencia",
+    "TUTELA": "Tutela",
+    "VERBAL": "Verbal",
+}
+
+_CALIDADES_PARTE = (CALIDAD_DEMANDANTE, CALIDAD_DEMANDADO, CALIDAD_TERCERO)
+_CALIDADES_TUTELA = (CALIDAD_ACCIONANTE, CALIDAD_ACCIONADO, CALIDAD_VINCULADO, CALIDAD_TERCERO)
+_CALIDADES_INSOLVENCIA = (CALIDAD_DEUDOR, CALIDAD_ACREEDOR, CALIDAD_TERCERO)
 
 # Unidad en días calendario para los plazos de tutela aún no confirmados:
 # el aviso sale antes y no se vence en silencio. Se puede cambiar en la tabla.
@@ -81,7 +107,7 @@ _PLAZOS_EJECUTIVO = (
 )
 
 PLAZOS = []
-for _tipo in ("EJECUTIVO_PH", "EJECUTIVO_SINGULAR"):
+for _tipo in ("EJECUTIVO_PH", "EJECUTIVO_SINGULAR", "EJECUTIVO_ALIMENTOS"):
     for fila in _PLAZOS_EJECUTIVO:
         PLAZOS.append({"tipo": _tipo, "codigo": fila[0], "nombre": fila[1], "dias": fila[2], "unidad": fila[3], "lado": fila[4], "base": fila[5], "es_alerta": fila[6]})
 
@@ -126,6 +152,9 @@ ETAPAS = {
     "VERBAL": ("Demanda", "Inadmisión", "Admisión", "Contestación", "Audiencias", "Sentencia", "Recursos", "Terminación"),
 }
 ETAPAS["EJECUTIVO_SINGULAR"] = ETAPAS["EJECUTIVO_PH"]
+ETAPAS["EJECUTIVO_ALIMENTOS"] = ETAPAS["EJECUTIVO_PH"]
+
+_TIPOS_POR_CODIGO = {t["codigo"]: t for t in TIPOS}
 
 
 def plazos_de(tipo: str) -> list[dict]:
@@ -165,6 +194,146 @@ def duenio_plazo(lado: str, calidad: Optional[str]) -> dict:
     if lado_n == LADO_AMBOS or lado_n == nuestro:
         return {"duenio": "Abogado", "nos_toca": True, "incierto": False, "alerta": ""}
     return {"duenio": "Contraparte", "nos_toca": False, "incierto": False, "alerta": ""}
+
+
+def nombre_tipo(codigo: Optional[str]) -> str:
+    fila = _TIPOS_POR_CODIGO.get(str(codigo or "").strip().upper())
+    return fila["nombre"] if fila else ""
+
+
+def naturaleza_de_tipo(codigo: Optional[str]) -> Optional[str]:
+    """EJECUTIVO o VERBAL. None si el código no está en el catálogo."""
+    codigo_n = str(codigo or "").strip().upper()
+    if codigo_n not in _TIPOS_POR_CODIGO:
+        return None
+    if codigo_n in _NATURALEZA_EJECUTIVO:
+        return "EJECUTIVO"
+    return "VERBAL"
+
+
+def calidades_de(codigo: Optional[str]) -> tuple[str, ...]:
+    codigo_n = str(codigo or "").strip().upper()
+    if codigo_n == "TUTELA":
+        return _CALIDADES_TUTELA
+    if codigo_n == "INSOLVENCIA_PNNC":
+        return _CALIDADES_INSOLVENCIA
+    if codigo_n in _TIPOS_POR_CODIGO:
+        return _CALIDADES_PARTE
+    return tuple(ETIQUETA_CALIDAD)
+
+
+def opciones_tramite() -> list[dict]:
+    """Catálogo para los formularios: tipo, procedimiento derivado y calidades."""
+    salida = []
+    for tipo in TIPOS:
+        if tipo.get("activo", True) is False:
+            continue
+        codigo = tipo["codigo"]
+        salida.append({
+            "codigo": codigo,
+            "nombre": tipo["nombre"],
+            "nombre_corto": NOMBRE_CORTO.get(codigo, tipo["nombre"]),
+            "naturaleza": naturaleza_de_tipo(codigo),
+            "plazos_automaticos": bool(tipo.get("plazos_automaticos", True)),
+            "aplica_317": bool(tipo.get("aplica_317", True)),
+            "calidades": [
+                {"codigo": c, "etiqueta": ETIQUETA_CALIDAD[c]}
+                for c in calidades_de(codigo)
+            ],
+        })
+    return salida
+
+
+def contexto_tramite() -> dict:
+    opciones = opciones_tramite()
+    return {
+        "tipos_tramite": opciones,
+        "calidades_por_tipo": {o["codigo"]: o["calidades"] for o in opciones},
+        "etiquetas_calidad": ETIQUETA_CALIDAD,
+    }
+
+
+def sugerir_tipo_inicial(proceso: Optional[dict], obligacion: Optional[dict] = None) -> str:
+    """Lo ya guardado, o la señal clara (cuotas, título, verbal). Si no hay señal, vacío."""
+    actual = str((proceso or {}).get("tipo_tramite_codigo") or "").strip().upper()
+    if actual in _TIPOS_POR_CODIGO:
+        return actual
+    obl = str((obligacion or {}).get("tipo_obligacion_codigo") or "").strip().upper()
+    naturaleza = str((proceso or {}).get("naturaleza") or "").strip().upper()
+    if obl == "CUOTAS_ADMINISTRACION":
+        return "EJECUTIVO_PH"
+    if obl in {"PAGARE", "LETRA_CAMBIO"}:
+        return "EJECUTIVO_SINGULAR"
+    if naturaleza == "VERBAL":
+        return "VERBAL"
+    return ""
+
+
+def sugerir_calidad_inicial(proceso: Optional[dict], tipo: str) -> str:
+    actual = str((proceso or {}).get("calidad") or "").strip().upper()
+    permitidas = calidades_de(tipo) if tipo else ()
+    if actual in permitidas:
+        return actual
+    if CALIDAD_DEMANDANTE in permitidas:
+        return CALIDAD_DEMANDANTE
+    if permitidas:
+        return permitidas[0]
+    return actual
+
+
+def preparar_clasificacion(
+    *,
+    tipo_tramite_codigo: str = "",
+    calidad: str = "",
+    naturaleza: str = "",
+    tipo_obligacion_codigo: str = "",
+    exigir_tramite: bool = False,
+) -> dict:
+    """Una sola clasificación. El tipo manda sobre naturaleza.
+
+    Sin tipo y sin exigirlo, se conserva la naturaleza vieja (radicaciones
+    que todavía no envían el catálogo).
+    """
+    tipo = str(tipo_tramite_codigo or "").strip().upper()
+    calidad_n = str(calidad or "").strip().upper()
+    naturaleza_in = str(naturaleza or "").strip().upper()
+    obl = str(tipo_obligacion_codigo or "").strip().upper()
+
+    if not tipo:
+        if exigir_tramite or calidad_n:
+            raise ValueError("Elige el tipo de trámite.")
+        if naturaleza_in not in {"EJECUTIVO", "VERBAL"}:
+            raise ValueError("La naturaleza debe ser EJECUTIVO o VERBAL")
+        return {
+            "tipo_tramite_codigo": "",
+            "calidad": "",
+            "naturaleza": naturaleza_in,
+            "tipo_tramite_motivo": "",
+            "calidad_motivo": "",
+        }
+
+    derivada = naturaleza_de_tipo(tipo)
+    if derivada is None:
+        raise ValueError("Ese tipo de trámite no está en el catálogo.")
+    if not calidad_n:
+        raise ValueError("Elige la calidad en la que actuamos.")
+    if calidad_n not in calidades_de(tipo):
+        raise ValueError("Esa calidad no corresponde a este tipo de trámite.")
+    if tipo == "EJECUTIVO_PH" and obl and obl != "CUOTAS_ADMINISTRACION":
+        raise ValueError(
+            "El ejecutivo de propiedad horizontal se registra con cuotas de administración."
+        )
+    if obl == "CUOTAS_ADMINISTRACION" and tipo != "EJECUTIVO_PH" and derivada == "EJECUTIVO":
+        raise ValueError(
+            "Las cuotas de administración corresponden al ejecutivo de propiedad horizontal."
+        )
+    return {
+        "tipo_tramite_codigo": tipo,
+        "calidad": calidad_n,
+        "naturaleza": derivada,
+        "tipo_tramite_motivo": f"Elegido en el expediente: {nombre_tipo(tipo)}.",
+        "calidad_motivo": f"Calidad elegida: {ETIQUETA_CALIDAD.get(calidad_n, calidad_n)}.",
+    }
 
 
 def marco_alerta(codigo: str, calidad: Optional[str]) -> dict:

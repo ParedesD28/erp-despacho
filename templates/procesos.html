@@ -20,14 +20,25 @@
 
         <form method="POST" action="/crear_expediente_completo" class="space-y-6" onsubmit="return validarFormulario()">
             <section class="bg-slate-50 p-5 rounded-lg border border-slate-200">
-                <h2 class="font-semibold text-slate-800 mb-4">1. Procedimiento y cartera</h2>
+                <h2 class="font-semibold text-slate-800 mb-1">1. Tipo de trámite y cartera</h2>
+                <p class="text-sm text-slate-500 mb-4">El tipo de trámite define el procedimiento. La calidad dice de qué lado actuamos.</p>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <input type="hidden" id="naturaleza" name="naturaleza" value="EJECUTIVO">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Procedimiento *</label>
-                        <select id="naturaleza" name="naturaleza" required class="w-full px-4 py-2.5 border rounded-md">
-                            <option value="EJECUTIVO">Ejecutivo</option>
-                            <option value="VERBAL">Verbal</option>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1" for="tipo_tramite_codigo">Tipo de trámite *</label>
+                        <select id="tipo_tramite_codigo" name="tipo_tramite_codigo" required class="w-full px-4 py-2.5 border rounded-md">
+                            {% for t in tipos_tramite|default([], true) %}
+                            <option value="{{ t.codigo }}" data-naturaleza="{{ t.naturaleza }}" {% if t.codigo == 'EJECUTIVO_PH' %}selected{% endif %}>{{ t.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1" for="calidad">Calidad en la que actuamos *</label>
+                        <select id="calidad" name="calidad" required class="w-full px-4 py-2.5 border rounded-md">
+                            {% for c in (calidades_por_tipo|default({}, true)).get('EJECUTIVO_PH', []) %}
+                            <option value="{{ c.codigo }}" {% if c.codigo == 'DEMANDANTE_EJECUTANTE' %}selected{% endif %}>{{ c.etiqueta }}</option>
+                            {% endfor %}
                         </select>
                     </div>
 
@@ -269,8 +280,62 @@ function configurarRadicacion(){
             : '<strong>Ejecutivo → '+(opt?.text || 'obligación')+'</strong>: se crea una obligación financiera vinculada al expediente.');
 }
 
-document.getElementById('naturaleza').addEventListener('change', configurarRadicacion);
-document.getElementById('tipo_obligacion').addEventListener('change', configurarRadicacion);
+const CALIDADES_RADICACION = {{ calidades_por_tipo|default({}, true)|tojson }};
+let _sincronizandoTramite = false;
+
+function pintarCalidades(tipo){
+    const sel = document.getElementById('calidad');
+    if(!sel) return;
+    const prev = sel.value;
+    const lista = (CALIDADES_RADICACION && CALIDADES_RADICACION[tipo]) || [];
+    sel.innerHTML = '';
+    lista.forEach(item => {
+        const o = document.createElement('option');
+        o.value = item.codigo;
+        o.textContent = item.etiqueta;
+        sel.appendChild(o);
+    });
+    if(lista.some(item => item.codigo === prev)) sel.value = prev;
+    else if(lista.some(item => item.codigo === 'DEMANDANTE_EJECUTANTE')) sel.value = 'DEMANDANTE_EJECUTANTE';
+    else if(lista.length) sel.value = lista[0].codigo;
+}
+
+function sincronizarTipo(){
+    if(_sincronizandoTramite) return;
+    _sincronizandoTramite = true;
+    try {
+        const sel = document.getElementById('tipo_tramite_codigo');
+        const opt = sel.options[sel.selectedIndex];
+        document.getElementById('naturaleza').value = opt?.dataset.naturaleza || 'EJECUTIVO';
+        const obl = document.getElementById('tipo_obligacion');
+        if(sel.value === 'EJECUTIVO_PH' && obl && [...obl.options].some(o => o.value === 'CUOTAS_ADMINISTRACION') && obl.value !== 'CUOTAS_ADMINISTRACION'){
+            obl.value = 'CUOTAS_ADMINISTRACION';
+        } else if(sel.value !== 'EJECUTIVO_PH' && (opt?.dataset.naturaleza === 'EJECUTIVO') && obl && obl.value === 'CUOTAS_ADMINISTRACION'){
+            const otra = [...obl.options].find(o => o.value && o.value !== 'CUOTAS_ADMINISTRACION');
+            if(otra) obl.value = otra.value;
+        }
+        pintarCalidades(sel.value);
+        configurarRadicacion();
+    } finally {
+        _sincronizandoTramite = false;
+    }
+}
+
+function alCambiarObligacion(){
+    if(_sincronizandoTramite) return;
+    const obl = document.getElementById('tipo_obligacion').value;
+    const tipo = document.getElementById('tipo_tramite_codigo');
+    const naturaleza = document.getElementById('naturaleza').value;
+    if(obl === 'CUOTAS_ADMINISTRACION' && naturaleza === 'EJECUTIVO' && tipo.value !== 'EJECUTIVO_PH'){
+        tipo.value = 'EJECUTIVO_PH';
+    } else if(obl && obl !== 'CUOTAS_ADMINISTRACION' && tipo.value === 'EJECUTIVO_PH'){
+        tipo.value = 'EJECUTIVO_SINGULAR';
+    }
+    sincronizarTipo();
+}
+
+document.getElementById('tipo_tramite_codigo').addEventListener('change', sincronizarTipo);
+document.getElementById('tipo_obligacion').addEventListener('change', alCambiarObligacion);
 document.getElementById('tipo_cartera').addEventListener('change', configurarRadicacion);
 
 function stripCerosToken(token){
@@ -304,7 +369,20 @@ document.getElementById('bloque')?.addEventListener('input', actualizarPreviewCl
 document.getElementById('apartamento')?.addEventListener('input', actualizarPreviewClaveUnidad);
 
 function validarFormulario(){
+    sincronizarTipo();
     const naturaleza=document.getElementById('naturaleza').value;
+    if(!document.getElementById('tipo_tramite_codigo').value){
+        alert('Elige el tipo de trámite.');
+        return false;
+    }
+    if(!document.getElementById('calidad').value){
+        alert('Elige la calidad en la que actuamos.');
+        return false;
+    }
+    if(naturaleza==='VERBAL' && document.getElementById('tipo_cartera').value==='PREJURIDICO'){
+        alert('Un proceso verbal no puede quedar prejurídico. Pasa la cartera a jurídico.');
+        return false;
+    }
     const tipoObligacion=document.getElementById('tipo_obligacion').value;
     const cartera=document.getElementById('tipo_cartera').value;
     const demandados=selectDemandados.getValue();
@@ -356,6 +434,6 @@ function agregarFila(tipo){
     contenedor.insertAdjacentHTML('beforeend',`<div class="flex gap-2 items-center bg-white p-2 border rounded shadow-sm mt-2"><input type="text" name="${prefijo}_id" placeholder="Cédula/NIT" class="w-1/3 px-2 py-1.5 border rounded text-sm" required><input type="text" name="${prefijo}_nombre" placeholder="Nombre completo" class="w-2/3 px-2 py-1.5 border rounded text-sm uppercase" required><button type="button" onclick="this.parentElement.remove()" class="text-red-500 font-bold px-3 py-1">X</button></div>`);
 }
 
-configurarRadicacion();
+sincronizarTipo();
 </script>
 {% endblock %}

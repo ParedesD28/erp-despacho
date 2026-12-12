@@ -21,33 +21,29 @@
     </button>
 </div>
 
-<div class="p-8 hidden h-full flex-col animate-fade-in" id="vista-tabla">
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-6 gap-4">
-        <div>
+<div class="p-4 sm:p-8 hidden h-full min-w-0 flex-col animate-fade-in" id="vista-tabla">
+    <div class="cabecera-expedientes mb-6 space-y-4 min-w-0">
+        <div class="max-w-3xl">
             <button onclick="volverBuscador()" class="text-blue-600 hover:text-blue-800 font-bold text-sm flex items-center gap-2 mb-3 transition-colors px-3 py-1.5 rounded-md hover:bg-blue-50 -ml-3">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al buscador principal
+                <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i> Volver al buscador principal
             </button>
             <h2 class="text-2xl font-bold text-slate-800">Índice de Expedientes</h2>
             <p class="text-sm text-slate-500 mt-1">El expediente es la ficha central. Las actuaciones solo están habilitadas para cartera jurídica.</p>
         </div>
 
-        <div class="flex flex-col md:flex-row gap-3 w-full lg:w-auto">
-            <select id="filtro-estado" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+        <div class="filtros-expedientes flex flex-wrap items-center gap-2 w-full min-w-0">
+            <select id="filtro-estado" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-3 py-2.5 bg-white text-sm font-bold text-slate-700 w-full sm:w-auto max-w-full">
                 <option value="ACTIVOS" {% if estado_filtro == 'ACTIVOS' %}selected{% endif %}>Activos</option>
                 <option value="INACTIVOS" {% if estado_filtro == 'INACTIVOS' %}selected{% endif %}>Inactivos</option>
                 <option value="TODOS" {% if estado_filtro == 'TODOS' %}selected{% endif %}>Todos</option>
             </select>
-            <select id="filtro-tipo" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+            <select id="filtro-tipo" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-3 py-2.5 bg-white text-sm font-bold text-slate-700 w-full sm:w-auto max-w-full">
                 <option value="">Tipo: todos</option>
-                <option value="EJECUTIVO_PH">Ejecutivo PH</option>
-                <option value="EJECUTIVO_SINGULAR">Ejecutivo singular</option>
-                <option value="MONITORIO">Monitorio</option>
-                <option value="RESTITUCION">Restitución</option>
-                <option value="TUTELA">Tutela</option>
-                <option value="VERBAL">Verbal</option>
-                <option value="INSOLVENCIA_PNNC">Insolvencia</option>
+                {% for t in tipos_tramite|default([], true) %}
+                <option value="{{ t.codigo }}">{{ t.nombre_corto }}</option>
+                {% endfor %}
             </select>
-            <select id="filtro-calidad" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+            <select id="filtro-calidad" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-3 py-2.5 bg-white text-sm font-bold text-slate-700 w-full sm:w-auto max-w-full">
                 <option value="">Calidad: todas</option>
                 <option value="DEMANDANTE_EJECUTANTE">Demandante / ejecutante</option>
                 <option value="DEMANDADO_EJECUTADO">Demandado / ejecutado</option>
@@ -58,27 +54,27 @@
                 <option value="ACREEDOR">Acreedor</option>
                 <option value="TERCERO">Tercero</option>
             </select>
-            <select id="filtro-cartera" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+            <select id="filtro-cartera" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-3 py-2.5 bg-white text-sm font-bold text-slate-700 w-full sm:w-auto max-w-full">
                 <option value="">Todas las carteras</option>
                 <option value="PREJURIDICO">Prejurídico</option>
                 <option value="JURIDICO">Jurídico</option>
             </select>
-            <select id="filtro-reloj" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+            <select id="filtro-reloj" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-3 py-2.5 bg-white text-sm font-bold text-slate-700 w-full sm:w-auto max-w-full">
                 <option value="">Reloj: todos</option>
                 <option value="PARTE">Nos toca (Abogado)</option>
                 <option value="JUZGADO">Espera juzgado</option>
             </select>
-            <div class="relative w-full md:w-80">
+            <div class="relative w-full sm:w-72 sm:flex-1 sm:min-w-[14rem] max-w-full">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <i data-lucide="filter" class="w-4 h-4 text-slate-400"></i>
                 </div>
-                <input type="text" id="input-tabla" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm shadow-sm" placeholder="Refinar resultados..." oninput="filtrarTodo()">
+                <input type="text" id="input-tabla" class="w-full min-w-0 pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm shadow-sm" placeholder="Refinar resultados..." oninput="filtrarTodo()">
             </div>
         </div>
     </div>
 
     <div class="bg-slate-100 rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col relative">
-        <div class="overflow-y-auto flex-1 px-3 pb-3">
+        <div class="overflow-auto flex-1 px-3 pb-3">
             <table class="w-full text-left border-separate tabla-expedientes">
                 <thead class="bg-slate-900 sticky top-0 z-10">
                     <tr>

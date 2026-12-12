@@ -16,6 +16,7 @@ import db
 import catalogos_service
 import etapas_procesales
 import expedientes_service
+import fase2_catalogo
 import obligaciones_service
 
 
@@ -100,6 +101,8 @@ def radicar_proceso(
     nuevos_dem: list[tuple[str, str]],
     demandados: list[str],
     nuevos_ddo: list[tuple[str, str]],
+    tipo_tramite_codigo: str = "",
+    calidad: str = "",
 ) -> dict:
     """Radica un proceso y, si corresponde, crea su obligación en una sola transacción."""
     naturaleza = str(naturaleza or "").strip().upper()
@@ -126,6 +129,21 @@ def radicar_proceso(
     demandados = [str(x).strip() for x in (demandados or []) if str(x).strip()]
     nuevos_dem = [(str(i).strip(), str(n).strip()) for i, n in (nuevos_dem or [])]
     nuevos_ddo = [(str(i).strip(), str(n).strip()) for i, n in (nuevos_ddo or [])]
+
+    tipo_tramite_codigo = str(tipo_tramite_codigo or "").strip().upper()
+    calidad = str(calidad or "").strip().upper()
+    clasif = None
+    if tipo_tramite_codigo or calidad:
+        clasif = fase2_catalogo.preparar_clasificacion(
+            tipo_tramite_codigo=tipo_tramite_codigo,
+            calidad=calidad,
+            naturaleza=naturaleza,
+            tipo_obligacion_codigo=tipo_obligacion_codigo,
+            exigir_tramite=True,
+        )
+        naturaleza = clasif["naturaleza"]
+        tipo_tramite_codigo = clasif["tipo_tramite_codigo"]
+        calidad = clasif["calidad"]
 
     if naturaleza not in {"EJECUTIVO", "VERBAL"}:
         raise ValueError("La naturaleza debe ser EJECUTIVO o VERBAL")
@@ -394,6 +412,11 @@ def radicar_proceso(
                     "medidas_cautelares": medidas,
                     "abogado_id": abogado_id,
                 }
+                if clasif:
+                    data["tipo_tramite_codigo"] = clasif["tipo_tramite_codigo"]
+                    data["tipo_tramite_motivo"] = clasif["tipo_tramite_motivo"]
+                    data["calidad"] = clasif["calidad"]
+                    data["calidad_motivo"] = clasif["calidad_motivo"]
 
                 cols = expedientes_service._cols(cur, "procesos")
                 usable = [c for c in data if c in cols]
@@ -490,6 +513,8 @@ def radicar_proceso(
                         tipo_obligacion["codigo"] if tipo_obligacion else None
                     ),
                     "estado_rama": estado_rama,
+                    "tipo_tramite_codigo": clasif["tipo_tramite_codigo"] if clasif else "",
+                    "calidad": clasif["calidad"] if clasif else "",
                 }
     finally:
         conn.release()
