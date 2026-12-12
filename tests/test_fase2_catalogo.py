@@ -22,6 +22,7 @@ class CatalogoTests(unittest.TestCase):
             {
                 "EJECUTIVO_PH",
                 "EJECUTIVO_SINGULAR",
+                "EJECUTIVO_ALIMENTOS",
                 "MONITORIO",
                 "RESTITUCION",
                 "INSOLVENCIA_PNNC",

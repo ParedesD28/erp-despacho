@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% block contenido %}
 <div class="p-6 md:p-8 space-y-4 h-full overflow-y-auto bg-slate-50">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold text-slate-900">Revisión de tipo y calidad</h1>
-            <p class="text-sm text-slate-500">Solo se aplican solas las cuotas y el pagaré o la letra. Lo demás se elige aquí. La calidad propuesta de lo ya existente es demandante.</p>
+    <header class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="max-w-3xl">
+                <h1 class="text-2xl font-bold text-slate-900">Revisión de tipo y calidad</h1>
+                <p class="text-sm text-slate-500 mt-1">Solo se aplican solas las cuotas y el pagaré o la letra. Lo demás se elige aquí, caso por caso, y se guarda antes de aplicar. La calidad propuesta de lo ya existente es demandante. Ejecutivo de alimentos está en la lista.</p>
+            </div>
+            <form method="POST" action="/expedientes/revision-tramite/aplicar" onsubmit="return confirm('¿Aplicar solo los casos claros que aún no tienen tipo?');">
+                <button class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Aplicar los claros</button>
+            </form>
         </div>
-        <form method="POST" action="/expedientes/revision-tramite/aplicar" onsubmit="return confirm('¿Aplicar solo los casos claros que aún no tienen tipo?');">
-            <button class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Aplicar los claros</button>
-        </form>
     </header>
     <div class="bg-white border rounded-2xl overflow-x-auto">
         <table class="min-w-full text-sm">
@@ -16,6 +18,7 @@
                 <tr>
                     <th class="text-left px-4 py-3">Expediente</th>
                     <th class="text-left px-4 py-3">Propuesta</th>
+                    <th class="text-left px-4 py-3">Ajustar este caso</th>
                     <th class="text-left px-4 py-3">¿Solo?</th>
                     <th class="text-left px-4 py-3">Motivo</th>
                     <th class="text-left px-4 py-3">Ya guardado</th>
@@ -24,15 +27,61 @@
             <tbody class="divide-y">
                 {% for f in filas %}
                 <tr>
-                    <td class="px-4 py-3 font-bold">{{ f.radicado }}</td>
-                    <td class="px-4 py-3">{{ f.tipo or 'Elegir a mano' }} · {{ f.calidad }}</td>
-                    <td class="px-4 py-3">{% if f.auto %}Sí{% else %}No{% endif %}</td>
-                    <td class="px-4 py-3 text-slate-600">{{ f.motivo }}</td>
-                    <td class="px-4 py-3 text-slate-500">{{ f.ya_tipo or '—' }} / {{ f.ya_calidad or '—' }}</td>
+                    <td class="px-4 py-3 font-bold align-top">{{ f.radicado }}</td>
+                    <td class="px-4 py-3 align-top">{{ f.tipo_nombre or 'Elegir a mano' }}{% if f.calidad_nombre %} · {{ f.calidad_nombre }}{% endif %}</td>
+                    <td class="px-4 py-3 align-top">
+                        <form method="POST" action="/expedientes/revision-tramite/guardar" class="flex flex-col gap-2 min-w-[16rem]">
+                            <input type="hidden" name="radicado" value="{{ f.radicado }}">
+                            <select name="tipo_tramite_codigo" class="border rounded-lg px-2 py-1.5 text-sm" aria-label="Tipo de trámite de {{ f.radicado }}">
+                                <option value="">Elegir a mano</option>
+                                {% for t in tipos_tramite|default([], true) %}
+                                <option value="{{ t.codigo }}" {% if t.codigo == (f.ya_tipo or f.tipo) %}selected{% endif %}>{{ t.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="calidad" class="border rounded-lg px-2 py-1.5 text-sm" aria-label="Calidad de {{ f.radicado }}">
+                                <option value="">Elige la calidad</option>
+                                {% for codigo, etiqueta in (etiquetas_calidad|default({}, true)).items() %}
+                                <option value="{{ codigo }}" {% if codigo == (f.ya_calidad or f.calidad) %}selected{% endif %}>{{ etiqueta }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-xs text-slate-800">Guardar este caso</button>
+                        </form>
+                    </td>
+                    <td class="px-4 py-3 align-top">{% if f.auto %}Sí{% else %}No{% endif %}</td>
+                    <td class="px-4 py-3 text-slate-600 align-top">{{ f.motivo }}</td>
+                    <td class="px-4 py-3 text-slate-500 align-top">{{ f.ya_tipo_nombre or f.ya_tipo or '—' }} / {{ f.ya_calidad or '—' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+<script>
+const CALIDADES_REVISION = {{ calidades_por_tipo|default({}, true)|tojson }};
+document.querySelectorAll('form[action="/expedientes/revision-tramite/guardar"]').forEach(form => {
+    const tipo = form.querySelector('[name="tipo_tramite_codigo"]');
+    const cal = form.querySelector('[name="calidad"]');
+    if (!tipo || !cal) return;
+    const sync = () => {
+        const lista = (CALIDADES_REVISION && CALIDADES_REVISION[tipo.value]) || [];
+        const permitidos = new Set(lista.map(item => item.codigo));
+        const prev = cal.value;
+        if (!tipo.value) {
+            [...cal.options].forEach(o => { o.hidden = false; o.disabled = false; });
+            return;
+        }
+        [...cal.options].forEach(o => {
+            if (!o.value) return;
+            const ok = permitidos.has(o.value);
+            o.hidden = !ok;
+            o.disabled = !ok;
+        });
+        if (permitidos.has(prev)) cal.value = prev;
+        else if (permitidos.has('DEMANDANTE_EJECUTANTE')) cal.value = 'DEMANDANTE_EJECUTANTE';
+        else if (lista.length) cal.value = lista[0].codigo;
+    };
+    tipo.addEventListener('change', sync);
+    sync();
+});
+</script>
 {% endblock %}

@@ -69,6 +69,31 @@ def _como_fecha(valor) -> Optional[date]:
     return None
 
 
+def _responsable_vacio(valor) -> bool:
+    return not str(valor or "").strip()
+
+
+def inferir_plazo_si_falta_responsable(actuacion: Optional[dict]):
+    """Mismo mapeo que la ficha, cuando el lote dejó `responsable` en blanco.
+
+    No escribe. Si el texto no alcanza para un plazo, devuelve None y el
+    listado conserva el aviso rojo.
+    """
+    if not actuacion or not _responsable_vacio(actuacion.get("responsable")):
+        return None
+    tiene_termino = bool(
+        actuacion.get("inicio_termino")
+        or actuacion.get("fin_termino")
+        or actuacion.get("fin_termino_esperado")
+    )
+    return pp.mapear_actuacion_a_plazo(
+        actuacion.get("tipo_actuacion") or actuacion.get("tipo"),
+        actuacion.get("descripcion"),
+        etapa=actuacion.get("etapa_asociada") or actuacion.get("etapa"),
+        tiene_termino=tiene_termino,
+    )
+
+
 def resolver_reloj_listado(
     *,
     tipo_cartera: object,
@@ -81,11 +106,23 @@ def resolver_reloj_listado(
 
     ``dias_habiles`` y ``semaforo`` son las funciones que ya usa el ERP.
     Si fallan, el dueño conocido se conserva y los días quedan en blanco.
+
+    Un responsable vacío no es, por sí solo, término incierto: si el tipo,
+    la descripción o la etapa permiten el mismo cálculo de la ficha, se usa
+    ese dueño. El aviso rojo queda solo cuando no hay actuación o no se
+    puede clasificar.
     """
     if str(tipo_cartera or "JURIDICO").strip().upper() != "JURIDICO":
         return campos_reloj_vacio()
-    if not actuacion or not responsable_conocido(actuacion.get("responsable")):
+    if not actuacion:
         return campos_reloj_abogado_incierto()
+    if not responsable_conocido(actuacion.get("responsable")):
+        if not _responsable_vacio(actuacion.get("responsable")):
+            return campos_reloj_abogado_incierto()
+        plazo = inferir_plazo_si_falta_responsable(actuacion)
+        if plazo is None or not responsable_conocido(plazo.responsable):
+            return campos_reloj_abogado_incierto()
+        actuacion = {**actuacion, "responsable": plazo.responsable}
 
     responsable = str(actuacion.get("responsable")).strip()
     fecha = _como_fecha(actuacion.get("fecha_actuacion"))

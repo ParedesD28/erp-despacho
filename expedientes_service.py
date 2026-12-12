@@ -914,13 +914,21 @@ def _adjuntar_reloj_listado(cur, lista):
                 if str(d.get("tipo_cartera") or "").upper() == "JURIDICO" and d.get("radicado_interno")
             ]
             if rads:
-                extra_fin = ", fin_termino_esperado" if "fin_termino_esperado" in ap_cols else ""
-                extra_fin2 = ", fin_termino" if "fin_termino" in ap_cols else ""
+                campos = ["radicado_interno", "responsable", "fecha_actuacion"]
+                for col in (
+                    "fin_termino_esperado",
+                    "fin_termino",
+                    "inicio_termino",
+                    "tipo_actuacion",
+                    "descripcion",
+                    "etapa_asociada",
+                ):
+                    if col in ap_cols:
+                        campos.append(col)
                 cur.execute(
                     f"""
                     SELECT DISTINCT ON (radicado_interno)
-                        radicado_interno, responsable, fecha_actuacion
-                        {extra_fin}{extra_fin2}
+                        {", ".join(campos)}
                     FROM actuaciones_proceso
                     WHERE radicado_interno = ANY(%s)
                     ORDER BY radicado_interno, fecha_actuacion DESC NULLS LAST, id DESC

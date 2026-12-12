@@ -964,6 +964,8 @@ def procesos(request: Request):
             tipos_proceso = catalogos_service.listar_tipos_proceso(cur, activos=True)
             tipos_obligacion = catalogos_service.listar_tipos_obligacion(cur, activos=True)
             conjuntos = catalogos_service.listar_conjuntos(cur, activos=True)
+        import fase2_catalogo as _tramite
+
         return render_template("procesos.html", {
             "request": request,
             "contactos_clientes": clientes,
@@ -972,6 +974,7 @@ def procesos(request: Request):
             "tipos_proceso": tipos_proceso,
             "tipos_obligacion": tipos_obligacion,
             "conjuntos": conjuntos,
+            **_tramite.contexto_tramite(),
         })
     finally:
         conn.release()
@@ -983,6 +986,8 @@ async def crear_expediente_completo(request: Request):
     form = await request.form()
 
     naturaleza = str(form.get("naturaleza") or "").strip().upper()
+    tipo_tramite_codigo = str(form.get("tipo_tramite_codigo") or "").strip().upper()
+    calidad = str(form.get("calidad") or "").strip().upper()
     tipo_obligacion_codigo = str(form.get("tipo_obligacion") or "").strip().upper()
     tipo_cartera = str(form.get("tipo_cartera") or "").strip().upper()
     radicado_rama = str(form.get("radicado_rama") or "").strip().upper()
@@ -1067,6 +1072,8 @@ async def crear_expediente_completo(request: Request):
             nuevos_dem=nuevos_dem,
             demandados=demandados,
             nuevos_ddo=nuevos_ddo,
+            tipo_tramite_codigo=tipo_tramite_codigo,
+            calidad=calidad,
         )
         print(
             f"[RADICACION] Proceso={resultado['radicado_interno']} | "
@@ -1079,7 +1086,7 @@ async def crear_expediente_completo(request: Request):
         return _redirect("/expedientes", mensaje="Proceso+radicado+exitosamente")
     except ValueError as exc:
         print(f"[PROCESOS] Validación en radicación: {exc!r}", flush=True)
-        return _redirect("/procesos", error="Datos+de+radicación+no+válidos")
+        return _redirect("/procesos", error=str(exc) or "Datos de radicación no válidos")
     except Exception as exc:
         print(f"[PROCESOS] Error creando expediente: {exc!r}", flush=True)
         return _redirect("/procesos", error="No+fue+posible+radicar+el+proceso")
@@ -1109,9 +1116,16 @@ def ver_expedientes(request: Request, estado: str = "ACTIVOS"):
     # El combo Activos/Inactivos/Todos filtra en el navegador. Si solo se
     # pintan ACTIVOS, elegir Inactivos deja la tabla vacía.
     procesos_lista = expedientes_service.cargar_procesos_general_sin_duplicados("TODOS")
+    import fase2_catalogo as _tramite
+
     return render_template(
         "expedientes.html",
-        {"request": request, "procesos": procesos_lista, "estado_filtro": estado_filtro},
+        {
+            "request": request,
+            "procesos": procesos_lista,
+            "estado_filtro": estado_filtro,
+            **_tramite.contexto_tramite(),
+        },
     )
 
 
@@ -1231,6 +1245,20 @@ def detalle_expediente(request: Request, radicado: str):
                     aviso_121 = _cat.marco_alerta("ART_121", calidad_cod)
                     if reloj_tipo is not None:
                         reloj_tipo["aviso_121"] = aviso_121["texto"]
+                import fase2_catalogo as _tramite
+
+                proceso["tipo_tramite_nombre"] = _tramite.nombre_tipo(
+                    proceso.get("tipo_tramite_codigo")
+                )
+                proceso["calidad_etiqueta"] = _tramite.ETIQUETA_CALIDAD.get(
+                    proceso.get("calidad") or "", ""
+                )
+                tipo_tramite_seleccionado = _tramite.sugerir_tipo_inicial(
+                    proceso, obligacion_principal
+                )
+                calidad_seleccionada = _tramite.sugerir_calidad_inicial(
+                    proceso, tipo_tramite_seleccionado
+                )
                 return render_template(
                     "detalle_expediente_v4.html",
                     {
@@ -1257,6 +1285,9 @@ def detalle_expediente(request: Request, radicado: str):
                         "conjuntos": conjuntos,
                         "inmueble_bloque": inmueble_bloque,
                         "inmueble_apartamento": inmueble_apartamento,
+                        "tipo_tramite_seleccionado": tipo_tramite_seleccionado,
+                        "calidad_seleccionada": calidad_seleccionada,
+                        **_tramite.contexto_tramite(),
                         "demandante_ids": {str(x.get("identificacion")) for x in demandantes if x.get("identificacion")},
                         "demandado_ids": {str(x.get("identificacion")) for x in demandados if x.get("identificacion")},
                     },
@@ -1320,16 +1351,41 @@ async def guardar_expediente_estructurado(request: Request):
                 if tipo_cartera_form not in {"JURIDICO", "PREJURIDICO"}:
                     raise ValueError("Tipo de cartera no válido")
 
-                naturaleza = str(form.get("naturaleza") or "").strip().upper()
+                obligaciones_actuales = obligaciones_service.obtener_obligaciones_proceso(
+                    cur,
+                    radicado,
+                )
+                obl_cod = ""
+                if obligaciones_actuales:
+                    obl_cod = str(
+                        obligaciones_actuales[0].get("tipo_obligacion_codigo") or ""
+                    )
+                import fase2_catalogo as _tramite
+
+                clasif = None
+                envia_tramite = (
+                    "tipo_tramite_codigo" in form
+                    or str(form.get("tipo_tramite_codigo") or "").strip()
+                    or str(form.get("calidad") or "").strip()
+                )
+                if envia_tramite:
+                    clasif = _tramite.preparar_clasificacion(
+                        tipo_tramite_codigo=str(form.get("tipo_tramite_codigo") or ""),
+                        calidad=str(form.get("calidad") or ""),
+                        naturaleza=str(
+                            form.get("naturaleza") or proceso.get("naturaleza") or ""
+                        ),
+                        tipo_obligacion_codigo=obl_cod,
+                        exigir_tramite=True,
+                    )
+                    naturaleza = clasif["naturaleza"]
+                else:
+                    naturaleza = str(form.get("naturaleza") or "").strip().upper()
                 if naturaleza not in {"EJECUTIVO", "VERBAL"}:
                     raise ValueError("La naturaleza debe ser EJECUTIVO o VERBAL")
                 if naturaleza == "VERBAL" and tipo_cartera_form == "PREJURIDICO":
                     raise ValueError("Un proceso VERBAL no puede quedar PREJURÍDICO")
 
-                obligaciones_actuales = obligaciones_service.obtener_obligaciones_proceso(
-                    cur,
-                    radicado,
-                )
                 if naturaleza == "EJECUTIVO" and not obligaciones_actuales:
                     raise ValueError(
                         "Un proceso ejecutivo debe tener al menos una obligación financiera vinculada"
@@ -1415,6 +1471,15 @@ async def guardar_expediente_estructurado(request: Request):
                 if "abogado_id" in cols:
                     abogado = str(form.get("abogado_id") or "").strip()
                     editable["abogado_id"] = int(abogado) if abogado.isdigit() else None
+                if clasif:
+                    for campo in (
+                        "tipo_tramite_codigo",
+                        "tipo_tramite_motivo",
+                        "calidad",
+                        "calidad_motivo",
+                    ):
+                        if campo in cols and clasif.get(campo):
+                            editable[campo] = clasif[campo]
                 usable = [k for k in editable if k in cols and k != "radicado_interno"]
                 if usable:
                     cur.execute(
