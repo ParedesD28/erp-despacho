@@ -122,8 +122,16 @@ def listar_unidades_conjunto(cur, conjunto_id: int) -> list[dict[str, Any]]:
 
     cur.execute(
         """
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema='public' AND table_name='inmuebles_ph' AND column_name='estado'
+        """
+    )
+    estado_sql = ", COALESCE(i.estado, 'ACTIVO') AS estado" if cur.fetchone() else ", 'ACTIVO' AS estado"
+    cur.execute(
+        f"""
         SELECT i.id, i.torre_apto, i.conjunto_id,
                c.nombre AS conjunto_nombre
+               {estado_sql}
         FROM inmuebles_ph i
         JOIN conjuntos_residenciales c ON c.id = i.conjunto_id
         WHERE i.conjunto_id=%s
@@ -148,6 +156,7 @@ def listar_unidades_conjunto(cur, conjunto_id: int) -> list[dict[str, Any]]:
                 "inmueble_id": int(f["id"]),
                 "conjunto_id": int(f["conjunto_id"]),
                 "conjunto_nombre": f.get("conjunto_nombre") or "",
+                "estado": f.get("estado") or "ACTIVO",
             }
         )
         unidades.append(enriched)

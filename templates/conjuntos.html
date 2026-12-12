@@ -98,6 +98,7 @@
                         <th class="px-5 py-3 font-bold">Torre / apto</th>
                         <th class="px-5 py-3 font-bold">Demandado(s)</th>
                         <th class="px-5 py-3 font-bold">Cartera</th>
+                        <th class="px-5 py-3 font-bold">Estado</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -129,6 +130,18 @@
                             {% else %}
                             <span class="text-xs text-slate-400">Sin cartera</span>
                             {% endif %}
+                        </td>
+                        <td class="px-5 py-3">
+                            <div class="text-xs font-bold {% if (u.estado or 'ACTIVO') == 'INACTIVO' %}text-rose-700{% else %}text-emerald-700{% endif %}">{{ u.estado or 'ACTIVO' }}</div>
+                            <form method="POST" action="/conjuntos/unidad/estado" class="mt-1 space-y-1" onsubmit="return confirm('¿Cambiar el estado de esta unidad? El proceso, si existe, no se apaga.');">
+                                <input type="hidden" name="inmueble_id" value="{{ u.inmueble_id }}">
+                                <input type="hidden" name="conjunto_id" value="{{ conjunto_actual.id }}">
+                                <input type="hidden" name="accion" value="{{ 'ACTIVAR' if (u.estado or 'ACTIVO') == 'INACTIVO' else 'INACTIVAR' }}">
+                                {% if (u.estado or 'ACTIVO') != 'INACTIVO' %}
+                                <input name="motivo" required minlength="5" placeholder="Motivo" class="w-full border rounded px-2 py-1 text-xs">
+                                {% endif %}
+                                <button class="text-[10px] font-bold text-rose-700 underline" type="submit">{{ 'Activar' if (u.estado or 'ACTIVO') == 'INACTIVO' else 'Inactivar' }}</button>
+                            </form>
                         </td>
                     </tr>
                     {% else %}

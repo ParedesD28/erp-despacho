@@ -384,6 +384,24 @@ async def registrar_acuerdo_bot(request: Request):
                 deudor_reportante = cur.fetchone()
                 if not deudor_reportante:
                     raise HTTPException(status_code=409, detail="La identificación no corresponde a un deudor de la obligación")
+                import fase2_cobro
+
+                cur.execute(
+                    f"""
+                    SELECT 1 AS bloqueo
+                    FROM contactos c
+                    WHERE REGEXP_REPLACE(COALESCE(c.identificacion::text,''),'[^0-9]','','g')
+                          = REGEXP_REPLACE(%s,'[^0-9]','','g')
+                      AND {fase2_cobro.sql_contacto_es_cliente_defensa("c.id")}
+                    LIMIT 1
+                    """,
+                    (identificacion,),
+                )
+                if cur.fetchone():
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Este número es de un cliente nuestro. No se envía cobro.",
+                    )
                 if not nombre_deudor:
                     nombre_deudor = str(deudor_reportante["nombre"] or deudor["nombre"] or "")
                 if not telefono:

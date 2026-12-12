@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="p-6 md:p-8 space-y-4 h-full overflow-y-auto bg-slate-50">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Revisión de tipo y calidad</h1>
+            <p class="text-sm text-slate-500">Solo se aplican solas las cuotas y el pagaré o la letra. Lo demás se elige aquí. La calidad propuesta de lo ya existente es demandante.</p>
+        </div>
+        <form method="POST" action="/expedientes/revision-tramite/aplicar" onsubmit="return confirm('¿Aplicar solo los casos claros que aún no tienen tipo?');">
+            <button class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Aplicar los claros</button>
+        </form>
+    </header>
+    <div class="bg-white border rounded-2xl overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                    <th class="text-left px-4 py-3">Expediente</th>
+                    <th class="text-left px-4 py-3">Propuesta</th>
+                    <th class="text-left px-4 py-3">¿Solo?</th>
+                    <th class="text-left px-4 py-3">Motivo</th>
+                    <th class="text-left px-4 py-3">Ya guardado</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for f in filas %}
+                <tr>
+                    <td class="px-4 py-3 font-bold">{{ f.radicado }}</td>
+                    <td class="px-4 py-3">{{ f.tipo or 'Elegir a mano' }} · {{ f.calidad }}</td>
+                    <td class="px-4 py-3">{% if f.auto %}Sí{% else %}No{% endif %}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ f.motivo }}</td>
+                    <td class="px-4 py-3 text-slate-500">{{ f.ya_tipo or '—' }} / {{ f.ya_calidad or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

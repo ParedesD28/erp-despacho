@@ -37,6 +37,27 @@
                 <option value="INACTIVOS" {% if estado_filtro == 'INACTIVOS' %}selected{% endif %}>Inactivos</option>
                 <option value="TODOS" {% if estado_filtro == 'TODOS' %}selected{% endif %}>Todos</option>
             </select>
+            <select id="filtro-tipo" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+                <option value="">Tipo: todos</option>
+                <option value="EJECUTIVO_PH">Ejecutivo PH</option>
+                <option value="EJECUTIVO_SINGULAR">Ejecutivo singular</option>
+                <option value="MONITORIO">Monitorio</option>
+                <option value="RESTITUCION">Restitución</option>
+                <option value="TUTELA">Tutela</option>
+                <option value="VERBAL">Verbal</option>
+                <option value="INSOLVENCIA_PNNC">Insolvencia</option>
+            </select>
+            <select id="filtro-calidad" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
+                <option value="">Calidad: todas</option>
+                <option value="DEMANDANTE_EJECUTANTE">Demandante / ejecutante</option>
+                <option value="DEMANDADO_EJECUTADO">Demandado / ejecutado</option>
+                <option value="ACCIONANTE">Accionante</option>
+                <option value="ACCIONADO">Accionado</option>
+                <option value="VINCULADO">Vinculado</option>
+                <option value="DEUDOR">Deudor</option>
+                <option value="ACREEDOR">Acreedor</option>
+                <option value="TERCERO">Tercero</option>
+            </select>
             <select id="filtro-cartera" onchange="filtrarTodo()" class="border border-slate-300 rounded-lg px-4 py-2.5 bg-white text-sm font-bold text-slate-700">
                 <option value="">Todas las carteras</option>
                 <option value="PREJURIDICO">Prejurídico</option>
@@ -70,7 +91,7 @@
                 </thead>
                 <tbody id="cuerpo-tabla">
                 {% for p in procesos %}
-                    <tr onclick="window.location.href='/expediente/{{ p.radicado_interno }}'" class="fila-proceso fila-expediente cursor-pointer {% if (p.estado or 'Activo')|upper == 'INACTIVO' %}bg-rose-50/60{% else %}bg-white{% endif %}" data-cartera="{{ (p.tipo_cartera or 'JURIDICO')|upper }}" data-estado="{{ (p.estado or 'ACTIVO')|upper }}" data-reloj="{{ (p.reloj_responsable or '')|upper }}" data-demandante-id="{{ p.demandante_identificacion or '' }}" data-demandado-id="{{ p.demandado_identificacion or '' }}">
+                    <tr onclick="window.location.href='/expediente/{{ p.radicado_interno }}'" class="fila-proceso fila-expediente cursor-pointer {% if (p.estado or 'Activo')|upper == 'INACTIVO' %}bg-rose-50/60{% else %}bg-white{% endif %}" data-cartera="{{ (p.tipo_cartera or 'JURIDICO')|upper }}" data-estado="{{ (p.estado or 'ACTIVO')|upper }}" data-reloj="{{ (p.reloj_responsable or '')|upper }}" data-tipo="{{ p.tipo_tramite_codigo or '' }}" data-calidad="{{ p.calidad or '' }}" data-demandante-id="{{ p.demandante_identificacion or '' }}" data-demandado-id="{{ p.demandado_identificacion or '' }}">
                         <td class="px-6 py-5 border-y-2 border-l-[3px] border-slate-300 border-l-blue-600 rounded-l-xl align-top">
                             <div class="font-bold text-blue-600">{{ p.radicado_interno }}</div>
                             {% if (p.estado or 'Activo')|upper == 'INACTIVO' %}<span class="inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-rose-100 text-rose-700 border border-rose-200">Inactivo</span>{% endif %}
@@ -82,6 +103,8 @@
                             {% else %}
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">Jurídico</span>
                             {% endif %}
+                            {% if p.tipo_tramite_nombre %}<div class="text-[10px] font-bold text-slate-600 mt-1">{{ p.tipo_tramite_nombre }}</div>{% endif %}
+                            {% if p.calidad_etiqueta %}<div class="text-[10px] text-slate-500 mt-0.5">{{ p.calidad_etiqueta }}</div>{% endif %}
                         </td>
                         <td class="px-6 py-5 border-y-2 border-slate-300 align-top text-sm text-slate-700">
                             <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Demandante</div>
@@ -104,6 +127,7 @@
                                 <div class="text-xs text-slate-500 mt-1">{% if p.reloj_dias != '' and p.reloj_dias is not none %}{{ p.reloj_dias }} d{% endif %}{% if p.reloj_fecha %} · {{ p.reloj_fecha|fecha }}{% endif %}</div>
                                 {% if p.reloj_vence %}<div class="text-[10px] text-amber-700 mt-1">vence {{ p.reloj_vence|fecha }}</div>{% endif %}
                                 {% endif %}
+                                {% if p.reloj_fase2 %}<div class="text-[10px] font-bold mt-1 {% if p.reloj_fase2 == 'Contraparte' %}text-slate-500{% elif p.reloj_fase2 == 'Juzgado' %}text-sky-700{% else %}text-amber-700{% endif %}">Plazo del tipo: {{ p.reloj_fase2 }}</div>{% endif %}
                             {% else %}
                                 <span class="text-[10px] text-slate-400">Sin dato</span>
                             {% endif %}
@@ -204,6 +228,10 @@
         const estado = (filtroEstado.value || 'ACTIVOS').toUpperCase();
         const cartera = (filtroCartera.value || '').toUpperCase();
         const reloj = ((filtroReloj && filtroReloj.value) || '').toUpperCase();
+        const filtroTipo = document.getElementById('filtro-tipo');
+        const filtroCalidad = document.getElementById('filtro-calidad');
+        const tipoFiltro = (filtroTipo && filtroTipo.value) || '';
+        const calidadFiltro = (filtroCalidad && filtroCalidad.value) || '';
         let visibles = 0;
 
         filas.forEach(fila => {
@@ -215,7 +243,9 @@
             const coincideCartera = !cartera || tipo === cartera;
             const coincideEstado = estado === 'TODOS' || (estado === 'INACTIVOS' ? estadoFila === 'INACTIVO' : estadoFila !== 'INACTIVO');
             const coincideReloj = !reloj || (fila.dataset.reloj || '') === reloj;
-            const visible = coincideTexto && coincideCartera && coincideEstado && coincideReloj;
+            const coincideTipo = !tipoFiltro || (fila.dataset.tipo || '') === tipoFiltro;
+            const coincideCalidad = !calidadFiltro || (fila.dataset.calidad || '') === calidadFiltro;
+            const visible = coincideTexto && coincideCartera && coincideEstado && coincideReloj && coincideTipo && coincideCalidad;
             fila.style.display = visible ? '' : 'none';
             if (visible) visibles++;
         });
