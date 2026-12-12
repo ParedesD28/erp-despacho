@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -80,8 +81,94 @@ def formatear_fecha(valor) -> str:
     return texto
 
 
+_TIPOS_DOCUMENTO = {"CC", "NIT", "CE", "TI", "PA", "PEP", "RC", "PPT", "TE"}
+_PREFIJO_DOC = re.compile(
+    r"^(CC|NIT|CE|TI|PA|PEP|RC|PPT|TE)\s*[:\-]?\s*(.+)$",
+    re.IGNORECASE,
+)
+_NIT_CON_DV = re.compile(r"^\d{9}-\d$")
+
+
+def formatear_pesos(valor) -> str:
+    """Pesos con separador de miles colombiano: ``$7.717.730``."""
+    if valor is None:
+        return "$0"
+    texto = str(valor).strip().replace("$", "").replace(" ", "")
+    if not texto:
+        return "$0"
+    negativo = texto.startswith("-")
+    if negativo:
+        texto = texto[1:]
+    if "," in texto and "." in texto:
+        if texto.rfind(",") > texto.rfind("."):
+            texto = texto.replace(".", "").replace(",", ".")
+        else:
+            texto = texto.replace(",", "")
+    elif "," in texto:
+        if re.fullmatch(r"\d{1,3}(,\d{3})+", texto):
+            texto = texto.replace(",", "")
+        else:
+            texto = texto.replace(",", ".")
+    elif texto.count(".") > 1:
+        texto = texto.replace(".", "")
+    elif "." in texto:
+        entero_txt, fraccion = texto.split(".", 1)
+        if len(fraccion) == 3 and entero_txt.isdigit():
+            texto = entero_txt + fraccion
+    try:
+        numero = Decimal(texto)
+    except InvalidOperation:
+        return f"${valor}"
+    if negativo:
+        numero = -numero
+    signo = "-" if numero < 0 else ""
+    cuantizado = abs(numero).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    entero = int(cuantizado.to_integral_value(rounding="ROUND_DOWN"))
+    centavos = int((cuantizado - Decimal(entero)) * 100)
+    miles = f"{entero:,}".replace(",", ".")
+    if centavos:
+        return f"{signo}${miles},{centavos:02d}"
+    return f"{signo}${miles}"
+
+
+def _leer_parte(parte, *nombres: str) -> str:
+    if parte is None:
+        return ""
+    for nombre in nombres:
+        if isinstance(parte, dict):
+            valor = parte.get(nombre)
+        else:
+            valor = getattr(parte, nombre, None)
+        if valor is not None and str(valor).strip():
+            return str(valor).strip()
+    return ""
+
+
+def etiqueta_identificacion(parte) -> str:
+    """``CC 42016719`` o ``NIT 805001157`` si hay tipo; si no, el número limpio."""
+    raw = _leer_parte(parte, "identificacion")
+    tipo = _leer_parte(
+        parte, "tipo_identificacion", "tipo_documento", "tipo_id"
+    ).upper().replace(".", "")
+    if tipo in {"CEDULA", "CÉDULA"}:
+        tipo = "CC"
+    if tipo not in _TIPOS_DOCUMENTO:
+        tipo = ""
+    coincidencia = _PREFIJO_DOC.match(raw)
+    if coincidencia:
+        if not tipo:
+            tipo = coincidencia.group(1).upper()
+        raw = coincidencia.group(2).strip()
+    raw = re.sub(r"\s+", "", raw)
+    if not tipo and _NIT_CON_DV.fullmatch(raw):
+        tipo = "NIT"
+    if tipo in _TIPOS_DOCUMENTO and raw:
+        return f"{tipo} {raw}"
+    return raw
+
+
 def instalar(*entornos) -> None:
-    """Registra el filtro ``fecha`` en cada entorno Jinja2 o Jinja2Templates."""
+    """Registra los filtros de pantalla en cada entorno Jinja2 o Jinja2Templates."""
     for entorno in entornos:
         if entorno is None:
             continue
@@ -90,3 +177,5 @@ def instalar(*entornos) -> None:
         if filtros is None:
             continue
         filtros["fecha"] = formatear_fecha
+        filtros["pesos"] = formatear_pesos
+        filtros["doc_id"] = etiqueta_identificacion

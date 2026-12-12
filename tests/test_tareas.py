@@ -800,7 +800,7 @@ class TemplatesTareasTests(unittest.TestCase):
     def test_expediente_tareas_muestra_pendientes_oculta_completadas(self):
         detalle = (ROOT / "templates" / "detalle_expediente_v4.html").read_text(encoding="utf-8")
         start = detalle.index("{% set lista_tareas = tareas_proceso")
-        end = detalle.index("{% if obligacion_principal %}", start)
+        end = detalle.index("{% if es_juridico %}", start)
         bloque = detalle[start:end]
         self.assertIn("rejectattr('estado', 'equalto', 'Completada')", bloque)
         self.assertIn("rejectattr('estado', 'equalto', 'Cancelada')", bloque)
