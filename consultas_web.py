@@ -34,7 +34,20 @@ MONTOS = (
     "Más de 100 millones",
     "Todavía no lo sé",
 )
-SOPORTES = ("Facturas", "Pagarés", "Contratos", "Otro documento")
+SOPORTES = (
+    "Facturas",
+    "Pagarés",
+    "Contratos",
+    "Remisiones o comprobantes",
+    "Correos o mensajes",
+    "Otro",
+)
+VIAS = (
+    "Con documento firmado (factura, pagaré o contrato)",
+    "Sin documento firmado (remisiones, comprobantes, conversaciones)",
+    "Con ambos",
+    "No estoy seguro",
+)
 ANTIGUEDAD = (
     "Menos de 3 meses",
     "3 a 12 meses",
@@ -45,8 +58,7 @@ ANTIGUEDAD = (
 
 MENSAJE_OK = (
     "Recibimos el diagnóstico. Le escribimos al WhatsApp o al correo que dejó "
-    "para coordinar el siguiente paso. Esta respuesta no es un concepto jurídico "
-    "ni abre todavía la relación profesional."
+    "para coordinar el siguiente paso."
 )
 MENSAJE_FALLO = (
     f"No pude guardar la solicitud en este momento. Escríbame por WhatsApp "
@@ -146,8 +158,14 @@ def validar(datos: Mapping[str, Any]) -> dict[str, str]:
     elegidos = {_texto(item, 40) for item in crudos}
     soportes = [item for item in SOPORTES if item in elegidos]
     if not soportes:
-        raise ConsultaInvalida("Marque al menos un soporte: facturas, pagarés o contratos.")
+        raise ConsultaInvalida("Marque al menos un soporte.")
 
+    via = _opcion(
+        datos.get("via"),
+        VIAS,
+        "Elija con qué soportes cuenta la deuda.",
+    )
+    ciudad = _texto(datos.get("ciudad"), 80)
     nota = _texto(datos.get("nota"), 800)
     if _texto(datos.get("autorizacion"), 20).lower() not in {"si", "sí", "1", "on", "true"}:
         raise ConsultaInvalida("Para enviar el diagnóstico necesita autorizar el uso de sus datos.")
@@ -161,6 +179,8 @@ def validar(datos: Mapping[str, Any]) -> dict[str, str]:
         "soportes": ", ".join(soportes),
         "antiguedad": antiguedad,
         "nota": nota,
+        "ciudad": ciudad,
+        "via_soportes": via,
     }
 
 
@@ -172,8 +192,9 @@ def guardar(limpio: Mapping[str, str]) -> int:
                 cur.execute(
                     """
                     INSERT INTO consultas_web
-                        (tipo, nombre, contacto, deudores, monto, soportes, antiguedad, nota)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        (tipo, nombre, contacto, deudores, monto, soportes, antiguedad, nota,
+                         ciudad, via_soportes)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id
                     """,
                     (
@@ -185,6 +206,8 @@ def guardar(limpio: Mapping[str, str]) -> int:
                         limpio["soportes"],
                         limpio["antiguedad"],
                         limpio["nota"] or None,
+                        limpio.get("ciudad") or None,
+                        limpio.get("via_soportes") or None,
                     ),
                 )
                 fila = cur.fetchone()
@@ -223,7 +246,7 @@ def listar(limite: int = 200) -> list[dict[str, Any]]:
             cur.execute(
                 """
                 SELECT id, creado_en, tipo, nombre, contacto, deudores, monto,
-                       soportes, antiguedad, nota
+                       soportes, antiguedad, nota, ciudad, via_soportes
                 FROM consultas_web
                 ORDER BY creado_en DESC, id DESC
                 LIMIT %s
@@ -253,6 +276,8 @@ async def _leer_formulario(request) -> dict[str, Any]:
         "soportes": form.getlist("soporte"),
         "antiguedad": form.get("antiguedad"),
         "nota": form.get("nota"),
+        "ciudad": form.get("ciudad"),
+        "via": form.get("via"),
         "autorizacion": form.get("autorizacion"),
         "sitio_web": form.get("sitio_web"),
     }
@@ -279,7 +304,7 @@ def _pagina(ok: bool, mensaje: str) -> str:
     <p>Gestión Legal</p>
     <h1>{html.escape(titulo)}</h1>
     <p>{html.escape(mensaje)}</p>
-    <p><a href="/#contacto">Volver al formulario</a></p>
+    <p><a href="/#diagnostico">Volver al formulario</a></p>
     <p><a href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa">WhatsApp {WHATSAPP_PUBLICO}</a></p>
   </main>
 </body>

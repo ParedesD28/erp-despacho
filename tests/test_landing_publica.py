@@ -52,43 +52,56 @@ class TestLandingPublica(unittest.TestCase):
 
     def test_conserva_datos_reales_y_servicios(self) -> None:
         for texto in (
-            "contacto@gestionlegal.co",
-            "Pereira, Risaralda",
-            "Distrito Judicial de Pereira",
-            "Derecho civil y comercial",
+            "notificacionesdiegoparedes@outlook.com",
+            "Diego Alejandro Paredes García",
+            "Pereira · Eje Cafetero · Cobertura nacional",
+            "Recupere lo que le",
+            "Con o sin documento firmado.",
+            "Si no recuperamos, usted no paga",
+            "Rutas de cobro según sus soportes",
+            "Cobro prejurídico",
+            "medidas cautelares",
             "Cobro de cartera",
             "Propiedad horizontal",
-            "Incumplimiento de contratos",
-            "Resolución de negocios",
-            "Medidas cautelares",
-            "Títulos valores",
-            "Cuotas de administración en mora",
-            "Actas de asamblea",
-            "Comités de convivencia",
             "Ley 675 de 2001",
             "Ley 1581 de 2012",
-            "art. 34 de la Ley 1123 de 2007",
             "Circular 002 de la SIC",
             "WhatsApp o correo",
-            "Cobro prejudicial",
-            "Restitución del inmueble",
-            "Certificación de deuda",
-            "artículo 30 de la Ley 675 de 2001",
             "inteligencia artificial",
             "Dosquebradas",
             "Eje Cafetero",
-            "Para empresas y comercio",
             "Diagnóstico de cartera",
             "Agendar llamada",
             "Cita virtual",
             "Hola, quiero revisar la cartera de mi empresa",
+            "Remisiones o comprobantes",
+            "Correos o mensajes",
+            "¿Con qué soportes cuenta la deuda?",
+            'name="ciudad"',
             'action="/diagnostico-cartera"',
             "https://wa.me/573202937064",
             'data-whatsapp="573202937064"',
             'href="/politica-de-datos"',
-            'href="/login"',
+            'id="diagnostico"',
+            'id="preguntas"',
+            'id="metodo"',
+            'id="propiedad-horizontal"',
         ):
             self.assertIn(texto, self.html, texto)
+        for texto in (
+            "contacto@gestionlegal.co",
+            "EJEMPLO ILUSTRATIVO",
+            "Ejemplo ilustrativo",
+            "Vista de ejemplo",
+            "Portal de clientes",
+            'href="/login"',
+            "no prometo que se cobre todo",
+            "no fijo aquí un plazo",
+            "la respuesta no es un concepto jurídico",
+            "se miran con esos papeles",
+            "Cartera comercial de ejemplo",
+        ):
+            self.assertNotIn(texto, self.html, texto)
 
     def test_no_inventa_credenciales_ni_recupera_el_tono_anterior(self) -> None:
         prohibido = (
@@ -122,12 +135,13 @@ class TestLandingPublica(unittest.TestCase):
 
     def test_whatsapp_usa_el_numero_del_despacho(self) -> None:
         self.assertIn('data-whatsapp="573202937064"', self.html)
-        self.assertIn("mailto:contacto@gestionlegal.co", self.html)
+        self.assertIn("mailto:notificacionesdiegoparedes@outlook.com", self.html)
         self.assertNotIn('action="mailto:', self.html)
         self.assertNotIn("window.location.href", self.html)
         self.assertGreaterEqual(self.html.count("https://wa.me/573202937064"), 8)
         self.assertIn('class="wa-float js-whatsapp"', self.html)
-        self.assertEqual(self.html.count('id="contacto"'), 1)
+        self.assertEqual(self.html.count('id="diagnostico"'), 1)
+        self.assertEqual(self.html.count('id="contacto"'), 0)
         self.assertIn('id="dato-contacto"', self.html)
 
     def test_fuentes_autoalojadas_existen(self) -> None:
@@ -160,11 +174,12 @@ class TestLandingPublica(unittest.TestCase):
         politica = (ROOT / "templates" / "politica_datos.html").read_text(encoding="utf-8")
         for texto in (
             "Diego Alejandro Paredes García",
-            "contacto@gestionlegal.co",
+            "notificacionesdiegoparedes@outlook.com",
             "Ley 1581 de 2012",
             "Pereira",
         ):
             self.assertIn(texto, politica, texto)
+        self.assertNotIn("contacto@gestionlegal.co", politica)
         self.assertNotIn("T.P.", politica)
         self.assertNotIn("Calle", politica)
         self.assertNotIn("[DIRECCION", politica)

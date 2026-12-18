@@ -36,6 +36,7 @@
                     <td class="px-4 py-3">
                         <p class="font-bold text-slate-800">{{ fila.nombre }}</p>
                         <p class="text-slate-500">{{ fila.tipo }}</p>
+                        {% if fila.ciudad %}<p class="text-slate-500">{{ fila.ciudad }}</p>{% endif %}
                     </td>
                     <td class="px-4 py-3">
                         {% if fila.respuesta %}
@@ -50,7 +51,10 @@
                         <p class="text-slate-500">{{ fila.antiguedad }}</p>
                         {% if fila.nota %}<p class="mt-1 text-slate-700">{{ fila.nota }}</p>{% endif %}
                     </td>
-                    <td class="px-4 py-3">{{ fila.soportes }}</td>
+                    <td class="px-4 py-3">
+                        {% if fila.via_soportes %}<p>{{ fila.via_soportes }}</p>{% endif %}
+                        <p>{{ fila.soportes }}</p>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

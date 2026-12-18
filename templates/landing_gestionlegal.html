@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F5F3EE">
-  <title>Usted vende. Nosotros nos encargamos de que le paguen. | Gestión Legal</title>
-  <meta name="description" content="Cobro de facturas vencidas y contratos claros para empresas y comercios en Pereira, Dosquebradas y el Eje Cafetero. También propiedad horizontal. Diego Alejandro Paredes García, Gestión Legal. Contacto: contacto@gestionlegal.co.">
+  <title>Recupere lo que le deben. | Gestión Legal</title>
+  <meta name="description" content="Cobro prejurídico, procesos ejecutivos y monitorios para empresas en Pereira, el Eje Cafetero y todo Colombia. Diego Alejandro Paredes García, Gestión Legal. Correo: notificacionesdiegoparedes@outlook.com.">
   <meta name="geo.placename" content="Pereira, Dosquebradas, Eje Cafetero">
   <meta name="geo.region" content="CO-RIS">
   <link rel="canonical" href="https://gestionlegal.co/">
-  <meta property="og:title" content="Usted vende. Nosotros nos encargamos de que le paguen. | Gestión Legal">
-  <meta property="og:description" content="Recupere facturas vencidas y deje los contratos de venta a crédito por escrito. Empresas y comercios en Pereira, Dosquebradas y el Eje Cafetero. También propiedad horizontal.">
+  <meta property="og:title" content="Recupere lo que le deben. | Gestión Legal">
+  <meta property="og:description" content="Cobro de cartera con o sin documento firmado. Contratos, pagarés y restitución de inmuebles. Desde Pereira para el Eje Cafetero y todo Colombia.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://gestionlegal.co/">
   <meta property="og:locale" content="es_CO">
@@ -21,7 +21,7 @@
     "@type": "LegalService",
     "name": "Gestión Legal — Diego Alejandro Paredes García",
     "url": "https://gestionlegal.co",
-    "email": "contacto@gestionlegal.co",
+    "email": "notificacionesdiegoparedes@outlook.com",
     "telephone": "+573202937064",
     "address": {
       "@type": "PostalAddress",
@@ -32,7 +32,8 @@
     "areaServed": [
       {"@type": "City", "name": "Pereira"},
       {"@type": "City", "name": "Dosquebradas"},
-      {"@type": "AdministrativeArea", "name": "Eje Cafetero"}
+      {"@type": "AdministrativeArea", "name": "Eje Cafetero"},
+      {"@type": "Country", "name": "Colombia"}
     ],
     "knowsAbout": [
       "Cobro de cartera empresarial",
@@ -175,9 +176,6 @@
       padding-left: var(--gutter);
       padding-right: var(--gutter);
     }
-    .eyebrow, .mono, .idx, .where, .flag, .ledger th, .field > label, fieldset.field > legend {
-      font-family: var(--mono);
-    }
 
     body > header {
       position: sticky;
@@ -192,8 +190,7 @@
       grid-template-areas: "brand cta" "where where";
       align-items: center;
       gap: 0.35rem 0.75rem;
-      min-height: 4.1rem;
-      padding: 0.7rem 0 0.75rem;
+      padding: 0.75rem 0 0.55rem;
     }
     .brand {
       grid-area: brand;
@@ -201,32 +198,56 @@
       text-decoration: none;
       font-family: var(--display);
       font-weight: 700;
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      line-height: 1.2;
-      text-transform: uppercase;
+      font-size: 0.92rem;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
     }
     .where {
       grid-area: where;
       margin: 0;
       color: var(--graphite);
+      font-family: var(--mono);
       font-size: 0.66rem;
       font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.4;
     }
     .btn-nav { grid-area: cta; white-space: nowrap; }
-    @media (min-width: 900px) {
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.15rem;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding: 0.65rem 0 0.75rem;
+    }
+    .site-nav a {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .site-nav a + a::before {
+      content: "·";
+      margin: 0 0.55rem 0 0.15rem;
+      color: var(--graphite);
+    }
+    .site-nav a:hover { color: var(--forest); }
+    @media (min-width: 980px) {
       .topbar {
         grid-template-columns: repeat(12, minmax(0, 1fr));
         grid-template-areas: none;
         gap: 0;
-        min-height: 4.6rem;
+        min-height: 4.2rem;
         padding: 0;
+        align-items: center;
       }
-      .brand { grid-column: 1 / 5; grid-row: 1; font-size: 0.78rem; letter-spacing: 0.08em; }
-      .where { grid-column: 5 / 9; grid-row: 1; text-align: center; font-size: 0.68rem; }
-      .btn-nav { grid-column: 9 / 13; grid-row: 1; justify-self: end; }
+      .brand { grid-column: 1 / 4; grid-row: 1; font-size: 1rem; }
+      .where { grid-column: 4 / 10; grid-row: 1; text-align: center; font-size: 0.7rem; letter-spacing: 0.06em; }
+      .btn-nav { grid-column: 10 / 13; grid-row: 1; justify-self: end; }
+      .site-nav { justify-content: flex-start; gap: 0; padding: 0.7rem 0; }
     }
 
     .btn {
@@ -263,7 +284,6 @@
     }
     .arrow:hover { color: var(--forest); border-bottom-color: var(--forest); }
     .wa-float { display: none; }
-
     @media (max-width: 1023px) {
       body { padding-bottom: 5.25rem; }
       .wa-float {
@@ -312,158 +332,83 @@
       cursor: pointer;
     }
 
-    .hero { scroll-margin-top: 5.5rem; }
-    .ruler { display: none; }
-    .hero-copy { padding: 2.4rem 0 0.4rem; }
-    .who {
-      margin: 0 0 1rem;
+    .hero, .section, .contrast { scroll-margin-top: 6.5rem; }
+    .eyebrow {
+      margin: 0 0 0.75rem;
+      color: var(--forest);
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-weight: 500;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--graphite);
     }
+    .hero-copy { padding: 2.2rem 0 1.4rem; }
     .hero h1 {
-      margin: 0 0 1.35rem;
-      font-size: clamp(2.35rem, 4.7vw, 4.7rem);
-      line-height: 0.92;
+      margin: 0 0 1.15rem;
+      font-size: clamp(2.35rem, 3.15vw, 3.35rem);
+      line-height: 0.94;
       letter-spacing: -0.035em;
     }
-    .hero-meta { display: grid; gap: 1.15rem; padding-bottom: 2rem; }
     .lede {
-      margin: 0 0 0.85rem;
+      margin: 0 0 1.25rem;
       color: var(--graphite);
-      font-size: 1.125rem;
-      line-height: 1.45;
+      font-size: 1.08rem;
+      line-height: 1.5;
+      max-width: 40rem;
     }
     .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.35rem; }
+    .honor {
+      margin: 1.15rem 0 0;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--line);
+      max-width: 36rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
     @media (max-width: 699px) {
-      .lede br { display: none; }
-      .who { font-size: 0.62rem; letter-spacing: 0.04em; }
       .hero-actions .btn { width: 100%; }
     }
-    @media (min-width: 900px) {
-      .ruler {
-        display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        border-bottom: 1px solid var(--line);
-      }
-      .ruler span {
-        padding: 0.5rem 0 0.45rem 0.45rem;
-        border-left: 1px solid var(--line);
-        color: var(--graphite);
-        font-family: var(--mono);
-        font-size: 0.62rem;
-        font-weight: 500;
-        letter-spacing: 0.08em;
-      }
-      .ruler span:first-child { border-left: 0; padding-left: 0; }
-      .hero-copy { padding-top: 2.8rem; }
-      .hero-meta {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        align-items: end;
-        column-gap: 0;
-        padding-bottom: 2.4rem;
-      }
-      .lede-wrap { grid-column: 1 / 8; padding-right: 2rem; }
-      .hero-actions { grid-column: 8 / 13; justify-content: flex-end; }
-      .lede { font-size: 1.15rem; max-width: 36rem; }
-    }
 
-    .ledger {
+    .rutas {
       background: var(--white);
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
       margin-left: calc(var(--gutter) * -1);
       margin-right: calc(var(--gutter) * -1);
-      padding: 1.15rem var(--gutter) 0.35rem;
+      padding: 1.2rem var(--gutter) 0.3rem;
     }
-    .ledger-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.4rem 1rem;
-      align-items: baseline;
-      margin-bottom: 0.35rem;
-    }
-    .ledger-top p { margin: 0; }
-    .ledger-kicker {
+    .rutas-kicker {
+      margin: 0 0 0.85rem;
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-weight: 500;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--graphite);
+      color: var(--ink);
     }
-    .flag {
-      margin: 0;
-      color: var(--forest);
-      font-size: 0.68rem;
-      font-weight: 500;
-      letter-spacing: 0.14em;
+    .ruta { border-top: 1px solid var(--line); padding: 0.9rem 0; }
+    .rutas h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1.12rem;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
     }
-    .ledger-title {
-      margin: 0.35rem 0 0.45rem;
-      font-size: clamp(1.45rem, 2vw, 1.85rem);
-      letter-spacing: -0.035em;
-    }
-    .ledger-note { margin: 0 0 0.85rem; color: var(--graphite); font-size: 0.95rem; max-width: 44rem; }
-    .sheet-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.15rem;
-      border-top: 1px solid var(--line);
-      padding: 0.8rem 0;
-    }
-    .sheet-row span { min-width: 0; }
-    .sheet-head { display: none; }
-    .cell-k {
-      display: block;
-      margin-bottom: 0.12rem;
-      color: var(--graphite);
+    .rutas h3 .idx {
       font-family: var(--mono);
-      font-size: 0.62rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-    .state {
-      font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 500;
       letter-spacing: 0.08em;
-      text-transform: uppercase;
       color: var(--forest);
+      margin-right: 0.35rem;
     }
-    .ledger-foot {
+    .rutas p { margin: 0; color: var(--graphite); }
+    .rutas-foot {
       margin: 0;
       padding: 0.85rem 0 1rem;
       border-top: 1px solid var(--ink);
-      color: var(--graphite);
-      font-size: 0.92rem;
-    }
-    @media (min-width: 800px) {
-      .sheet-head { display: grid; }
-      .sheet-row {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        align-items: baseline;
-        gap: 0;
-        padding: 0.9rem 0;
-      }
-      .c-exp { grid-column: 1 / 4; }
-      .c-eta { grid-column: 4 / 9; }
-      .c-est { grid-column: 9 / 13; }
-      .cell-k { display: none; }
-      .sheet-head span {
-        font-family: var(--mono);
-        font-size: 0.64rem;
-        font-weight: 500;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--graphite);
-      }
-      .sheet-head { border-top: 1px solid var(--ink); padding-top: 0.7rem; padding-bottom: 0.7rem; }
+      color: var(--ink);
+      font-weight: 650;
+      letter-spacing: -0.02em;
     }
 
     .band {
@@ -473,52 +418,64 @@
       margin-right: calc(var(--gutter) * -1);
       border-bottom: 1px solid var(--line);
     }
-    .band article { padding: 1.2rem var(--gutter) 1.3rem; }
+    .band article { padding: 1.2rem var(--gutter) 1.35rem; }
     .band article + article { border-top: 1px solid var(--line); }
-    .band h2 {
-      margin: 0 0 0.55rem;
+    .band .idx {
+      display: block;
+      margin: 0 0 0.4rem;
+      color: var(--forest);
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 500;
       letter-spacing: 0.12em;
-      line-height: 1.4;
-      text-transform: uppercase;
     }
-    .band h2 .idx {
-      display: inline;
-      margin: 0;
-      color: var(--forest);
-      font-size: inherit;
-      letter-spacing: 0.12em;
+    .band h2 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(1.25rem, 1.6vw, 1.55rem);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      text-transform: none;
     }
     .band p:last-child { margin: 0; color: var(--graphite); }
     @media (min-width: 800px) {
       .band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .band article + article { border-top: 0; border-left: 1px solid var(--line); }
-      .band article { padding: 1.45rem 1.5rem 1.6rem; }
+      .band article { padding: 1.45rem 1.4rem 1.6rem; }
       .band article:first-child { padding-left: var(--gutter); }
       .band article:last-child { padding-right: var(--gutter); }
     }
-
-    .section { padding: 3.6rem 0; scroll-margin-top: 5.5rem; }
-    @media (min-width: 900px) { .section { padding: 5.2rem 0 4.8rem; } }
-    .section-white { background: var(--white); }
-    .eyebrow {
-      margin: 0 0 0.75rem;
-      color: var(--forest);
-      font-size: 0.7rem;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+    @media (min-width: 980px) {
+      .hero-layout {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        align-items: stretch;
+      }
+      .hero-copy { grid-column: 1 / 9; grid-row: 1; padding: 2.6rem 2.2rem 1.8rem 0; }
+      .rutas {
+        grid-column: 9 / 13;
+        grid-row: 1;
+        margin: 0;
+        border-top: 0;
+        border-bottom: 0;
+        border-left: 1px solid var(--line);
+        padding: 2.2rem 0 1.1rem 1.5rem;
+      }
+      .band { grid-column: 1 / -1; grid-row: 2; }
     }
-    .sec-head { margin-bottom: 1.75rem; max-width: 46rem; }
-    .sec-head h2, .section h2 { font-size: clamp(2.2rem, 4.3vw, 3.8rem); }
+
+    .section { padding: 3.6rem 0; }
+    @media (min-width: 900px) { .section { padding: 5rem 0 4.6rem; } }
+    .section-white { background: var(--white); }
+    .sec-head { margin-bottom: 1.6rem; }
+    .sec-head h2, .section > .wrap > h2, .contrast h2 {
+      font-size: clamp(2.15rem, 4vw, 3.6rem);
+    }
 
     .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
     .rows > li {
       display: grid;
       grid-template-columns: 2.6rem minmax(0, 1fr);
-      gap: 0.25rem 0.85rem;
+      gap: 0.35rem 0.85rem;
       padding: 1.45rem 0;
       border-bottom: 1px solid var(--line);
     }
@@ -533,58 +490,67 @@
     }
     .rows h3 {
       margin: 0;
-      font-size: clamp(1.55rem, 2.4vw, 2.25rem);
+      font-size: clamp(1.45rem, 2.2vw, 2.05rem);
       letter-spacing: -0.035em;
-      line-height: 1.05;
+      line-height: 1.08;
     }
-    .explain { margin: 0; color: var(--graphite); max-width: 40rem; }
-    .explain p { margin: 0 0 0.7rem; }
+    .sub { margin: 0.45rem 0 0; font-weight: 650; letter-spacing: -0.02em; }
+    .explain { margin: 0; color: var(--graphite); }
+    .explain p { margin: 0 0 0.75rem; }
     .explain p:last-child { margin: 0; }
     .explain a { color: var(--forest); }
+    .destacado {
+      margin: 0 0 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+      color: var(--ink);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
     @media (min-width: 900px) {
       .rows > li {
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 0 1rem;
         align-items: start;
-        padding: 2rem 0 2.05rem;
+        padding: 1.9rem 0;
       }
-      .rows .num { grid-column: 1 / 2; grid-row: auto; padding-top: 0.55rem; }
-      .rows h3 { grid-column: 2 / 7; padding-right: 1.5rem; }
-      .explain { grid-column: 7 / 13; padding-top: 0.35rem; }
+      .rows .num { grid-column: 1 / 2; grid-row: auto; padding-top: 0.45rem; }
+      .rows .title { grid-column: 2 / 7; padding-right: 1.25rem; }
+      .explain { grid-column: 7 / 13; padding-top: 0.2rem; }
     }
 
     .contrast {
       background: var(--forest-deep);
       color: var(--paper);
       padding: 3.6rem 0 2.6rem;
-      scroll-margin-top: 5.5rem;
     }
     @media (min-width: 900px) { .contrast { padding: 5rem 0 3rem; } }
-    .contrast h2 { color: var(--paper); max-width: 16ch; font-size: clamp(2.2rem, 4.3vw, 3.8rem); }
+    .contrast h2 { color: var(--paper); max-width: 16ch; }
     .on-dark { color: #D5E6DC; }
     .split { display: grid; margin-top: 1.8rem; border-top: 1px solid rgba(245, 243, 238, 0.28); }
     .split article { padding: 1.3rem 0 0.4rem; }
     .split article + article { border-top: 1px solid rgba(245, 243, 238, 0.28); }
     .split h3 {
-      margin: 0.55rem 0 0;
+      margin: 0.45rem 0 0;
       color: var(--paper);
-      font-size: clamp(1.45rem, 2vw, 1.9rem);
-      letter-spacing: -0.035em;
+      font-size: clamp(1.35rem, 1.8vw, 1.75rem);
+      letter-spacing: -0.03em;
     }
-    .split .idx { color: #D5E6DC; font-size: 0.72rem; letter-spacing: 0.14em; font-weight: 500; }
-    .split ul { list-style: none; margin: 0.8rem 0 0; padding: 0; }
+    .split .idx { color: #D5E6DC; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; font-weight: 500; }
+    .split ul { list-style: none; margin: 0.85rem 0 0; padding: 0; }
     .split li {
       margin: 0;
-      padding: 0.8rem 0;
+      padding: 0.75rem 0;
       border-top: 1px solid rgba(245, 243, 238, 0.22);
       color: #E7F1EB;
     }
-    .honest {
+    .cierre {
       margin: 0.4rem 0 0;
       padding-top: 1.1rem;
       border-top: 1px solid rgba(245, 243, 238, 0.28);
-      color: #E7F1EB;
-      max-width: 46rem;
+      color: var(--paper);
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
     @media (min-width: 860px) {
       .split { grid-template-columns: repeat(12, minmax(0, 1fr)); }
@@ -609,13 +575,14 @@
     .pasos li + li { border-top: 1px solid var(--line); }
     .pasos .idx {
       display: block;
-      margin: 0 0 0.7rem;
+      margin: 0 0 0.65rem;
       color: var(--forest);
+      font-family: var(--mono);
       font-size: 0.78rem;
       font-weight: 500;
       letter-spacing: 0.12em;
     }
-    .pasos h3 { margin: 0 0 0.55rem; font-size: clamp(1.45rem, 2vw, 1.85rem); }
+    .pasos h3 { margin: 0 0 0.5rem; font-size: clamp(1.35rem, 1.8vw, 1.7rem); }
     .pasos p { margin: 0; color: var(--graphite); }
     .after-link { margin: 1.2rem 0 0; }
     @media (min-width: 860px) {
@@ -624,22 +591,26 @@
       .pasos li + li { border-top: 0; border-left: 1px solid var(--line); padding-left: 1.4rem; }
     }
 
-    .tool-grid { display: grid; gap: 1.6rem; }
-    .help { margin: 0.4rem 0 0; color: var(--graphite); font-size: 0.95rem; }
-    .calc-result { margin-top: 1rem; padding: 0.9rem 0 0; border-top: 1px solid var(--line); }
-    .calc-result p { margin: 0 0 0.45rem; }
-    .calc-result p:last-child { margin: 0; }
-    .calc-error { color: #6d2b22; }
-    @media (min-width: 960px) {
-      .tool-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; align-items: start; }
-      .tool-copy { grid-column: 1 / 6; padding-right: 2rem; }
-      .tool-form { grid-column: 6 / 13; border-left: 1px solid var(--line); padding-left: 2.25rem; }
+    .faq { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .faq li { padding: 1.35rem 0; border-bottom: 1px solid var(--line); }
+    .faq h3 { margin: 0 0 0.55rem; font-size: clamp(1.3rem, 1.8vw, 1.65rem); letter-spacing: -0.03em; line-height: 1.15; }
+    .faq p { margin: 0; color: var(--graphite); }
+    @media (min-width: 900px) {
+      .faq li {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 1rem 1.5rem;
+        align-items: start;
+        padding: 1.6rem 0;
+      }
+      .faq h3 { grid-column: 1 / 6; margin: 0; }
+      .faq p { grid-column: 6 / 13; }
     }
 
-    #contacto { background: var(--white); }
+    #diagnostico { background: var(--white); }
     .contact-grid { display: grid; gap: 1.8rem; }
-    .subhead { margin: 1.35rem 0 0.35rem; font-size: 1.35rem; letter-spacing: -0.03em; }
     .docs { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+    .subhead { margin: 1.35rem 0 0.35rem; font-size: 1.35rem; letter-spacing: -0.03em; }
     .docs li {
       margin: 0;
       padding: 0.55rem 0;
@@ -673,6 +644,7 @@
     .field > label, fieldset.field > legend {
       display: block;
       margin-bottom: 0.4rem;
+      font-family: var(--mono);
       font-size: 0.66rem;
       font-weight: 500;
       letter-spacing: 0.12em;
@@ -700,10 +672,10 @@
       padding: 0.55rem 0;
       border-bottom: 1px solid var(--line);
       font-weight: 650;
-      letter-spacing: 0;
-      text-transform: none;
       font-family: var(--sans);
       font-size: 1rem;
+      letter-spacing: 0;
+      text-transform: none;
     }
     .checks input, .consent input {
       width: 1.15rem;
@@ -720,8 +692,8 @@
     }
     .consent input { margin-top: 0.2rem; }
     .consent-label { margin: 0; font-weight: 450; line-height: 1.45; color: var(--graphite); }
-    .consent-label a { color: var(--forest); }
     .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .help { margin: 0.45rem 0 0; color: var(--graphite); font-size: 0.95rem; }
     .form-actions .btn { min-width: 14rem; }
     @media (max-width: 699px) {
       .form-actions .btn { width: 100%; min-width: 0; }
@@ -746,9 +718,8 @@
       margin: 0 0 0.7rem;
       font-family: var(--display);
       font-weight: 700;
-      font-size: 0.95rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-size: 1rem;
+      letter-spacing: -0.03em;
     }
     .footer-label {
       margin: 0 0 0.8rem;
@@ -763,16 +734,7 @@
     footer li { margin: 0 0 0.45rem; }
     footer a { text-decoration: none; font-weight: 650; }
     footer a:hover { color: var(--forest); }
-    .legal-note {
-      margin: 1.6rem 0 0;
-      padding-top: 1rem;
-      border-top: 1px solid var(--line);
-      color: var(--graphite);
-      font-size: 0.95rem;
-      max-width: 52rem;
-    }
-    .legal-note a { color: var(--forest); font-weight: 650; }
-    .copy { margin: 1rem 0 0; color: var(--graphite); font-size: 0.92rem; }
+    .copy { margin: 1.4rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--graphite); font-size: 0.92rem; }
     @media (min-width: 860px) {
       .footer-grid {
         grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -796,75 +758,68 @@
   </div>
 
   <header>
-    <div class="wrap topbar">
-      <a class="brand" href="#inicio">Paredes · Gestión Legal</a>
-      <p class="where">Pereira · Eje Cafetero</p>
-      <a class="btn btn-nav" href="#contacto">Pedir diagnóstico</a>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand" href="#inicio">Paredes · Gestión Legal</a>
+        <p class="where">Pereira · Eje Cafetero · Cobertura nacional</p>
+        <a class="btn btn-nav" href="#diagnostico">Pedir diagnóstico</a>
+      </div>
+      <nav class="site-nav" aria-label="Secciones">
+        <a href="#empresas">Empresas</a>
+        <a href="#propiedad-horizontal">Propiedad Horizontal</a>
+        <a href="#metodo">Método</a>
+        <a href="#preguntas">Preguntas</a>
+        <a href="#diagnostico">Diagnóstico</a>
+      </nav>
     </div>
   </header>
 
   <main id="contenido">
     <section class="hero" id="inicio">
-      <div class="wrap">
-        <div class="ruler" aria-hidden="true">
-          <span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span>
-        </div>
+      <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="who">Diego Alejandro Paredes García · Gestión Legal</p>
-          <h1>Usted vende.<br>Nosotros nos encargamos<br>de que le <em>paguen.</em></h1>
-          <div class="hero-meta">
-            <div class="lede-wrap">
-              <p class="lede">Cobro de facturas vencidas y contratos de venta a crédito, por escrito. <br>Para empresas y comercio en Pereira, Dosquebradas y el Eje Cafetero.</p>
-            </div>
-            <div class="hero-actions">
-              <a class="btn" href="#contacto">Pedir diagnóstico de cartera</a>
-              <a class="arrow js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp <span aria-hidden="true">→</span></a>
-            </div>
+          <p class="eyebrow">Cobro de cartera · Contratos · Restitución · Cobertura nacional</p>
+          <h1>Recupere lo que le <em>deben.</em><br>Con o sin documento firmado.</h1>
+          <p class="lede">Cobro prejurídico, procesos ejecutivos con medidas cautelares y procesos monitorios o declarativos cuando la deuda no consta en un título firmado. También contratos, pagarés y restitución de inmuebles. Desde Pereira para el Eje Cafetero y todo Colombia, por justicia digital.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#diagnostico">Pedir diagnóstico de cartera</a>
+            <a class="arrow js-whatsapp" data-texto="Hola, quiero un diagnóstico de cartera" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20un%20diagn%C3%B3stico%20de%20cartera" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp <span aria-hidden="true">→</span></a>
           </div>
+          <p class="honor">Si no recuperamos, usted no paga. En cobro de cartera, se cobra sobre resultados.</p>
         </div>
 
-        <aside class="ledger" aria-label="Vista de ejemplo del seguimiento">
-          <div class="ledger-top">
-            <p class="ledger-kicker">Vista de ejemplo · Seguimiento en línea</p>
-            <p class="flag">EJEMPLO ILUSTRATIVO</p>
+        <aside class="rutas" aria-label="Rutas de cobro según sus soportes">
+          <p class="rutas-kicker">Rutas de cobro según sus soportes</p>
+          <div class="ruta">
+            <h3><span class="idx">01</span> · Cobro prejurídico</h3>
+            <p>Requerimiento, negociación, acuerdos de pago y reporte a centrales de riesgo cuando procede.</p>
           </div>
-          <h2 class="ledger-title">Cartera comercial de ejemplo</h2>
-          <p class="ledger-note">Ejemplo ilustrativo. No es un cliente ni una cifra real. Sirve para mostrar cómo ve la empresa el avance.</p>
-          <div class="sheet-row sheet-head">
-            <span class="c-exp">Expediente</span>
-            <span class="c-eta">Etapa</span>
-            <span class="c-est">Estado</span>
+          <div class="ruta">
+            <h3><span class="idx">02</span> · Proceso ejecutivo con medidas cautelares</h3>
+            <p>Facturas, pagarés y contratos que prestan mérito ejecutivo.</p>
           </div>
-          <div class="sheet-row">
-            <span class="c-exp"><span class="cell-k">Expediente</span>Muestra</span>
-            <span class="c-eta"><span class="cell-k">Etapa</span>Cobro prejudicial</span>
-            <span class="c-est"><span class="cell-k">Estado</span><span class="state">En curso</span></span>
+          <div class="ruta">
+            <h3><span class="idx">03</span> · Proceso monitorio o declarativo</h3>
+            <p>Cuando la deuda se prueba con remisiones, comprobantes, transferencias o conversaciones.</p>
           </div>
-          <div class="sheet-row">
-            <span class="c-exp"><span class="cell-k">Expediente</span>Muestra</span>
-            <span class="c-eta"><span class="cell-k">Etapa</span>Acuerdo o ejecutivo</span>
-            <span class="c-est"><span class="cell-k">Estado</span><span class="state">Siguiente</span></span>
-          </div>
-          <div class="sheet-row">
-            <span class="c-exp"><span class="cell-k">Expediente</span>Informe</span>
-            <span class="c-eta"><span class="cell-k">Etapa</span>Periódico automático</span>
-            <span class="c-est"><span class="cell-k">Estado</span><span class="state">Para gerencia</span></span>
-          </div>
-          <p class="ledger-foot">Próximo informe periódico automático · Para gerencia</p>
+          <p class="rutas-foot">Primero revisamos sus soportes y los bienes del deudor, y definimos la ruta.</p>
         </aside>
 
         <div class="band">
           <article>
-            <h2><span class="idx">01</span> · Cartera comercial</h2>
-            <p>Facturas vencidas y pagarés, con la etapa a la vista.</p>
+            <p class="idx">01</p>
+            <h2>Si no recuperamos, usted no paga</h2>
+            <p>En cobro de cartera, los honorarios se cobran sobre el recaudo efectivo.</p>
           </article>
           <article>
-            <h2><span class="idx">02</span> · Contratos a crédito</h2>
-            <p>El contrato deja escrito qué pasa si el cliente no paga.</p>
+            <p class="idx">02</p>
+            <h2>Con o sin título firmado</h2>
+            <p>Una ruta de cobro para cada tipo de soporte.</p>
           </article>
           <article>
-            <h2><span class="idx">03</span> · Seguimiento con IA</h2>
-            <p>Revisión de juzgados e informes para la gerencia.</p>
+            <p class="idx">03</p>
+            <h2>Estudio previo de bienes y títulos</h2>
+            <p>Revisamos el respaldo del deudor antes de demandar, para invertir el esfuerzo donde hay de dónde cobrar.</p>
           </article>
         </div>
       </div>
@@ -873,70 +828,87 @@
     <section class="section section-white" id="empresas">
       <div class="wrap">
         <header class="sec-head">
-          <p class="eyebrow">Para empresas y comercio</p>
+          <p class="eyebrow">Empresas</p>
           <h2>Qué resolvemos</h2>
         </header>
         <ol class="rows">
-          <li id="servicios">
+          <li>
             <span class="num">01</span>
-            <h3>Recuperación de facturas y pagarés</h3>
+            <div class="title">
+              <h3>Recuperación de cartera vencida</h3>
+              <p class="sub">Cobre lo que le deben, con o sin documento firmado.</p>
+            </div>
             <div class="explain">
-              <p>Cobro de cartera de facturas y pagarés. Títulos valores que sirven de base. Cobro prejudicial primero, por escrito. Medidas cautelares cuando el caso lo permite.</p>
-              <p><a class="arrow js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Revisar una cartera por WhatsApp <span aria-hidden="true">→</span></a></p>
+              <p>Facturas, pagarés y contratos se cobran por la vía ejecutiva, con solicitud de medidas cautelares para asegurar el pago. Si la deuda nació de un acuerdo comercial, una entrega o un servicio sin título firmado, se acredita con remisiones, comprobantes, transferencias y conversaciones, y se cobra por proceso monitorio o declarativo. Empezamos por un cobro prejurídico firme, con reporte a centrales de riesgo cuando procede, y antes de demandar estudiamos los bienes del deudor.</p>
+              <p class="destacado">Honorarios: si no recuperamos, usted no paga. Se cobra sobre resultados.</p>
+              <p><a class="arrow js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Revisar mi cartera <span aria-hidden="true">→</span></a></p>
             </div>
           </li>
-          <li>
+          <li id="contratos">
             <span class="num">02</span>
-            <h3>Blindaje de ventas a crédito</h3>
+            <div class="title">
+              <h3>Blindaje de contratos y ventas a crédito</h3>
+              <p class="sub">Venda a crédito con reglas claras y respaldo desde el primer día.</p>
+            </div>
             <div class="explain">
-              <p>Derecho civil y comercial, dicho para un gerente: el contrato deja escrito qué pasa si no pagan. Incumplimiento de contratos y Resolución de negocios se miran con esos papeles.</p>
+              <p>Redactamos y revisamos contratos de compraventa, suministro y prestación de servicios para que quede escrito cuándo se paga, qué intereses corren por el retraso, qué garantías respaldan la deuda y qué pasa si el cliente incumple. Elaboramos los pagarés que respaldan sus ventas a crédito y hacemos el estudio de bienes del cliente para verificar su respaldo antes de darle crédito. Si el negocio ya se rompió, adelantamos el cobro o la terminación del contrato.</p>
+              <p><a class="arrow js-whatsapp" data-texto="Hola, quiero revisar mis contratos" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20mis%20contratos" target="_blank" rel="noopener noreferrer">Revisar mis contratos <span aria-hidden="true">→</span></a></p>
             </div>
           </li>
-          <li>
+          <li id="restitucion">
             <span class="num">03</span>
-            <h3>Restitución de locales comerciales</h3>
+            <div class="title">
+              <h3>Restitución de locales comerciales, inmuebles arrendados y leasing</h3>
+              <p class="sub">Recupere su inmueble cuando quien lo ocupa no paga o incumple.</p>
+            </div>
             <div class="explain">
-              <p>Cuando hay que recuperar el local. Restitución del inmueble y el contrato que lo sostiene.</p>
+              <p>Adelantamos la restitución de locales comerciales, inmuebles arrendados y bienes entregados en leasing, junto con el cobro de los cánones y demás sumas adeudadas, revisando antes el contrato para definir la estrategia.</p>
+              <p><a class="arrow js-whatsapp" data-texto="Hola, quiero consultar un caso de restitución" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20consultar%20un%20caso%20de%20restituci%C3%B3n" target="_blank" rel="noopener noreferrer">Consultar mi caso <span aria-hidden="true">→</span></a></p>
             </div>
           </li>
-          <li id="administradores">
+          <li id="propiedad-horizontal">
             <span class="num">04</span>
-            <h3>Propiedad horizontal para administraciones y consejos</h3>
+            <div class="title">
+              <h3>Propiedad horizontal</h3>
+              <p class="sub">Cobro de cuotas de administración y asesoría para administraciones y consejos.</p>
+            </div>
             <div class="explain">
-              <p>Propiedad horizontal para administraciones y consejos de conjuntos, en los asuntos de la Ley 675 de 2001. Cuotas de administración en mora. Actas de asamblea. Comités de convivencia. Para abrir el cobro de cuotas necesito la Certificación de deuda y el poder.</p>
-              <p>No fijo aquí un plazo ni un valor de recaudo. Cada conjunto es distinto.</p>
-              <p><a class="arrow" href="#calculadora">Estimar el interés de mora de una cuota <span aria-hidden="true">→</span></a></p>
+              <p>Cobro prejurídico y jurídico de cuotas en mora, certificados de deuda, asambleas y asuntos de la Ley 675 de 2001, con seguimiento e informes periódicos para la administración y el consejo.</p>
+              <p><a class="arrow js-whatsapp" data-texto="Hola, quiero hablar de mi conjunto" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20hablar%20de%20mi%20conjunto" target="_blank" rel="noopener noreferrer">Hablar de mi conjunto <span aria-hidden="true">→</span></a></p>
             </div>
           </li>
         </ol>
       </div>
     </section>
 
-    <section class="contrast" id="seguimiento">
+    <section class="contrast" id="metodo">
       <div class="wrap">
-        <p class="eyebrow on-dark">El método</p>
-        <h2>Por qué no somos un despacho <em>tradicional</em></h2>
+        <p class="eyebrow on-dark">Método</p>
+        <h2>Un cobro con estrategia, orden e informes claros</h2>
         <div class="split">
           <article>
             <p class="idx">01</p>
-            <h3>Cómo opera la cobranza tradicional</h3>
+            <h3>Cómo suele funcionar la cobranza tradicional</h3>
             <ul>
-              <li>El expediente vive en una carpeta o en un chat suelto.</li>
-              <li>La empresa llama para preguntar en qué va el cobro.</li>
-              <li>El informe sale cuando alguien se acuerda de escribirlo.</li>
+              <li>Se demanda sin saber si el deudor tiene bienes con qué responder.</li>
+              <li>El expediente queda en una carpeta o en conversaciones sueltas.</li>
+              <li>La empresa tiene que llamar para saber en qué va el cobro.</li>
+              <li>El informe llega cuando se pide.</li>
             </ul>
           </article>
           <article>
             <p class="idx">02</p>
-            <h3>Cómo operamos con gestionlegal.co</h3>
+            <h3>Cómo operamos en Gestión Legal</h3>
             <ul>
-              <li>El caso queda en gestionlegal.co, el sistema propio del despacho, con etapa y fecha a la vista.</li>
-              <li>La revisión diaria de los juzgados se apoya en inteligencia artificial para ordenar fechas y avisos. La decisión del caso la tomo yo.</li>
-              <li>La gerencia recibe informes periódicos, sin perseguir al abogado.</li>
+              <li>Antes de demandar estudiamos los bienes y títulos del deudor: certificados de tradición, inmuebles, parqueaderos y otros activos embargables, para no gastar tiempo ni recursos en deudores sin respaldo.</li>
+              <li>Conocemos el cobro desde ambos lados: hemos llevado la cobranza de empresas, del sector inmobiliario y de propiedad horizontal, y sabemos cómo se defienden los deudores y cómo actúan en insolvencia. Esa visión define la estrategia.</li>
+              <li>Cada caso queda registrado en gestionlegal.co, el sistema propio del despacho, con su etapa, sus fechas y su trazabilidad.</li>
+              <li>Revisamos a diario los juzgados con apoyo de inteligencia artificial y controlamos los vencimientos para que ningún proceso quede dormido.</li>
+              <li>La gerencia recibe informes periódicos con el estado de cada cobro y el siguiente paso.</li>
             </ul>
           </article>
         </div>
-        <p class="honest">No prometo que se cobre todo. El resultado depende de los papeles, del deudor y del juez.</p>
+        <p class="cierre">Usted dirige su empresa. Nosotros llevamos el control de su cartera.</p>
       </div>
     </section>
 
@@ -944,40 +916,72 @@
       <div class="wrap">
         <header class="sec-head">
           <p class="eyebrow">Tres pasos</p>
-          <h2>Cómo arrancamos</h2>
+          <h2>Cómo trabajamos</h2>
         </header>
         <ol class="pasos">
           <li>
             <span class="idx">01</span>
-            <h3>Envío de facturas y contratos</h3>
-            <p>La empresa comparte facturas, pagarés, contratos o una relación de la cartera vencida.</p>
+            <h3>Diagnóstico de cartera</h3>
+            <p>Nos comparte la relación de lo vencido y los soportes que tenga: facturas, pagarés, contratos, remisiones, comprobantes, transferencias o conversaciones.</p>
           </li>
           <li>
             <span class="idx">02</span>
-            <h3>Diagnóstico de viabilidad</h3>
-            <p>Se ve qué se puede cobrar con los papeles que ya existen y por dónde conviene empezar.</p>
+            <h3>Estudio y ruta de cobro</h3>
+            <p>Revisamos cada deuda y el respaldo del deudor, y definimos la vía: cobro prejurídico, proceso ejecutivo con medidas cautelares, o proceso monitorio o declarativo. Usted recibe la estrategia y las condiciones de honorarios por escrito antes de empezar.</p>
           </li>
           <li>
             <span class="idx">03</span>
-            <h3>Gestión e informes en línea</h3>
-            <p>Se gestiona el cobro y la gerencia recibe el avance, sin tener que llamar para preguntar.</p>
+            <h3>Gestión e informes</h3>
+            <p>Adelantamos el cobro y la gerencia recibe informes periódicos del avance, sin tener que llamar para preguntar.</p>
           </li>
         </ol>
-        <p class="after-link"><a class="arrow js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Hablar de un caso por WhatsApp <span aria-hidden="true">→</span></a></p>
+        <p class="after-link"><a class="arrow" href="#diagnostico">Pedir diagnóstico de cartera <span aria-hidden="true">→</span></a></p>
       </div>
     </section>
 
-    <section class="section" id="contacto">
+    <section class="section section-white" id="preguntas">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="eyebrow">Preguntas</p>
+          <h2>Lo que las empresas preguntan antes de empezar</h2>
+        </header>
+        <ol class="faq">
+          <li>
+            <h3>¿Puedo cobrar si mi cliente no firmó pagaré ni contrato?</h3>
+            <p>Sí. Una deuda sin título firmado se puede cobrar cuando se prueba con otros soportes: remisiones o actas de entrega, facturas recibidas, comprobantes de transferencia, correos, mensajes o acuerdos comerciales. Según el monto y el caso, la vía judicial es el proceso monitorio o el declarativo, casi siempre precedidos de un cobro prejurídico. En el diagnóstico revisamos qué soportes tiene y cuál es la ruta.</p>
+          </li>
+          <li>
+            <h3>¿Cómo sé en qué va cada proceso sin estar llamando?</h3>
+            <p>Cada caso queda registrado en gestionlegal.co, el sistema propio del despacho. Revisamos a diario los juzgados y controlamos los vencimientos, y la gerencia recibe informes periódicos con el estado de cada cobro y el paso siguiente.</p>
+          </li>
+          <li>
+            <h3>¿Qué pasa si el deudor tiene bienes o cuentas?</h3>
+            <p>Antes de demandar estudiamos los bienes del deudor con certificados de tradición y la información disponible sobre inmuebles, parqueaderos y otros activos. En los procesos ejecutivos se pueden solicitar medidas cautelares, como el embargo de cuentas, inmuebles, vehículos u otros bienes, para asegurar el pago mientras avanza el proceso. Así el esfuerzo se dirige a donde hay de dónde cobrar.</p>
+          </li>
+          <li>
+            <h3>¿Atienden empresas fuera de Pereira?</h3>
+            <p>Sí. Atendemos empresas y comercios de Pereira, Dosquebradas y el Eje Cafetero, y llevamos procesos en todo Colombia mediante justicia digital, con atención presencial o por cita virtual.</p>
+          </li>
+          <li>
+            <h3>¿Cuánto cuesta el cobro?</h3>
+            <p>Si no recuperamos, usted no paga. En el cobro de cartera los honorarios se cobran sobre resultados, es decir, sobre el recaudo efectivo, y las condiciones quedan por escrito antes de empezar. Los servicios puntuales, como contratos, elaboración de pagarés o estudio de bienes, se cotizan de forma clara desde el inicio.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="diagnostico">
       <div class="wrap contact-grid">
         <div class="contact-copy">
-          <p class="eyebrow">Contacto</p>
+          <p class="eyebrow">Diagnóstico</p>
           <h2>Diagnóstico de cartera</h2>
-          <p>Cuénteme, en cifras aproximadas, cómo está la cartera. La respuesta no es un concepto jurídico ni abre todavía la relación profesional.</p>
+          <p>Cuéntenos cómo está la cartera de su empresa. Revisamos los soportes que tenga, firmados o no, y el respaldo del deudor, y le indicamos la ruta de cobro y los siguientes pasos.</p>
           <h3 class="subhead">Qué puede enviar</h3>
           <ul class="docs">
             <li>Facturas de venta sin pagar.</li>
-            <li>Pagarés.</li>
-            <li>Contratos de compraventa, suministro o arrendamiento de local.</li>
+            <li>Pagarés y contratos.</li>
+            <li>Remisiones, comprobantes de entrega o de transferencia.</li>
+            <li>Correos, mensajes o acuerdos con el cliente.</li>
             <li>Una relación de la cartera vencida, con montos aproximados.</li>
           </ul>
           <ul class="access">
@@ -985,7 +989,7 @@
             <li><a class="js-whatsapp" data-texto="Hola, quiero una cita virtual para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20una%20cita%20virtual%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Cita virtual <span aria-hidden="true">→</span></a></li>
             <li><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp 320 293 7064 <span aria-hidden="true">→</span></a></li>
           </ul>
-          <p class="facts">Pereira, Risaralda. También Dosquebradas. Distrito Judicial de Pereira. Cita virtual en el Eje Cafetero. Correo: <a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a>.</p>
+          <p class="facts">Pereira, Dosquebradas y el Eje Cafetero. Atención a nivel nacional por justicia digital. Cita virtual. Correo: <a href="mailto:notificacionesdiegoparedes@outlook.com">notificacionesdiegoparedes@outlook.com</a>.</p>
         </div>
 
         <form class="contact-form" id="form-consulta" action="/diagnostico-cartera" method="post">
@@ -1003,13 +1007,19 @@
               <input id="dato-contacto" name="contacto" type="text" autocomplete="tel" inputmode="text" required placeholder="300 123 4567 o su correo">
             </div>
           </div>
-          <div class="field">
-            <label for="tipo">¿Quién escribe?</label>
-            <select id="tipo" name="tipo" required>
-              <option>Empresa o comercio</option>
-              <option>Propiedad horizontal</option>
-              <option>Otro</option>
-            </select>
+          <div class="form-row">
+            <div class="field">
+              <label for="tipo">¿Quién escribe?</label>
+              <select id="tipo" name="tipo" required>
+                <option>Empresa o comercio</option>
+                <option>Propiedad horizontal</option>
+                <option>Otro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ciudad">Ciudad</label>
+              <input id="ciudad" name="ciudad" type="text" autocomplete="address-level2" placeholder="Ciudad de la empresa">
+            </div>
           </div>
           <div class="form-row">
             <div class="field">
@@ -1035,13 +1045,25 @@
               </select>
             </div>
           </div>
+          <div class="field">
+            <label for="via">¿Con qué soportes cuenta la deuda?</label>
+            <select id="via" name="via" required>
+              <option value="" selected disabled>Elija una opción</option>
+              <option>Con documento firmado (factura, pagaré o contrato)</option>
+              <option>Sin documento firmado (remisiones, comprobantes, conversaciones)</option>
+              <option>Con ambos</option>
+              <option>No estoy seguro</option>
+            </select>
+          </div>
           <fieldset class="field">
             <legend>Soporte que puede compartir</legend>
             <div class="checks" id="soportes">
               <label><input class="js-soporte" name="soporte" type="checkbox" value="Facturas"> Facturas</label>
               <label><input class="js-soporte" name="soporte" type="checkbox" value="Pagarés"> Pagarés</label>
               <label><input class="js-soporte" name="soporte" type="checkbox" value="Contratos"> Contratos</label>
-              <label><input class="js-soporte" name="soporte" type="checkbox" value="Otro documento"> Otro documento</label>
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Remisiones o comprobantes"> Remisiones o comprobantes</label>
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Correos o mensajes"> Correos o mensajes</label>
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Otro"> Otro</label>
             </div>
             <p class="help">No adjunte archivos en este paso y no escriba cédulas ni cuentas bancarias.</p>
           </fieldset>
@@ -1058,53 +1080,16 @@
           </div>
           <div class="field">
             <label for="nota">Nota, si quiere agregar algo</label>
-            <textarea id="nota" name="nota" placeholder="Por ejemplo: la deuda es de clientes del centro de Pereira, desde el año pasado."></textarea>
+            <textarea id="nota" name="nota" placeholder="Si quiere, cuente en pocas líneas cómo está la cartera."></textarea>
           </div>
           <div class="consent">
             <input id="autorizacion" name="autorizacion" type="checkbox" value="si" required>
-            <label class="consent-label" for="autorizacion">Autorizo a Diego Alejandro Paredes García (Gestión Legal) a usar mis datos de contacto para responder este diagnóstico, conforme a la Ley 1581 de 2012. Puedo pedir conocer, actualizar, corregir o suprimir mis datos escribiendo a contacto@gestionlegal.co. La política de tratamiento está en <a href="/politica-de-datos">esta página</a>. No incluya datos de salud, antecedentes penales ni información financiera sensible.</label>
+            <label class="consent-label" for="autorizacion">Autorizo a Diego Alejandro Paredes García (Gestión Legal) a usar mis datos de contacto para responder este diagnóstico, conforme a la Ley 1581 de 2012. Puedo pedir conocer, actualizar, corregir o suprimir mis datos escribiendo a notificacionesdiegoparedes@outlook.com.</label>
           </div>
           <div class="form-actions">
             <button class="btn" type="submit">Pedir diagnóstico</button>
           </div>
           <p class="form-aviso" id="form-aviso" role="status" hidden></p>
-        </form>
-      </div>
-    </section>
-
-    <section class="section" id="calculadora">
-      <div class="wrap tool-grid">
-        <div class="tool-copy">
-          <p class="eyebrow">Herramienta</p>
-          <h2>Interés de mora de una cuota</h2>
-          <p>Calcula el interés de mora de una cuota de administración entre dos fechas. Usted escribe el interés bancario corriente. La herramienta aplica una y media veces esa tasa.</p>
-          <p>El artículo 30 de la Ley 675 de 2001 dice que el retardo en el pago de expensas causa intereses de mora equivalentes a una y media veces el interés bancario corriente certificado por la Superintendencia Bancaria, hoy Superintendencia Financiera, salvo que la asamblea, con el quórum del reglamento, haya fijado un interés inferior.</p>
-          <p>Este resultado es una estimación de una sola cuota. No es una liquidación ni una certificación de la deuda. Si la asamblea fijó un interés menor, este cálculo no lo usa.</p>
-        </div>
-        <form class="tool-form" id="form-mora">
-          <div class="field">
-            <label for="cuota">Valor de la cuota</label>
-            <input id="cuota" name="cuota" type="number" inputmode="decimal" min="1" step="1" required placeholder="Sin puntos de miles">
-          </div>
-          <div class="form-row">
-            <div class="field">
-              <label for="vencimiento">Fecha de vencimiento</label>
-              <input id="vencimiento" name="vencimiento" type="date" required>
-            </div>
-            <div class="field">
-              <label for="corte">Fecha de corte</label>
-              <input id="corte" name="corte" type="date" required>
-            </div>
-          </div>
-          <div class="field">
-            <label for="tasa-ibc">Interés bancario corriente, efectivo anual (%)</label>
-            <input id="tasa-ibc" name="tasa" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="ayuda-tasa">
-            <p class="help" id="ayuda-tasa">Consulte la certificación vigente en superfinanciera.gov.co. Escriba el porcentaje efectivo anual, con coma o punto. No escriba la tasa de usura.</p>
-          </div>
-          <div class="form-actions">
-            <button class="btn" type="submit">Calcular</button>
-          </div>
-          <div class="calc-result" id="resultado-mora" role="status" hidden></div>
         </form>
       </div>
     </section>
@@ -1115,30 +1100,28 @@
       <div class="footer-grid">
         <div class="f-brand">
           <p class="footer-brand">Paredes · Gestión Legal</p>
-          <p>Diego Alejandro Paredes García. Cobro de cartera para empresas y comercios, contratos claros y propiedad horizontal en Pereira, Dosquebradas y el Eje Cafetero.</p>
+          <p>Diego Alejandro Paredes García. Cobro de cartera para empresas y comercios, contratos y pagarés, restitución de inmuebles y propiedad horizontal.</p>
         </div>
         <div class="f-serv">
           <p class="footer-label">Servicios</p>
           <ul>
-            <li><a href="#empresas">Para empresas y comercio</a></li>
-            <li><a href="#servicios">Cobro de cartera</a></li>
-            <li><a href="#servicios">Derecho civil y comercial</a></li>
-            <li><a href="#administradores">Administradores de conjuntos</a></li>
-            <li><a href="#calculadora">Interés de mora de una cuota</a></li>
+            <li><a href="#empresas">Empresas y comercio</a></li>
+            <li><a href="#empresas">Cobro de cartera</a></li>
+            <li><a href="#contratos">Contratos y pagarés</a></li>
+            <li><a href="#restitucion">Restitución de inmuebles</a></li>
+            <li><a href="#propiedad-horizontal">Propiedad horizontal</a></li>
           </ul>
         </div>
         <nav class="f-contact" aria-label="Contacto">
           <p class="footer-label">Contacto</p>
           <ul>
             <li><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp 320 293 7064</a></li>
-            <li><a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a></li>
-            <li>Pereira, Dosquebradas y el Eje Cafetero. Cita virtual.</li>
+            <li><a href="mailto:notificacionesdiegoparedes@outlook.com">notificacionesdiegoparedes@outlook.com</a></li>
+            <li>Pereira, Dosquebradas y el Eje Cafetero. Atención a nivel nacional por justicia digital. Cita virtual.</li>
             <li><a href="/politica-de-datos">Política de datos</a></li>
-            <li><a href="/login">Portal de clientes</a></li>
           </ul>
         </nav>
       </div>
-      <p class="legal-note">La información de este sitio es general: no es un concepto ni una instrucción para demandar. Escribir por esta página no crea una relación abogado-cliente. Esa relación empieza solo cuando se firma el contrato de servicios y se otorga el poder. La obligación profesional es de medio, no de resultado: no se asegura el sentido de una sentencia ni una indemnización (art. 34 de la Ley 1123 de 2007). Datos personales: <a href="/politica-de-datos">Ley 1581 de 2012</a>, contacto@gestionlegal.co.</p>
       <p class="copy">© 2026 Diego Alejandro Paredes García · gestionlegal.co</p>
     </div>
   </footer>
@@ -1166,19 +1149,11 @@
       function lugarFlotante() {
         if (!flotante || !portada) return;
         var ocultar = portada.getBoundingClientRect().bottom > 140
-          || zonaVisible(document.getElementById("contacto"))
-          || zonaVisible(document.getElementById("calculadora"));
+          || zonaVisible(document.getElementById("diagnostico"));
         flotante.classList.toggle("wa-off", ocultar);
       }
       lugarFlotante();
       window.addEventListener("scroll", lugarFlotante, { passive: true });
-
-      document.querySelectorAll("#menu a").forEach(function (enlace) {
-        enlace.addEventListener("click", function () {
-          var caja = document.getElementById("nav-check");
-          if (caja) caja.checked = false;
-        });
-      });
 
       var cerrarCookies = document.getElementById("cookie-cerrar");
       if (cerrarCookies) {
@@ -1195,6 +1170,7 @@
         "dato-contacto": "Escriba un WhatsApp o un correo.",
         deudores: "Elija un número aproximado de deudores.",
         monto: "Elija un monto aproximado vencido.",
+        via: "Elija con qué soportes cuenta la deuda.",
         antiguedad: "Elija desde cuándo, aproximadamente, está vencida la deuda.",
         autorizacion: "Para enviar el diagnóstico necesita autorizar el uso de sus datos."
       };
@@ -1227,7 +1203,7 @@
       form.addEventListener("submit", function (evento) {
         if (soportes.length && !soporteMarcado()) {
           evento.preventDefault();
-          soportes[0].setCustomValidity("Marque al menos un soporte: facturas, pagarés o contratos.");
+          soportes[0].setCustomValidity("Marque al menos un soporte.");
           soportes[0].reportValidity();
           return;
         }
@@ -1261,110 +1237,6 @@
         }).finally(function () {
           if (boton) boton.disabled = false;
         });
-      });
-
-      var formMora = document.getElementById("form-mora");
-      if (!formMora) return;
-
-      function parseFecha(valor) {
-        var partes = String(valor || "").split("-");
-        if (partes.length !== 3) return null;
-        var anio = Number(partes[0]);
-        var mes = Number(partes[1]);
-        var dia = Number(partes[2]);
-        var fecha = new Date(Date.UTC(anio, mes - 1, dia));
-        if (fecha.getUTCFullYear() !== anio || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return null;
-        return fecha;
-      }
-
-      function partesCalendario(desde, hasta) {
-        var anios = hasta.getUTCFullYear() - desde.getUTCFullYear();
-        var meses = hasta.getUTCMonth() - desde.getUTCMonth();
-        var dias = hasta.getUTCDate() - desde.getUTCDate();
-        if (dias < 0) {
-          meses -= 1;
-          dias += new Date(Date.UTC(hasta.getUTCFullYear(), hasta.getUTCMonth(), 0)).getUTCDate();
-        }
-        if (meses < 0) {
-          anios -= 1;
-          meses += 12;
-        }
-        return { anios: anios, meses: meses, dias: dias };
-      }
-
-      function fraseTiempo(partes) {
-        var items = [];
-        if (partes.anios) items.push(partes.anios + (partes.anios === 1 ? " año" : " años"));
-        if (partes.meses) items.push(partes.meses + (partes.meses === 1 ? " mes" : " meses"));
-        if (partes.dias) items.push(partes.dias + (partes.dias === 1 ? " día" : " días"));
-        if (!items.length) return "0 días";
-        if (items.length === 1) return items[0];
-        return items.slice(0, -1).join(", ") + " y " + items[items.length - 1];
-      }
-
-      function pesos(valor) {
-        return new Intl.NumberFormat("es-CO", {
-          style: "currency",
-          currency: "COP",
-          maximumFractionDigits: 0
-        }).format(Math.round(valor));
-      }
-
-      function porcentaje(valor) {
-        return new Intl.NumberFormat("es-CO", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(valor);
-      }
-
-      formMora.addEventListener("submit", function (evento) {
-        evento.preventDefault();
-        var salida = document.getElementById("resultado-mora");
-        var cuota = Number(document.getElementById("cuota").value);
-        var tasa = Number(String(document.getElementById("tasa-ibc").value).replace(",", "."));
-        var desde = parseFecha(document.getElementById("vencimiento").value);
-        var hasta = parseFecha(document.getElementById("corte").value);
-        salida.hidden = false;
-        salida.replaceChildren();
-
-        function linea(texto, esError) {
-          salida.className = esError ? "calc-result calc-error" : "calc-result";
-          var parrafo = document.createElement("p");
-          parrafo.textContent = texto;
-          salida.appendChild(parrafo);
-        }
-
-        if (!cuota || cuota <= 0) {
-          linea("Escriba el valor de la cuota, mayor que cero.", true);
-          return;
-        }
-        if (!desde || !hasta) {
-          linea("Revise las dos fechas.", true);
-          return;
-        }
-        if (!(tasa > 0) || tasa > 100) {
-          linea("Escriba el interés bancario corriente como porcentaje efectivo anual, mayor que cero y no superior a 100.", true);
-          return;
-        }
-
-        var dias = Math.round((hasta.getTime() - desde.getTime()) / 86400000);
-        if (dias < 0) {
-          linea("La fecha de corte es anterior al vencimiento. Así no hay mora en este cálculo.", true);
-          return;
-        }
-        if (dias === 0) {
-          linea("Entre esas dos fechas hay 0 días. El interés estimado es " + pesos(0) + ".", false);
-          return;
-        }
-
-        var mora = (tasa / 100) * 1.5;
-        var interes = cuota * (Math.pow(1 + mora, dias / 365) - 1);
-        var partes = partesCalendario(desde, hasta);
-        salida.className = "calc-result";
-        linea("Días de mora: " + dias + " (" + fraseTiempo(partes) + ").");
-        linea("Tasa de mora usada: " + porcentaje(mora * 100) + " % efectivo anual. Es una y media veces el " + porcentaje(tasa) + " % que usted escribió.");
-        linea("Interés estimado: " + pesos(interes) + ". Cuota más interés: " + pesos(cuota + interes) + ".");
-        linea("Cálculo: cuota × [(1 + tasa de mora) ^ (días / 365) − 1], con año de 365 días. Es una estimación de una sola cuota, no una certificación de la deuda.");
       });
     })();
   </script>
