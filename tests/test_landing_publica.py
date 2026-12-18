@@ -69,13 +69,20 @@ class TestLandingPublica(unittest.TestCase):
             "Ley 1581 de 2012",
             "art. 34 de la Ley 1123 de 2007",
             "Circular 002 de la SIC",
-            "Teléfono o WhatsApp",
-            "L.T. No. 44.872",
+            "WhatsApp o correo",
             "Cobro prejudicial",
             "Restitución del inmueble",
             "Certificación de deuda",
             "artículo 30 de la Ley 675 de 2001",
             "inteligencia artificial",
+            "Dosquebradas",
+            "Eje Cafetero",
+            "Para empresas y comercio",
+            "Diagnóstico de cartera",
+            "Agendar llamada",
+            "Cita virtual",
+            "Hola, quiero revisar la cartera de mi empresa",
+            'action="/diagnostico-cartera"',
             "https://wa.me/573202937064",
             'data-whatsapp="573202937064"',
             'href="/politica-de-datos"',
@@ -100,6 +107,12 @@ class TestLandingPublica(unittest.TestCase):
             "Escribir al despacho",
             "Aquí va la fotografía",
             "soluciones integrales",
+            "egresado",
+            "Egresado",
+            "licencia temporal",
+            "Licencia temporal",
+            "titulación",
+            "L.T.",
         )
         for texto in prohibido:
             self.assertNotIn(texto, self.html, texto)
@@ -110,8 +123,12 @@ class TestLandingPublica(unittest.TestCase):
     def test_whatsapp_usa_el_numero_del_despacho(self) -> None:
         self.assertIn('data-whatsapp="573202937064"', self.html)
         self.assertIn("mailto:contacto@gestionlegal.co", self.html)
-        self.assertEqual(self.html.count("https://wa.me/573202937064"), 5)
-        self.assertIn('class="wa-float"', self.html)
+        self.assertNotIn('action="mailto:', self.html)
+        self.assertNotIn("window.location.href", self.html)
+        self.assertGreaterEqual(self.html.count("https://wa.me/573202937064"), 8)
+        self.assertIn('class="wa-float js-whatsapp"', self.html)
+        self.assertEqual(self.html.count('id="contacto"'), 1)
+        self.assertIn('id="dato-contacto"', self.html)
 
     def test_fuentes_autoalojadas_existen(self) -> None:
         for nombre in (
@@ -132,6 +149,7 @@ class TestLandingPublica(unittest.TestCase):
             "texto sobre pie": ("#1c2430", "#e3d9c8"),
             "texto sobre formulario": ("#1c2430", "#fffdf8"),
             "aviso del formulario": ("#143221", "#e7f0e6"),
+            "error del formulario": ("#6d2b22", "#fffdf8"),
             "texto sobre contacto": ("#1c2430", "#ebe3d4"),
         }
         for nombre, (frente, fondo) in pares.items():

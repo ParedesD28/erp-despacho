@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f1e7">
-  <title>Diego Alejandro Paredes García | Gestión Legal | Pereira</title>
-  <meta name="description" content="Diego Alejandro Paredes García, abogado en Pereira, Risaralda. Cobro de cartera, propiedad horizontal y derecho civil y comercial. Contacto: contacto@gestionlegal.co.">
+  <title>Cobro de cartera para empresas en Pereira y Dosquebradas | Gestión Legal</title>
+  <meta name="description" content="Cobro de facturas vencidas y contratos claros para empresas y comercios en Pereira, Dosquebradas y el Eje Cafetero. También propiedad horizontal. Diego Alejandro Paredes García, Gestión Legal. Contacto: contacto@gestionlegal.co.">
+  <meta name="geo.placename" content="Pereira, Dosquebradas, Eje Cafetero">
+  <meta name="geo.region" content="CO-RIS">
   <link rel="canonical" href="https://gestionlegal.co/">
-  <meta property="og:title" content="Diego Alejandro Paredes García | Gestión Legal">
-  <meta property="og:description" content="Cobro de cartera, propiedad horizontal y derecho civil y comercial en Pereira, Risaralda.">
+  <meta property="og:title" content="Cobro de cartera para empresas en Pereira y Dosquebradas | Gestión Legal">
+  <meta property="og:description" content="Recupere facturas vencidas y deje los contratos de venta a crédito por escrito. Empresas y comercios en Pereira, Dosquebradas y el Eje Cafetero. También propiedad horizontal.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://gestionlegal.co/">
   <meta property="og:locale" content="es_CO">
@@ -27,12 +29,19 @@
       "addressRegion": "Risaralda",
       "addressCountry": "CO"
     },
-    "areaServed": "Pereira, Risaralda, Colombia",
+    "areaServed": [
+      {"@type": "City", "name": "Pereira"},
+      {"@type": "City", "name": "Dosquebradas"},
+      {"@type": "AdministrativeArea", "name": "Eje Cafetero"}
+    ],
     "knowsAbout": [
-      "Derecho civil",
-      "Derecho comercial",
-      "Cobro de cartera",
-      "Propiedad horizontal"
+      "Cobro de cartera empresarial",
+      "Facturas vencidas",
+      "Contratos comerciales",
+      "Propiedad horizontal",
+      "Pereira",
+      "Dosquebradas",
+      "Eje Cafetero"
     ]
   }
   </script>
@@ -170,6 +179,15 @@
     }
     .btn:hover { background: #14283a; border-color: #14283a; color: #f7f3ea; }
     .btn:active { background: #0e1c2b; }
+    .btn.btn-line {
+      background: transparent;
+      color: var(--navy);
+    }
+    .btn.btn-line:hover,
+    .btn.btn-line:active {
+      background: var(--navy);
+      color: #f7f3ea;
+    }
 
     header {
       position: sticky;
@@ -290,6 +308,7 @@
         border: 1px solid var(--navy);
       }
       .form-actions .btn { max-width: calc(100% - 7.75rem); }
+      body:has(#nav-check:checked) .wa-float { display: none; }
     }
 
     @media (min-width: 1024px) {
@@ -347,11 +366,23 @@
     }
     h1 span { display: block; }
 
-    .credential {
-      margin: 0.15rem 0 1.25rem;
-      font-size: 1rem;
+    .service-lines {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      list-style: none;
+      margin: 0 0 1.2rem;
+      padding: 0;
+    }
+    .service-lines li {
+      border: 1px solid var(--line-strong);
+      padding: 0.35rem 0.7rem;
       font-weight: 650;
-      letter-spacing: 0.08em;
+      font-size: 0.98rem;
+    }
+    .firma {
+      margin: 0 0 1.35rem;
+      font-weight: 650;
       color: var(--navy);
     }
 
@@ -381,6 +412,27 @@
       font-size: 1.05rem;
     }
     .contact-line a { font-weight: 650; }
+    @media (max-width: 699px) {
+      .hero-actions .btn { width: 100%; }
+    }
+
+    .banda {
+      background: var(--paper-deep);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 2.75rem 0;
+    }
+    .banda-grid { display: grid; gap: 1rem 3rem; }
+    @media (min-width: 800px) {
+      .banda-grid {
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: start;
+      }
+    }
+    .banda h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3.4vw, 2.7rem);
+    }
 
     .section { padding: 4.25rem 0; }
     @media (min-width: 900px) {
@@ -397,6 +449,7 @@
     .area-civil {
       display: grid;
       gap: 1rem 3rem;
+      padding-top: 2.6rem;
       padding-bottom: 2.5rem;
     }
     @media (min-width: 800px) {
@@ -525,6 +578,7 @@
     }
     .method-note + .method-note { border-top: 0; padding-top: 0; }
 
+    #empresas { border-top: 1px solid var(--line); }
     #administradores { background: var(--paper-deep); }
     .admin-grid { display: grid; gap: 2rem; }
     @media (min-width: 800px) {
@@ -642,6 +696,33 @@
       border: 1px solid #2f6b45;
       color: #143221;
     }
+    .form-aviso-error {
+      background: #fffdf8;
+      border-color: #6d2b22;
+      color: #6d2b22;
+    }
+    fieldset.field { border: 0; padding: 0; min-inline-size: 0; }
+    legend { padding: 0; }
+    .checks { display: grid; gap: 0.45rem; }
+    .checks label {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+      font-weight: 600;
+    }
+    .checks input {
+      width: 1.25rem;
+      height: 1.25rem;
+      min-height: 1.25rem;
+      accent-color: var(--navy);
+    }
+    .hp {
+      position: absolute;
+      left: -10000px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
 
     footer {
       background: var(--footer);
@@ -703,11 +784,12 @@
       </label>
       <nav class="menu" id="menu" aria-label="Principal">
         <a href="#inicio">Inicio</a>
+        <a href="#empresas">Empresas</a>
         <a href="#servicios">Servicios</a>
         <a href="#metodo">Cómo trabajo</a>
         <a href="#contacto">Contacto</a>
         <a href="/login">Portal de clientes</a>
-        <a class="btn js-whatsapp" href="https://wa.me/573202937064" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a class="btn js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </nav>
     </div>
   </header>
@@ -723,18 +805,34 @@
     <section class="hero" id="inicio">
       <div class="wrap">
         <div class="hero-block">
-          <p class="kicker">Pereira, Risaralda</p>
-          <h1>
-            <span>Diego Alejandro</span>
-            <span>Paredes García</span>
-          </h1>
-          <p class="credential">L.T. No. 44.872</p>
-          <p class="lead">Ayudo a cobrar lo que le deben, a ordenar los asuntos de un conjunto y a defender contratos ante los juzgados civiles de Pereira.</p>
+          <p class="kicker">Pereira · Dosquebradas · Eje Cafetero</p>
+          <h1>Recupere las facturas que sus clientes no le han pagado</h1>
+          <p class="lead">Ayudo a empresas y comercios de Pereira, Dosquebradas y el Eje Cafetero a cobrar la cartera vencida y a dejar por escrito los contratos de venta a crédito, para que quede claro qué pasa si el cliente no paga.</p>
+          <ul class="service-lines">
+            <li>Cartera y facturas vencidas</li>
+            <li>Contratos comerciales</li>
+            <li>Propiedad horizontal</li>
+          </ul>
+          <p class="firma">Diego Alejandro Paredes García · Gestión Legal</p>
           <div class="hero-actions">
-            <a class="btn js-whatsapp" href="https://wa.me/573202937064" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
-            <a class="text-link" href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a>
+            <a class="btn" href="#contacto">Pedir diagnóstico de cartera</a>
+            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero agendar una llamada para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20agendar%20una%20llamada%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Agendar llamada</a>
+            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero una cita virtual para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20una%20cita%20virtual%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Cita virtual</a>
           </div>
-          <p class="contact-line">También atiendo por correo y por cita virtual.</p>
+          <p class="contact-line">O escríbame por <a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp</a> o a <a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a>. Atiendo en Pereira y Dosquebradas, y por cita virtual en el Eje Cafetero.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="banda" id="seguimiento">
+      <div class="wrap banda-grid">
+        <div>
+          <p class="kicker">Seguimiento</p>
+          <h2>Usted ve en qué va cada cobro</h2>
+        </div>
+        <div>
+          <p>El despacho sigue cada caso con herramientas propias, apoyadas en inteligencia artificial. Esas herramientas ordenan la cartera, las fechas y los informes. La empresa recibe reportes periódicos, escritos para un gerente: qué se hizo, qué falta y qué sigue.</p>
+          <p>La decisión de cada caso la tomo yo, con los documentos a la vista. La inteligencia artificial no decide por mí y no asegura que el dinero se recupere. El resultado depende de los papeles, del deudor y de lo que diga el juez.</p>
         </div>
       </div>
     </section>
@@ -743,29 +841,14 @@
       <div class="wrap">
         <div class="sec-head">
           <p class="kicker">Servicios</p>
-          <h2>Tres asuntos en los que trabajo</h2>
-          <p class="sec-intro">Personas, empresas y conjuntos en Pereira y Risaralda.</p>
+          <h2>Cobro, contratos y propiedad horizontal</h2>
+          <p class="sec-intro">Empresas, comercios y conjuntos en Pereira, Dosquebradas y el Eje Cafetero.</p>
         </div>
 
-        <article class="area-civil">
-          <div>
-            <p class="area-index">01</p>
-            <h3>Derecho civil y comercial</h3>
-          </div>
-          <div>
-            <p>Represento a personas y empresas cuando un contrato no se cumple o hay que resolver un negocio. Actúo ante los juzgados civiles municipales, los del circuito y el Tribunal Superior de Pereira.</p>
-            <ul class="plain-list">
-              <li>Incumplimiento de contratos</li>
-              <li>Resolución de negocios</li>
-              <li>Recursos de apelación y excepciones de mérito</li>
-            </ul>
-          </div>
-        </article>
-
         <article class="area-cartera">
-          <p class="area-index">02</p>
+          <p class="area-index">01</p>
           <h3>Cobro de cartera</h3>
-          <p class="lead-tight">Cobro prejudicial y judicial de facturas, pagarés y contratos. Si el caso lo permite, pido medidas cautelares para proteger el recaudo.</p>
+          <p class="lead-tight">Cobro de facturas, pagarés y contratos que sus clientes dejaron de pagar. Si el caso lo permite, pido medidas cautelares para proteger el recaudo. También hay cobro prejudicial, antes de demandar.</p>
           <div class="trio">
             <div>
               <h4>Procesos ejecutivos</h4>
@@ -779,6 +862,21 @@
               <h4>Medidas cautelares</h4>
               <p>Embargo y secuestro, cuando hacen falta para el cobro.</p>
             </div>
+          </div>
+        </article>
+
+        <article class="area-civil">
+          <div>
+            <p class="area-index">02</p>
+            <h3>Contratos claros para vender a crédito</h3>
+          </div>
+          <div>
+            <p>Reviso y dejo por escrito los contratos de venta a crédito y de otros negocios, para que la empresa sepa qué hacer si el cliente no paga. Si el contrato ya se rompió, lo llevo ante los juzgados civiles de Pereira. Eso es Derecho civil y comercial, dicho en palabras del negocio.</p>
+            <ul class="plain-list">
+              <li>Incumplimiento de contratos</li>
+              <li>Resolución de negocios</li>
+              <li>Apelaciones y defensas cuando el juicio ya empezó</li>
+            </ul>
           </div>
         </article>
 
@@ -810,6 +908,38 @@
             </li>
           </ol>
         </article>
+      </div>
+    </section>
+
+    <section class="section" id="empresas">
+      <div class="wrap admin-grid">
+        <div>
+          <p class="kicker">Empresas y comercio</p>
+          <h2>Para empresas y comercio</h2>
+          <p>Si su negocio en Pereira, Dosquebradas o el Eje Cafetero tiene facturas sin pagar, o vende a crédito y quiere que el contrato deje claro qué pasa cuando el cliente no paga, este es el encargo.</p>
+          <p>Empiezo con un diagnóstico inicial de la cartera: qué se puede cobrar con los papeles que ya tiene, qué falta y por dónde conviene empezar. Si seguimos, la empresa recibe informes periódicos en lenguaje claro.</p>
+          <p>No fijo aquí un plazo ni un valor de recaudo. Cada cartera es distinta, y no prometo que se cobre todo.</p>
+          <p><a class="btn" href="#contacto">Pedir diagnóstico de cartera</a></p>
+        </div>
+        <div>
+          <h3>Qué puede compartirme</h3>
+          <ol class="doc-list">
+            <li>Facturas de venta que no le han pagado.</li>
+            <li>Pagarés.</li>
+            <li>Contratos de compraventa, suministro o arrendamiento de local.</li>
+            <li>Una relación de la cartera vencida: quién debe, desde cuándo y un monto aproximado.</li>
+          </ol>
+          <h3>Qué recibe</h3>
+          <p>Un diagnóstico inicial de la cartera y, si abre el encargo, informes periódicos claros del avance.</p>
+          <h3>Qué puedo hacer</h3>
+          <ul class="plain-list">
+            <li>Cobro prejurídico y judicial, con medidas cautelares cuando el caso lo permite.</li>
+            <li>Reportes a centrales de riesgo, solo cuando la ley y los documentos lo autorizan.</li>
+            <li>Contratos claros para ventas a crédito y para otros negocios.</li>
+            <li>Restitución de locales comerciales.</li>
+          </ul>
+          <p><a class="text-link js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp sobre la cartera</a></p>
+        </div>
       </div>
     </section>
 
@@ -865,7 +995,7 @@
           </li>
         </ol>
         <p class="method-note">También atiendo asuntos comerciales y civiles: contratos que no se cumplen, resolución de negocios, apelaciones y excepciones de mérito ante los juzgados de Pereira.</p>
-        <p class="method-note">El seguimiento de la cartera y los informes periódicos se apoyan en soluciones tecnológicas que desarrollo para el despacho, con apoyo de inteligencia artificial. Sirven para ordenar la información y el reporte. La decisión del caso sigue siendo mía, sobre los documentos. No prometo un resultado.</p>
+        <p class="method-note">Los informes de este recorrido salen de las mismas herramientas propias del despacho. Sirven para ordenar la información. No prometo un resultado.</p>
       </div>
     </section>
 
@@ -931,14 +1061,18 @@
       <div class="wrap contact-grid">
         <div>
           <p class="kicker">Contacto</p>
-          <h2>Cuénteme su caso</h2>
-          <p>Escríbame para coordinar una revisión inicial. Atiendo en Pereira, por WhatsApp, por correo y por cita virtual. La respuesta a este formulario no es un concepto jurídico.</p>
+          <h2>Diagnóstico de cartera</h2>
+          <p>Cuénteme, en cifras aproximadas, cómo está la cartera de su empresa. Le respondo para coordinar el siguiente paso. Atiendo en Pereira y Dosquebradas, por WhatsApp, por correo y por cita virtual en el Eje Cafetero. La respuesta a este formulario no es un concepto jurídico.</p>
+          <div class="hero-actions">
+            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero agendar una llamada para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20agendar%20una%20llamada%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Agendar llamada</a>
+            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero una cita virtual para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20una%20cita%20virtual%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Cita virtual</a>
+          </div>
           <!-- Dirección física: no publicar todavía.
                Cuando el despacho confirme calle y oficina, agregarlas en este bloque. -->
           <dl class="facts">
             <div>
               <dt>WhatsApp</dt>
-              <dd><a href="https://wa.me/573202937064" target="_blank" rel="noopener noreferrer">320 293 7064</a></dd>
+              <dd><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">320 293 7064</a></dd>
             </div>
             <div>
               <dt>Correo</dt>
@@ -946,54 +1080,89 @@
             </div>
             <div>
               <dt>Atención</dt>
-              <dd>Pereira, Risaralda. Distrito Judicial de Pereira. También por cita virtual.</dd>
+              <dd>Pereira, Risaralda. También Dosquebradas. Distrito Judicial de Pereira. Cita virtual en el Eje Cafetero.</dd>
             </div>
           </dl>
         </div>
 
-        <form class="sheet" id="form-consulta" action="mailto:contacto@gestionlegal.co" method="post" enctype="text/plain">
-          <div class="form-row">
-            <div class="field">
-              <label for="nombre">Nombre o razón social</label>
-              <input id="nombre" name="Nombre" type="text" autocomplete="name" required placeholder="Su nombre o el de la empresa">
-            </div>
-            <div class="field">
-              <label for="correo">Correo</label>
-              <input id="correo" name="Correo" type="email" autocomplete="email" required placeholder="su-correo@ejemplo.com">
-            </div>
-          </div>
-          <div class="field">
-            <label for="telefono">Teléfono o WhatsApp</label>
-            <input id="telefono" name="Telefono o WhatsApp" type="tel" autocomplete="tel" inputmode="tel" required placeholder="300 123 4567">
+        <form class="sheet" id="form-consulta" action="/diagnostico-cartera" method="post">
+          <div class="hp" aria-hidden="true">
+            <label for="sitio_web">Sitio web</label>
+            <input id="sitio_web" name="sitio_web" type="text" tabindex="-1" autocomplete="off">
           </div>
           <div class="form-row">
             <div class="field">
-              <label for="materia">¿De qué se trata?</label>
-              <select id="materia" name="Materia" required>
-                <option>Derecho civil o comercial</option>
-                <option>Cobro de cartera</option>
-                <option>Propiedad horizontal</option>
-              </select>
+              <label for="nombre">Nombre o empresa</label>
+              <input id="nombre" name="nombre" type="text" autocomplete="organization" required placeholder="Su nombre o el de la empresa">
             </div>
             <div class="field">
-              <label for="etapa">¿En qué va el asunto?</label>
-              <select id="etapa" name="Etapa" required>
-                <option>Todavía no hay demanda</option>
-                <option>Ya hay demanda radicada</option>
-                <option>El proceso está en curso</option>
-              </select>
+              <label for="dato-contacto">WhatsApp o correo</label>
+              <input id="dato-contacto" name="contacto" type="text" autocomplete="tel" inputmode="text" required placeholder="300 123 4567 o su-correo@empresa.com">
             </div>
           </div>
           <div class="field">
-            <label for="hechos">Qué pasó</label>
-            <textarea id="hechos" name="Hechos" required placeholder="Qué pasó, desde cuándo, y si tiene facturas, contratos o actas."></textarea>
+            <label for="tipo">¿Quién escribe?</label>
+            <select id="tipo" name="tipo" required>
+              <option>Empresa o comercio</option>
+              <option>Propiedad horizontal</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="deudores">Número aproximado de deudores</label>
+              <select id="deudores" name="deudores" required>
+                <option value="" selected disabled>Elija un rango</option>
+                <option>1 a 5</option>
+                <option>6 a 20</option>
+                <option>21 a 50</option>
+                <option>Más de 50</option>
+                <option>Todavía no lo sé</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="monto">Monto aproximado vencido</label>
+              <select id="monto" name="monto" required>
+                <option value="" selected disabled>Elija un rango</option>
+                <option>Menos de 5 millones</option>
+                <option>5 a 20 millones</option>
+                <option>20 a 100 millones</option>
+                <option>Más de 100 millones</option>
+                <option>Todavía no lo sé</option>
+              </select>
+            </div>
+          </div>
+          <fieldset class="field">
+            <legend>Soporte que puede compartir</legend>
+            <div class="checks" id="soportes">
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Facturas"> Facturas</label>
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Pagarés"> Pagarés</label>
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Contratos"> Contratos</label>
+              <label><input class="js-soporte" name="soporte" type="checkbox" value="Otro documento"> Otro documento</label>
+            </div>
+            <p class="help">No adjunte archivos en este paso y no escriba cédulas ni cuentas bancarias.</p>
+          </fieldset>
+          <div class="field">
+            <label for="antiguedad">Antigüedad de la deuda</label>
+            <select id="antiguedad" name="antiguedad" required>
+              <option value="" selected disabled>Elija un rango</option>
+              <option>Menos de 3 meses</option>
+              <option>3 a 12 meses</option>
+              <option>1 a 3 años</option>
+              <option>Más de 3 años</option>
+              <option>Todavía no lo sé</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="nota">Nota, si quiere agregar algo</label>
+            <textarea id="nota" name="nota" placeholder="Por ejemplo: la deuda es de clientes del centro de Pereira, desde el año pasado."></textarea>
           </div>
           <div class="consent">
-            <input id="autorizacion" name="Autorizacion Ley 1581 de 2012" type="checkbox" value="Sí, autorizo el tratamiento de mis datos de contacto" required>
-            <label class="consent-label" for="autorizacion">Autorizo a Diego Alejandro Paredes García (Gestión Legal) a usar mis datos de contacto para responder esta consulta, conforme a la Ley 1581 de 2012. Puedo pedir conocer, actualizar, corregir o suprimir mis datos escribiendo a contacto@gestionlegal.co. La política de tratamiento está en <a href="/politica-de-datos">esta página</a>. No incluya datos de salud, antecedentes penales ni información financiera sensible.</label>
+            <input id="autorizacion" name="autorizacion" type="checkbox" value="si" required>
+            <label class="consent-label" for="autorizacion">Autorizo a Diego Alejandro Paredes García (Gestión Legal) a usar mis datos de contacto para responder este diagnóstico, conforme a la Ley 1581 de 2012. Puedo pedir conocer, actualizar, corregir o suprimir mis datos escribiendo a contacto@gestionlegal.co. La política de tratamiento está en <a href="/politica-de-datos">esta página</a>. No incluya datos de salud, antecedentes penales ni información financiera sensible.</label>
           </div>
           <div class="form-actions">
-            <button class="btn" type="submit">Enviar consulta</button>
+            <button class="btn" type="submit">Pedir diagnóstico</button>
           </div>
           <p class="form-aviso" id="form-aviso" role="status" hidden></p>
         </form>
@@ -1006,13 +1175,14 @@
       <div class="footer-grid">
         <div>
           <p class="footer-brand">Gestión Legal</p>
-          <p>Diego Alejandro Paredes García. Cobro de cartera, propiedad horizontal y derecho civil y comercial en Pereira, Risaralda.</p>
+          <p>Diego Alejandro Paredes García. Cobro de cartera para empresas y comercios, contratos claros y propiedad horizontal en Pereira, Dosquebradas y el Eje Cafetero.</p>
         </div>
         <div>
           <p class="footer-label">Servicios</p>
           <ul>
-            <li><a href="#servicios">Derecho civil y comercial</a></li>
+            <li><a href="#empresas">Para empresas y comercio</a></li>
             <li><a href="#servicios">Cobro de cartera</a></li>
+            <li><a href="#servicios">Derecho civil y comercial</a></li>
             <li><a href="#administradores">Administradores de conjuntos</a></li>
             <li><a href="#calculadora">Interés de mora de una cuota</a></li>
           </ul>
@@ -1020,9 +1190,9 @@
         <div>
           <p class="footer-label">Contacto</p>
           <ul>
-            <li><a href="https://wa.me/573202937064" target="_blank" rel="noopener noreferrer">WhatsApp 320 293 7064</a></li>
+            <li><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp 320 293 7064</a></li>
             <li><a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a></li>
-            <li>Pereira, Risaralda. Cita virtual.</li>
+            <li>Pereira, Dosquebradas y el Eje Cafetero. Cita virtual.</li>
             <li><a href="/politica-de-datos">Política de datos</a></li>
             <li><a href="/login">Portal de clientes</a></li>
           </ul>
@@ -1033,7 +1203,7 @@
     </div>
   </footer>
 
-  <a class="wa-float" href="https://wa.me/573202937064" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+  <a class="wa-float js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
 
   <script>
     (function () {
@@ -1041,7 +1211,8 @@
       if (numero.length >= 10 && numero.length <= 15) {
         var destino = "https://wa.me/" + numero;
         document.querySelectorAll(".js-whatsapp").forEach(function (enlace) {
-          enlace.href = destino;
+          var texto = enlace.getAttribute("data-texto") || "";
+          enlace.href = texto ? destino + "?text=" + encodeURIComponent(texto) : destino;
         });
       }
 
@@ -1063,11 +1234,12 @@
       var form = document.getElementById("form-consulta");
       if (!form) return;
       var mensajes = {
-        nombre: "Escriba su nombre o la razón social.",
-        correo: "Escriba un correo válido.",
-        telefono: "Escriba un teléfono o WhatsApp.",
-        hechos: "Cuénteme brevemente qué pasó.",
-        autorizacion: "Para enviar la consulta necesita autorizar el uso de sus datos."
+        nombre: "Escriba su nombre o el de la empresa.",
+        "dato-contacto": "Escriba un WhatsApp o un correo.",
+        deudores: "Elija un número aproximado de deudores.",
+        monto: "Elija un monto aproximado vencido.",
+        antiguedad: "Elija desde cuándo, aproximadamente, está vencida la deuda.",
+        autorizacion: "Para enviar el diagnóstico necesita autorizar el uso de sus datos."
       };
       Object.keys(mensajes).forEach(function (id) {
         var campo = document.getElementById(id);
@@ -1078,25 +1250,60 @@
         campo.addEventListener("input", function () {
           campo.setCustomValidity("");
         });
+        campo.addEventListener("change", function () {
+          campo.setCustomValidity("");
+        });
+      });
+
+      var soportes = document.querySelectorAll(".js-soporte");
+      function soporteMarcado() {
+        return Array.prototype.some.call(soportes, function (caja) { return caja.checked; });
+      }
+      soportes.forEach(function (caja) {
+        caja.addEventListener("change", function () {
+          if (soporteMarcado()) {
+            soportes.forEach(function (otra) { otra.setCustomValidity(""); });
+          }
+        });
       });
 
       form.addEventListener("submit", function (evento) {
+        if (soportes.length && !soporteMarcado()) {
+          evento.preventDefault();
+          soportes[0].setCustomValidity("Marque al menos un soporte: facturas, pagarés o contratos.");
+          soportes[0].reportValidity();
+          return;
+        }
         if (!form.checkValidity()) return;
         evento.preventDefault();
-        var datos = new FormData(form);
-        var lineas = [];
-        datos.forEach(function (valor, clave) {
-          lineas.push(clave + ": " + String(valor).trim());
-        });
-        var enlace = "mailto:contacto@gestionlegal.co?subject=" +
-          encodeURIComponent("Consulta desde gestionlegal.co") +
-          "&body=" + encodeURIComponent(lineas.join("\n"));
         var aviso = document.getElementById("form-aviso");
-        if (aviso) {
+        var boton = form.querySelector("button[type=submit]");
+        if (boton) boton.disabled = true;
+        fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: { "Accept": "application/json" },
+          credentials: "same-origin"
+        }).then(function (resp) {
+          return resp.json().then(function (data) {
+            return { ok: resp.ok, data: data || {} };
+          });
+        }).then(function (resultado) {
+          if (!aviso) return;
           aviso.hidden = false;
-          aviso.textContent = "Se abrirá su correo para enviar la consulta a contacto@gestionlegal.co. Si no se abre, escríbale directo a ese correo.";
-        }
-        window.location.href = enlace;
+          aviso.className = resultado.ok ? "form-aviso" : "form-aviso form-aviso-error";
+          aviso.textContent = resultado.data.mensaje || (resultado.ok
+            ? "Recibimos el diagnóstico."
+            : "No se pudo enviar. Escríbame por WhatsApp al 320 293 7064.");
+          if (resultado.ok) form.reset();
+        }).catch(function () {
+          if (!aviso) return;
+          aviso.hidden = false;
+          aviso.className = "form-aviso form-aviso-error";
+          aviso.textContent = "No se pudo enviar desde esta página. Escríbame por WhatsApp al 320 293 7064.";
+        }).finally(function () {
+          if (boton) boton.disabled = false;
+        });
       });
 
       var formMora = document.getElementById("form-mora");
