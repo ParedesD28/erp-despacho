@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f1e7">
+  <meta name="theme-color" content="#091726">
   <title>Cobro de cartera para empresas en Pereira y Dosquebradas | Gestión Legal</title>
   <meta name="description" content="Cobro de facturas vencidas y contratos claros para empresas y comercios en Pereira, Dosquebradas y el Eje Cafetero. También propiedad horizontal. Diego Alejandro Paredes García, Gestión Legal. Contacto: contacto@gestionlegal.co.">
   <meta name="geo.placename" content="Pereira, Dosquebradas, Eje Cafetero">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://gestionlegal.co/">
   <meta property="og:locale" content="es_CO">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f1e7'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' fill='%231c3348'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23091726'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' fill='%23C8A45D'%3EG%3C/text%3E%3C/svg%3E">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -76,63 +76,59 @@
     }
 
     :root {
-      --paper: #f6f1e7;
-      --paper-deep: #ebe3d4;
-      --footer: #e3d9c8;
-      --sheet: #fffdf8;
-      --ink: #1c2430;
-      --navy: #1c3348;
-      --line: #d2c6b3;
-      --line-strong: #b7a890;
-      --serif: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+      --navy: #091726;
+      --navy-2: #0e2235;
+      --panel: #123049;
+      --ivory: #f7f3ea;
+      --muted: #c9c3b6;
+      --gold: #c8a45d;
+      --gold-2: #e8c98a;
+      --emerald: #d7ede3;
+      --paper: #f8f9fb;
+      --white: #ffffff;
+      --ink: #122033;
+      --line: #e3e8ee;
+      --serif: "Fraunces", "Iowan Old Style", Palatino, Georgia, serif;
       --sans: "Source Sans 3", "Segoe UI", sans-serif;
       --gutter: 1.25rem;
-      --wrap: 70rem;
+      --wrap: 74rem;
     }
-
-    @media (min-width: 720px) {
-      :root { --gutter: 1.75rem; }
-    }
+    @media (min-width: 720px) { :root { --gutter: 1.75rem; } }
 
     *, *::before, *::after { box-sizing: border-box; }
-
     html { scroll-behavior: smooth; }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-    }
-
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     body {
       margin: 0;
       background: var(--paper);
       color: var(--ink);
       font-family: var(--sans);
-      font-size: 1.125rem;
+      font-size: 1.0625rem;
       line-height: 1.6;
-      font-weight: 450;
       text-rendering: optimizeLegibility;
-      padding-left: env(safe-area-inset-left);
-      padding-right: env(safe-area-inset-right);
     }
-
-    ::selection { background: var(--navy); color: var(--paper); }
-
-    :focus-visible {
-      outline: 2px solid var(--navy);
-      outline-offset: 3px;
+    img, svg { max-width: 100%; }
+    ::selection { background: var(--gold); color: var(--navy); }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    a { color: inherit; }
+    p { margin: 0 0 1rem; }
+    h1, h2, h3, h4 {
+      font-family: var(--serif);
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      text-wrap: balance;
     }
-
     .skip {
       position: absolute;
       left: 1rem;
       top: -4rem;
-      background: var(--navy);
-      color: var(--paper);
+      background: var(--gold);
+      color: var(--navy);
       padding: 0.6rem 1rem;
-      z-index: 20;
+      z-index: 40;
     }
     .skip:focus { top: 0.75rem; }
-
     .wrap {
       width: min(var(--wrap), 100%);
       margin: 0 auto;
@@ -140,159 +136,93 @@
       padding-right: var(--gutter);
     }
 
-    a { color: var(--navy); }
-    p { margin: 0 0 1rem; }
-    h1, h2, h3, h4 {
-      font-family: var(--serif);
-      font-weight: 560;
-      line-height: 1.12;
-      letter-spacing: -0.02em;
-      color: var(--navy);
-      text-wrap: balance;
-    }
-
-    .kicker {
-      margin: 0 0 0.7rem;
-      font-size: 0.82rem;
-      font-weight: 650;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--navy);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.55rem;
-      min-height: 3rem;
-      padding: 0.75rem 1.2rem;
-      background: var(--navy);
-      color: #f7f3ea;
-      text-decoration: none;
-      font-weight: 650;
-      font-size: 1.05rem;
-      line-height: 1.2;
-      border: 1px solid var(--navy);
-      border-radius: 2px;
-      cursor: pointer;
-    }
-    .btn:hover { background: #14283a; border-color: #14283a; color: #f7f3ea; }
-    .btn:active { background: #0e1c2b; }
-    .btn.btn-line {
-      background: transparent;
-      color: var(--navy);
-    }
-    .btn.btn-line:hover,
-    .btn.btn-line:active {
-      background: var(--navy);
-      color: #f7f3ea;
-    }
-
     header {
       position: sticky;
       top: 0;
-      z-index: 10;
-      background: var(--paper);
-      border-bottom: 1px solid var(--line);
+      z-index: 30;
+      background: rgba(9, 23, 38, 0.97);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(200, 164, 93, 0.28);
     }
-
-    .header-inner {
+    .nav-inner {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem 1.25rem;
-      min-height: 4.75rem;
+      gap: 0.75rem 1.25rem;
+      min-height: 4.5rem;
     }
-
     .brand {
       margin-right: auto;
-      display: flex;
-      flex-direction: column;
+      color: var(--ivory);
       text-decoration: none;
-      color: var(--navy);
-      padding: 0.85rem 0;
-      line-height: 1.05;
-    }
-    .brand-name {
       font-family: var(--serif);
-      font-weight: 560;
-      font-size: 1.5rem;
+      font-size: 1.2rem;
       letter-spacing: -0.02em;
+      padding: 0.85rem 0;
     }
-    .brand-sub {
-      margin-top: 0.22rem;
-      font-size: 0.82rem;
-      font-weight: 650;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-    .brand:hover .brand-name {
-      text-decoration: underline;
-      text-underline-offset: 0.16em;
-    }
-
+    .brand b { font-weight: 560; }
+    .brand span { color: var(--gold); padding: 0 0.35rem; }
     .nav-check {
       position: absolute;
       width: 1px;
       height: 1px;
-      padding: 0;
       margin: -1px;
       overflow: hidden;
       clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
     }
-
     .nav-toggle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       min-width: 4.5rem;
       min-height: 2.75rem;
-      padding: 0.4rem 0.7rem;
-      border: 1px solid var(--navy);
-      background: transparent;
-      color: var(--navy);
+      border: 1px solid rgba(247, 243, 234, 0.45);
+      color: var(--ivory);
       font-weight: 650;
       cursor: pointer;
-    }
-    .nav-check:focus-visible + .nav-toggle {
-      outline: 2px solid var(--navy);
-      outline-offset: 3px;
     }
     .cuando-abierto { display: none; }
     .nav-check:checked + .nav-toggle .cuando-cerrado { display: none; }
     .nav-check:checked + .nav-toggle .cuando-abierto { display: inline; }
-
     .menu a:not(.btn) {
-      color: var(--ink);
+      color: var(--ivory);
       text-decoration: none;
       font-weight: 600;
     }
-    .menu a:not(.btn):hover {
+    .menu a:not(.btn):hover { color: var(--gold-2); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3.1rem;
+      padding: 0.75rem 1.25rem;
+      background: var(--gold);
       color: var(--navy);
-      text-decoration: underline;
-      text-underline-offset: 0.28em;
+      text-decoration: none;
+      font-weight: 700;
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
     }
-
+    .btn:hover { background: var(--gold-2); border-color: var(--gold-2); color: var(--navy); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ivory);
+      border-color: rgba(247, 243, 234, 0.45);
+    }
+    .btn-ghost:hover { background: rgba(247, 243, 234, 0.08); color: var(--ivory); border-color: var(--ivory); }
     .wa-float { display: none; }
 
     @media (max-width: 1023px) {
-      .menu {
-        display: none;
-        width: 100%;
-        flex-direction: column;
-        padding-bottom: 1rem;
-      }
+      .brand { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; }
+      .nav-toggle { flex: none; margin: 0.65rem 0; }
+      .menu { display: none; width: 100%; flex-direction: column; padding-bottom: 1rem; }
       .nav-check:checked ~ .menu { display: flex; }
-      .menu a:not(.btn) {
-        padding: 0.9rem 0;
-        border-top: 1px solid var(--line);
-      }
-      .menu .btn { margin-top: 0.85rem; width: 100%; }
-      body { padding-bottom: 5.25rem; }
-      html { scroll-padding-bottom: 5.25rem; }
+      .menu a:not(.btn) { padding: 0.85rem 0; border-top: 1px solid rgba(247, 243, 234, 0.14); }
+      .menu .btn { margin-top: 0.75rem; }
+      body { padding-bottom: 5.5rem; }
       .wa-float {
         display: inline-flex;
         position: fixed;
@@ -301,28 +231,23 @@
         z-index: 15;
         min-height: 3rem;
         padding: 0.7rem 1rem;
-        background: var(--navy);
-        color: #f7f3ea;
+        background: var(--gold);
+        color: var(--navy);
         text-decoration: none;
-        font-weight: 650;
-        border: 1px solid var(--navy);
+        font-weight: 700;
+        border-radius: 4px;
       }
-      .form-actions .btn { max-width: calc(100% - 7.75rem); }
       body:has(#nav-check:checked) .wa-float { display: none; }
+      .wa-float.wa-off { display: none; }
+      .form-actions .btn { max-width: calc(100% - 7.75rem); }
     }
-
     @media (min-width: 1024px) {
       .nav-check, .nav-toggle { display: none; }
-      .menu {
-        display: flex;
-        align-items: center;
-        gap: 1.15rem;
-      }
+      .menu { display: flex; align-items: center; gap: 1.35rem; }
       .menu a { white-space: nowrap; }
-      .menu .btn { margin-left: 0.4rem; }
     }
 
-    #cookie-strip { border-bottom: 1px solid var(--line); }
+    #cookie-strip { background: #07131f; color: var(--ivory); border-bottom: 1px solid rgba(200, 164, 93, 0.2); }
     html.cookie-ok #cookie-strip { display: none; }
     .cookie-strip {
       display: flex;
@@ -330,466 +255,405 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem 1.5rem;
-      padding-top: 0.85rem;
-      padding-bottom: 0.85rem;
-      font-size: 1rem;
-      line-height: 1.45;
+      padding-top: 0.8rem;
+      padding-bottom: 0.8rem;
+      font-size: 0.98rem;
     }
-    .cookie-strip p { margin: 0; max-width: 52rem; }
+    .cookie-strip p { margin: 0; max-width: 52rem; color: var(--muted); }
     .cookie-strip button {
-      min-height: 2.75rem;
-      padding: 0.45rem 0.9rem;
+      min-height: 2.6rem;
+      padding: 0.4rem 0.9rem;
       background: transparent;
-      color: var(--navy);
-      border: 1px solid var(--navy);
+      color: var(--ivory);
+      border: 1px solid rgba(247, 243, 234, 0.4);
       font-weight: 650;
       cursor: pointer;
     }
-    .cookie-strip button:hover { background: var(--navy); color: var(--paper); }
 
-    .hero { padding: 2.75rem 0 3.5rem; }
-    @media (min-width: 900px) {
-      .hero { padding: 4.5rem 0 5rem; }
+    .hero {
+      background:
+        radial-gradient(900px 480px at 88% 0%, rgba(200, 164, 93, 0.16), transparent 58%),
+        radial-gradient(700px 520px at 0% 100%, rgba(36, 86, 122, 0.35), transparent 55%),
+        var(--navy);
+      color: var(--ivory);
+      padding: 3.2rem 0 4rem;
     }
-    .hero-block {
-      max-width: 40rem;
-      padding-left: 1.15rem;
-      border-left: 2px solid var(--navy);
-    }
-
-    h1 {
-      margin: 0 0 0.7rem;
-      font-size: clamp(2.5rem, 6vw, 4.4rem);
-      font-weight: 560;
-      letter-spacing: -0.03em;
-      line-height: 1.02;
-    }
-    h1 span { display: block; }
-
-    .service-lines {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      list-style: none;
-      margin: 0 0 1.2rem;
-      padding: 0;
-    }
-    .service-lines li {
-      border: 1px solid var(--line-strong);
-      padding: 0.35rem 0.7rem;
-      font-weight: 650;
-      font-size: 0.98rem;
-    }
-    .firma {
-      margin: 0 0 1.35rem;
-      font-weight: 650;
-      color: var(--navy);
-    }
-
-    .lead {
-      max-width: 38rem;
-      margin-bottom: 1.5rem;
-      font-size: 1.2rem;
-      line-height: 1.55;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
+    @media (min-width: 980px) { .hero { padding: 4.5rem 0 5.2rem; } }
+    .hero-grid {
+      display: grid;
+      gap: 2.5rem;
       align-items: center;
-      gap: 1rem 1.5rem;
-      margin-bottom: 1.35rem;
     }
-
-    .text-link {
-      color: var(--navy);
-      font-weight: 650;
-      text-underline-offset: 0.22em;
+    @media (min-width: 980px) {
+      .hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 3.5rem; }
     }
-
-    .contact-line {
-      margin: 0;
-      font-size: 1.05rem;
+    .kicker {
+      margin: 0 0 1rem;
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
     }
-    .contact-line a { font-weight: 650; }
-    @media (max-width: 699px) {
-      .hero-actions .btn { width: 100%; }
+    .hero h1 {
+      margin: 0 0 1.1rem;
+      color: var(--ivory);
+      font-size: clamp(2.4rem, 4.4vw, 3.85rem);
+      line-height: 1.05;
     }
-
-    .banda {
-      background: var(--paper-deep);
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      padding: 2.75rem 0;
-    }
-    .banda-grid { display: grid; gap: 1rem 3rem; }
-    @media (min-width: 800px) {
-      .banda-grid {
-        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-        align-items: start;
-      }
-    }
-    .banda h2 {
-      margin: 0;
-      font-size: clamp(1.8rem, 3.4vw, 2.7rem);
-    }
-
-    .section { padding: 4.25rem 0; }
-    @media (min-width: 900px) {
-      .section { padding: 5.5rem 0; }
-    }
-
-    .sec-head { margin-bottom: 2.25rem; max-width: 40rem; }
-    .sec-head h2 {
-      margin: 0;
-      font-size: clamp(2rem, 4vw, 3.15rem);
-    }
-    .sec-intro { margin: 0.9rem 0 0; max-width: 38rem; }
-
-    .area-civil {
-      display: grid;
-      gap: 1rem 3rem;
-      padding-top: 2.6rem;
-      padding-bottom: 2.5rem;
-    }
-    @media (min-width: 800px) {
-      .area-civil {
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-        align-items: start;
-      }
-    }
-    .area-index {
-      margin: 0 0 0.35rem;
-      font-family: var(--serif);
+    .lede {
+      max-width: 36rem;
+      margin: 0 0 1.6rem;
+      color: var(--muted);
       font-size: 1.15rem;
-      color: var(--navy);
+      line-height: 1.5;
     }
-    .area-civil h3, .area-ph h3, .area-cartera h3 {
-      margin: 0 0 0.8rem;
-      font-size: clamp(1.7rem, 3vw, 2.35rem);
-    }
-    .area-cartera h3, .area-cartera .area-index { color: #f7f3ea; }
-
-    .plain-list {
-      list-style: none;
-      margin: 1.1rem 0 0;
-      padding: 0;
-    }
-    .plain-list li {
-      padding: 0.55rem 0;
-      border-top: 1px solid var(--line);
-      font-weight: 600;
-    }
-
-    .area-cartera {
-      background: var(--navy);
-      color: #f7f3ea;
-      margin: 0 calc(var(--gutter) * -1);
-      padding: 2.4rem var(--gutter) 2.2rem;
-    }
-    .area-cartera p { color: #f7f3ea; }
-    .area-cartera .lead-tight { max-width: 40rem; margin-bottom: 0; }
-
-    .trio {
-      display: grid;
-      gap: 1.35rem;
-      margin-top: 1.8rem;
-    }
-    .trio h4 {
-      margin: 0 0 0.35rem;
-      color: #f7f3ea;
-      font-size: 1.35rem;
-    }
-    .trio p { margin: 0; }
-    @media (min-width: 800px) {
-      .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
-      .trio > div { padding: 0 1.3rem; border-left: 1px solid rgba(247, 243, 234, 0.4); }
-      .trio > div:first-child { padding-left: 0; border-left: 0; }
-    }
-
-    .area-ph { padding-top: 2.6rem; }
-    .ph-list {
-      list-style: none;
-      margin: 1.4rem 0 0;
-      padding: 0;
-      max-width: 46rem;
-    }
-    .ph-list li {
-      display: grid;
-      grid-template-columns: 2.4rem minmax(0, 1fr);
-      gap: 0.75rem;
-      padding: 0.95rem 0;
-      border-top: 1px solid var(--line);
-    }
-    .ph-list li:last-child { border-bottom: 1px solid var(--line); }
-    .ph-num {
-      font-family: var(--serif);
-      font-size: 1.35rem;
-      color: var(--navy);
-      line-height: 1.3;
-    }
-    .ph-list p { margin: 0.15rem 0 0; }
-
-    #metodo { border-top: 1px solid var(--line); }
-    .linea {
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1.6rem; }
+    @media (max-width: 699px) { .hero-actions .btn { width: 100%; } }
+    .byline { margin: 0 0 1.35rem; color: var(--ivory); font-weight: 650; }
+    .signals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.25rem;
       list-style: none;
       margin: 0;
-      padding: 0;
-      max-width: 42rem;
+      padding: 0.9rem 0 0;
+      border-top: 1px solid rgba(200, 164, 93, 0.28);
+      color: var(--muted);
+      font-size: 0.95rem;
     }
-    .linea li {
+    .signals li { display: flex; align-items: center; gap: 0.45rem; }
+    .signals li::before {
+      content: "";
+      width: 0.4rem;
+      height: 0.4rem;
+      background: var(--gold);
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #163652 0%, #0c1e30 100%);
+      border: 1px solid rgba(232, 201, 138, 0.45);
+      border-radius: 18px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 1.15rem 1.15rem 1.25rem;
+      min-width: 0;
+    }
+    .panel-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1rem; align-items: flex-start; margin-bottom: 1rem; }
+    .panel-kicker { margin: 0; color: var(--gold-2); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .panel h2 { margin: 0.25rem 0 0; color: var(--ivory); font-size: 1.35rem; }
+    .chip {
+      margin: 0;
+      color: var(--emerald);
+      border: 1px solid rgba(215, 237, 227, 0.45);
+      border-radius: 999px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .panel-note { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; }
+    .meter { height: 0.45rem; background: rgba(247, 243, 234, 0.12); border-radius: 99px; overflow: hidden; margin-bottom: 1rem; }
+    .meter span { display: block; width: 62%; height: 100%; background: linear-gradient(90deg, var(--gold), var(--emerald)); }
+    .stages { list-style: none; margin: 0; padding: 0; }
+    .stages li {
       display: grid;
-      grid-template-columns: 2.6rem minmax(0, 1fr);
-      gap: 0.35rem 1rem;
+      grid-template-columns: 1.1rem minmax(0, 1fr);
+      gap: 0.7rem;
       position: relative;
-      padding-bottom: 1.45rem;
+      padding-bottom: 0.85rem;
     }
-    .linea li::before {
+    .stages li::before {
       content: "";
       position: absolute;
-      left: 1.2rem;
-      top: 2.35rem;
+      left: 0.45rem;
+      top: 1rem;
       bottom: 0;
       width: 1px;
-      background: var(--line-strong);
+      background: rgba(232, 201, 138, 0.35);
     }
-    .linea li:last-child::before { content: none; }
-    .linea-n {
+    .stages li:last-child::before { content: none; }
+    .dot {
+      width: 0.9rem;
+      height: 0.9rem;
+      margin-top: 0.2rem;
+      border-radius: 50%;
+      background: var(--gold-2);
+      position: relative;
+      z-index: 1;
+    }
+    .dot.on { background: var(--emerald); box-shadow: 0 0 0 4px rgba(215, 237, 227, 0.15); }
+    .stages strong { display: block; color: var(--ivory); font-size: 1rem; }
+    .stages em { color: var(--gold-2); font-style: normal; font-size: 0.85rem; font-weight: 700; }
+    .stages p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.92rem; }
+    .report {
+      margin-top: 0.4rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(247, 243, 234, 0.12);
       display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--ivory);
+      font-size: 0.95rem;
+    }
+    .report p { margin: 0; }
+    .report span { color: var(--emerald); font-weight: 700; }
+
+    .section { padding: 4.5rem 0; scroll-margin-top: 5.5rem; }
+    @media (min-width: 900px) { .section { padding: 5.5rem 0; } }
+    .sec-head { max-width: 40rem; margin-bottom: 2rem; }
+    .sec-head h2, .light h2, .dark h2 { margin: 0; font-size: clamp(2rem, 3.5vw, 3rem); color: var(--navy); }
+    .sec-intro { margin: 0.8rem 0 0; max-width: 38rem; color: #3e5163; }
+
+    #empresas { background: var(--paper); }
+    .bento {
+      display: grid;
+      gap: 1rem;
+    }
+    @media (min-width: 960px) {
+      .bento { grid-template-columns: 1fr 1fr; align-items: stretch; }
+      .card-feature { grid-column: 1 / -1; }
+      .card-ph { grid-column: 1 / -1; }
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1.4rem 1.35rem 1.3rem;
+      box-shadow: 0 12px 32px rgba(9, 23, 38, 0.05);
+      min-width: 0;
+    }
+    .card h3 { margin: 0.8rem 0 0.55rem; font-size: 1.55rem; color: var(--navy); }
+    .card p:last-child { margin-bottom: 0; }
+    .card-feature { background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%); }
+    .card-ph {
+      display: grid;
+      gap: 0.4rem 2rem;
+      background: #f3f6f8;
+      border-left: 3px solid var(--gold);
+    }
+    @media (min-width: 800px) {
+      .card-ph { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; }
+    }
+    .icon {
+      display: inline-flex;
+      width: 2.6rem;
+      height: 2.6rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--gold);
+      color: var(--navy);
+    }
+    .icon svg { width: 1.25rem; height: 1.25rem; }
+    .text-link { color: var(--navy); font-weight: 700; }
+
+    .dark {
+      background:
+        radial-gradient(700px 320px at 100% 0%, rgba(200, 164, 93, 0.14), transparent 60%),
+        var(--navy);
+      color: var(--ivory);
+    }
+    .dark h2 { color: var(--ivory); }
+    .dark .kicker { margin-bottom: 0.7rem; }
+    .cols {
+      display: grid;
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+    @media (min-width: 860px) {
+      .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+      .col h3 { min-height: 3.4rem; }
+    }
+    .col {
+      padding: 1.25rem 0 0;
+      border-top: 1px solid rgba(200, 164, 93, 0.4);
+    }
+    .col h3 { margin: 0.85rem 0 0.45rem; color: var(--ivory); font-size: 1.35rem; }
+    .col p { margin: 0; color: var(--muted); }
+    .honest { margin: 1.5rem 0 0; color: #e7e1d6; max-width: 46rem; }
+
+    #proceso { background: var(--white); }
+    .pasos {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 1.25rem;
+    }
+    @media (min-width: 900px) {
+      .pasos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+    }
+    .pasos li { min-width: 0; position: relative; }
+    @media (min-width: 900px) {
+      .pasos li { padding-right: 1.5rem; }
+      .pasos li::after {
+        content: "";
+        position: absolute;
+        top: 1.15rem;
+        left: 3.2rem;
+        right: 0.6rem;
+        height: 1px;
+        background: var(--gold);
+      }
+      .pasos li:last-child::after { content: none; }
+    }
+    .paso-n {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 2.4rem;
       height: 2.4rem;
-      border: 1px solid var(--navy);
-      background: var(--paper);
+      border: 1px solid var(--gold);
+      border-radius: 50%;
       color: var(--navy);
       font-family: var(--serif);
-      font-size: 1.15rem;
+      background: var(--white);
       position: relative;
       z-index: 1;
     }
-    .linea h3 { margin: 0.25rem 0 0.35rem; font-size: 1.55rem; }
-    .linea p { margin: 0; }
-    .method-note {
-      max-width: 42rem;
-      margin: 0.6rem 0 0;
-      padding-top: 1.2rem;
-      border-top: 1px solid var(--line-strong);
-    }
-    .method-note + .method-note { border-top: 0; padding-top: 0; }
+    .pasos h3 { margin: 0.8rem 0 0.4rem; font-size: 1.35rem; color: var(--navy); }
+    .pasos p { margin: 0; color: #3e5163; }
 
-    #empresas { border-top: 1px solid var(--line); }
-    #administradores { background: var(--paper-deep); }
-    .admin-grid { display: grid; gap: 2rem; }
-    @media (min-width: 800px) {
-      .admin-grid {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-        gap: 3rem;
-        align-items: start;
-      }
-    }
-    .doc-list { margin: 0.4rem 0 1.2rem; padding-left: 1.2rem; }
-    .doc-list li { margin: 0.35rem 0; }
+    #administradores { background: var(--paper); padding-top: 0; }
+    .ph-grid { display: grid; gap: 1.5rem; }
+    @media (min-width: 860px) { .ph-grid { grid-template-columns: 1fr 1fr; gap: 3rem; } }
+    .ph-list { margin: 0; padding-left: 1.1rem; }
+    .ph-list li { margin: 0.35rem 0; }
 
-    #calculadora { border-top: 1px solid var(--line); }
+    #calculadora { background: var(--white); border-top: 1px solid var(--line); }
     .calc-grid { display: grid; gap: 2rem; }
-    @media (min-width: 900px) {
-      .calc-grid {
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-        gap: 3rem;
-        align-items: start;
-      }
-    }
-    .help {
-      margin: 0.4rem 0 0;
-      font-size: 0.98rem;
-    }
-    .calc-result {
-      margin: 1rem 0 0;
-      padding: 0.9rem 1rem;
-      background: var(--paper);
-      border: 1px solid var(--line-strong);
-    }
-    .calc-result p { margin: 0 0 0.45rem; }
+    @media (min-width: 900px) { .calc-grid { grid-template-columns: 0.9fr 1.1fr; gap: 3rem; align-items: start; } }
+    .help { margin: 0.35rem 0 0; color: #3e5163; font-size: 0.95rem; }
+    .calc-result { margin-top: 1rem; padding: 0.9rem 1rem; background: var(--paper); border: 1px solid var(--line); }
+    .calc-result p { margin: 0 0 0.4rem; }
     .calc-result p:last-child { margin: 0; }
     .calc-error { color: #6d2b22; }
 
-    #contacto { background: var(--paper-deep); border-top: 1px solid var(--line); }
-    .contact-grid {
+    #contacto { background: var(--paper); }
+    .contact-grid { display: grid; gap: 2rem; }
+    @media (min-width: 960px) { .contact-grid { grid-template-columns: 0.82fr 1.18fr; gap: 3rem; align-items: start; } }
+    .docs { margin: 0.4rem 0 1.2rem; padding-left: 1.1rem; }
+    .docs li { margin: 0.35rem 0; }
+    .access {
       display: grid;
-      gap: 2rem;
+      gap: 0.55rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
-    @media (min-width: 900px) {
-      .contact-grid {
-        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-        gap: 3.5rem;
-        align-items: start;
-      }
-    }
-    .facts { margin: 1.5rem 0 0; padding: 0; }
-    .facts div { padding: 0.85rem 0; border-top: 1px solid var(--line-strong); }
-    .facts dt {
-      font-size: 0.82rem;
-      font-weight: 650;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+    .access a {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1rem;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      text-decoration: none;
       color: var(--navy);
+      font-weight: 700;
     }
-    .facts dd { margin: 0.2rem 0 0; }
+    .access a:hover { border-color: var(--gold); }
+    .facts { margin: 1.2rem 0 0; color: #3e5163; }
 
     .sheet {
-      background: var(--sheet);
-      border: 1px solid var(--line-strong);
-      padding: 1.35rem;
+      background: var(--white);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(9, 23, 38, 0.12);
+      padding: 1.5rem 1.25rem 1.35rem;
     }
-    @media (min-width: 720px) {
-      .sheet { padding: 1.85rem 1.85rem 1.6rem; }
-    }
+    @media (min-width: 720px) { .sheet { padding: 1.9rem 1.8rem 1.6rem; } }
     .form-row { display: grid; gap: 1rem; }
-    @media (min-width: 700px) {
-      .form-row { grid-template-columns: 1fr 1fr; }
-    }
-    .field { margin: 0 0 1.05rem; }
-    .field label, .consent-label {
-      display: block;
-      margin-bottom: 0.4rem;
-      font-weight: 650;
-      font-size: 1rem;
-    }
+    @media (min-width: 700px) { .form-row { grid-template-columns: 1fr 1fr; } }
+    .field { margin: 0 0 1rem; min-width: 0; }
+    fieldset.field { border: 0; padding: 0; }
+    legend, .field label, .consent-label { display: block; margin-bottom: 0.35rem; font-weight: 700; }
     input, select, textarea {
       width: 100%;
-      padding: 0.75rem 0.8rem;
       min-height: 3rem;
-      border: 1px solid #8d7f68;
-      border-radius: 0;
-      background: var(--sheet);
+      padding: 0.7rem 0.8rem;
+      border: 1px solid #c5ced6;
+      border-radius: 8px;
+      background: var(--white);
       color: var(--ink);
       font: inherit;
-      font-size: 1rem;
     }
-    textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
+    textarea { min-height: 5.5rem; resize: vertical; }
     input::placeholder, textarea::placeholder { color: #3e5163; opacity: 1; }
-    select { appearance: auto; }
+    .checks { display: grid; gap: 0.4rem; }
+    .checks label { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; }
+    .checks input { width: 1.15rem; height: 1.15rem; min-height: 1.15rem; }
     .consent {
       display: grid;
-      grid-template-columns: 1.35rem minmax(0, 1fr);
-      gap: 0.75rem;
-      align-items: start;
-      margin: 0.3rem 0 1.2rem;
+      grid-template-columns: 1.25rem minmax(0, 1fr);
+      gap: 0.7rem;
+      margin: 0.2rem 0 1rem;
     }
-    .consent input {
-      width: 1.25rem;
-      height: 1.25rem;
-      min-height: 1.25rem;
-      margin-top: 0.2rem;
-      accent-color: var(--navy);
-    }
+    .consent input { width: 1.15rem; height: 1.15rem; min-height: 1.15rem; margin-top: 0.2rem; }
     .consent-label { margin: 0; font-weight: 450; line-height: 1.45; }
-    .form-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; }
-    @media (max-width: 699px) {
-      .form-actions .btn { width: 100%; }
-    }
+    .consent-label a { color: var(--navy); }
+    .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
     .form-aviso {
       margin: 1rem 0 0;
-      padding: 0.8rem 0.9rem;
+      padding: 0.85rem 0.95rem;
       background: #e7f0e6;
       border: 1px solid #2f6b45;
       color: #143221;
+      border-radius: 10px;
     }
-    .form-aviso-error {
-      background: #fffdf8;
-      border-color: #6d2b22;
-      color: #6d2b22;
-    }
-    fieldset.field { border: 0; padding: 0; min-inline-size: 0; }
-    legend { padding: 0; }
-    .checks { display: grid; gap: 0.45rem; }
-    .checks label {
-      display: flex;
-      gap: 0.65rem;
-      align-items: center;
-      font-weight: 600;
-    }
-    .checks input {
-      width: 1.25rem;
-      height: 1.25rem;
-      min-height: 1.25rem;
-      accent-color: var(--navy);
-    }
-    .hp {
-      position: absolute;
-      left: -10000px;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-    }
+    .form-aviso-error { background: var(--white); border-color: #6d2b22; color: #6d2b22; }
 
     footer {
-      background: var(--footer);
-      color: var(--ink);
+      background:
+        radial-gradient(600px 240px at 0% 0%, rgba(200, 164, 93, 0.12), transparent 55%),
+        var(--navy-2);
+      color: var(--ivory);
       padding: 3rem 0 2rem;
     }
-    .footer-grid {
-      display: grid;
-      gap: 2rem;
-    }
-    @media (min-width: 800px) {
-      .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; }
-    }
-    .footer-brand {
-      font-family: var(--serif);
-      font-size: 1.7rem;
-      font-weight: 560;
-      color: var(--navy);
-      margin: 0 0 0.6rem;
-    }
+    .footer-grid { display: grid; gap: 2rem; }
+    @media (min-width: 800px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
+    .footer-brand { font-family: var(--serif); font-size: 1.6rem; margin: 0 0 0.5rem; }
     .footer-label {
       margin: 0 0 0.7rem;
-      font-size: 0.92rem;
-      font-weight: 650;
-      letter-spacing: 0.12em;
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--navy);
     }
     footer ul { list-style: none; margin: 0; padding: 0; }
-    footer li { margin: 0 0 0.45rem; }
-    footer a { font-weight: 600; }
+    footer li { margin: 0 0 0.4rem; }
+    footer a { color: var(--ivory); font-weight: 650; }
     .legal-note {
-      margin-top: 2.2rem;
-      padding-top: 1.2rem;
-      border-top: 1px solid var(--line-strong);
-      font-size: 0.98rem;
-      line-height: 1.55;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(200, 164, 93, 0.28);
+      color: var(--muted);
+      font-size: 0.95rem;
       max-width: 52rem;
     }
-    .copy {
-      margin: 1rem 0 0;
-      font-size: 0.95rem;
-    }
+    .legal-note a { color: var(--gold-2); }
+    .copy { margin: 1rem 0 0; color: var(--muted); font-size: 0.92rem; }
   </style>
 </head>
 <body data-whatsapp="573202937064">
   <a class="skip" href="#contenido">Saltar al contenido</a>
-
   <header>
-    <div class="wrap header-inner">
-      <a class="brand" href="#inicio">
-        <span class="brand-name">Gestión Legal</span>
-        <span class="brand-sub">Paredes García</span>
-      </a>
+    <div class="wrap nav-inner">
+      <a class="brand" href="#inicio"><b>Gestión Legal</b><span>·</span>Diego Paredes</a>
       <input class="nav-check" id="nav-check" type="checkbox" aria-label="Abrir el menú">
       <label class="nav-toggle" for="nav-check">
         <span class="cuando-cerrado">Menú</span>
         <span class="cuando-abierto">Cerrar</span>
       </label>
       <nav class="menu" id="menu" aria-label="Principal">
-        <a href="#inicio">Inicio</a>
         <a href="#empresas">Empresas</a>
-        <a href="#servicios">Servicios</a>
-        <a href="#metodo">Cómo trabajo</a>
-        <a href="#contacto">Contacto</a>
+        <a href="#proceso">Cómo trabajamos</a>
+        <a href="#administradores">Propiedad horizontal</a>
         <a href="/login">Portal de clientes</a>
-        <a class="btn js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a class="btn" href="#contacto">Pedir diagnóstico</a>
       </nav>
     </div>
   </header>
@@ -803,218 +667,158 @@
 
   <main id="contenido">
     <section class="hero" id="inicio">
-      <div class="wrap">
-        <div class="hero-block">
+      <div class="wrap hero-grid">
+        <div>
           <p class="kicker">Pereira · Dosquebradas · Eje Cafetero</p>
-          <h1>Recupere las facturas que sus clientes no le han pagado</h1>
-          <p class="lead">Ayudo a empresas y comercios de Pereira, Dosquebradas y el Eje Cafetero a cobrar la cartera vencida y a dejar por escrito los contratos de venta a crédito, para que quede claro qué pasa si el cliente no paga.</p>
-          <ul class="service-lines">
-            <li>Cartera y facturas vencidas</li>
-            <li>Contratos comerciales</li>
-            <li>Propiedad horizontal</li>
-          </ul>
-          <p class="firma">Diego Alejandro Paredes García · Gestión Legal</p>
+          <h1>Recupere las facturas que sus clientes dejaron de pagar</h1>
+          <p class="lede">Para gerentes y dueños de negocio. Cobramos la cartera vencida y dejamos el contrato de venta a crédito por escrito, para que quede claro qué pasa si el cliente no paga.</p>
+          <p class="byline">Diego Alejandro Paredes García · Gestión Legal</p>
           <div class="hero-actions">
             <a class="btn" href="#contacto">Pedir diagnóstico de cartera</a>
-            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero agendar una llamada para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20agendar%20una%20llamada%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Agendar llamada</a>
-            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero una cita virtual para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20una%20cita%20virtual%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Cita virtual</a>
+            <a class="btn btn-ghost js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Hablar por WhatsApp</a>
           </div>
-          <p class="contact-line">O escríbame por <a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp</a> o a <a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a>. Atiendo en Pereira y Dosquebradas, y por cita virtual en el Eje Cafetero.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="banda" id="seguimiento">
-      <div class="wrap banda-grid">
-        <div>
-          <p class="kicker">Seguimiento</p>
-          <h2>Usted ve en qué va cada cobro</h2>
-        </div>
-        <div>
-          <p>El despacho sigue cada caso con herramientas propias, apoyadas en inteligencia artificial. Esas herramientas ordenan la cartera, las fechas y los informes. La empresa recibe reportes periódicos, escritos para un gerente: qué se hizo, qué falta y qué sigue.</p>
-          <p>La decisión de cada caso la tomo yo, con los documentos a la vista. La inteligencia artificial no decide por mí y no asegura que el dinero se recupere. El resultado depende de los papeles, del deudor y de lo que diga el juez.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="servicios">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="kicker">Servicios</p>
-          <h2>Cobro, contratos y propiedad horizontal</h2>
-          <p class="sec-intro">Empresas, comercios y conjuntos en Pereira, Dosquebradas y el Eje Cafetero.</p>
+          <ul class="signals">
+            <li>Informes periódicos para la gerencia</li>
+            <li>Seguimiento con herramientas propias</li>
+            <li>Sin prometer que el dinero se recupere</li>
+          </ul>
         </div>
 
-        <article class="area-cartera">
-          <p class="area-index">01</p>
-          <h3>Cobro de cartera</h3>
-          <p class="lead-tight">Cobro de facturas, pagarés y contratos que sus clientes dejaron de pagar. Si el caso lo permite, pido medidas cautelares para proteger el recaudo. También hay cobro prejudicial, antes de demandar.</p>
-          <div class="trio">
+        <aside class="panel" aria-label="Vista de ejemplo del seguimiento">
+          <div class="panel-top">
             <div>
-              <h4>Procesos ejecutivos</h4>
-              <p>Demanda de cobro cuando la deuda está documentada.</p>
+              <p class="panel-kicker">Vista de ejemplo · Seguimiento en línea</p>
+              <h2>Cartera comercial de ejemplo</h2>
             </div>
-            <div>
-              <h4>Títulos valores</h4>
-              <p>Facturas, pagarés y otros títulos que sirven de base.</p>
-            </div>
-            <div>
-              <h4>Medidas cautelares</h4>
-              <p>Embargo y secuestro, cuando hacen falta para el cobro.</p>
-            </div>
+            <p class="chip">En curso</p>
           </div>
-        </article>
-
-        <article class="area-civil">
-          <div>
-            <p class="area-index">02</p>
-            <h3>Contratos claros para vender a crédito</h3>
-          </div>
-          <div>
-            <p>Reviso y dejo por escrito los contratos de venta a crédito y de otros negocios, para que la empresa sepa qué hacer si el cliente no paga. Si el contrato ya se rompió, lo llevo ante los juzgados civiles de Pereira. Eso es Derecho civil y comercial, dicho en palabras del negocio.</p>
-            <ul class="plain-list">
-              <li>Incumplimiento de contratos</li>
-              <li>Resolución de negocios</li>
-              <li>Apelaciones y defensas cuando el juicio ya empezó</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="area-ph">
-          <p class="area-index">03</p>
-          <h3>Propiedad horizontal</h3>
-          <p>Acompañamiento a administradores y copropietarios de conjuntos, en los asuntos de la Ley 675 de 2001.</p>
-          <ol class="ph-list">
+          <p class="panel-note">Ejemplo ilustrativo. No es un cliente ni una cifra real. Sirve para mostrar cómo ve la empresa el avance.</p>
+          <div class="meter" aria-hidden="true"><span></span></div>
+          <ol class="stages">
             <li>
-              <span class="ph-num">1</span>
+              <span class="dot on"></span>
               <div>
-                <strong>Cuotas de administración en mora</strong>
-                <p>Cobro de expensas comunes.</p>
+                <strong>Cobro persuasivo <em>En curso</em></strong>
+                <p>Requerimientos y acuerdos, antes de demandar. Etapa de muestra.</p>
               </div>
             </li>
             <li>
-              <span class="ph-num">2</span>
+              <span class="dot"></span>
               <div>
-                <strong>Actas de asamblea</strong>
-                <p>Impugnación de decisiones de la asamblea.</p>
-              </div>
-            </li>
-            <li>
-              <span class="ph-num">3</span>
-              <div>
-                <strong>Comités de convivencia</strong>
-                <p>Acompañamiento cuando hay un conflicto interno.</p>
+                <strong>Acuerdo / Ejecutivo <em>Siguiente</em></strong>
+                <p>Si no hay pago, se evalúa el camino judicial. Tampoco es un caso real.</p>
               </div>
             </li>
           </ol>
-        </article>
+          <div class="report">
+            <p>Próximo informe periódico automático</p>
+            <span>Para gerencia</span>
+          </div>
+        </aside>
       </div>
     </section>
 
     <section class="section" id="empresas">
-      <div class="wrap admin-grid">
-        <div>
+      <div class="wrap">
+        <div class="sec-head">
           <p class="kicker">Empresas y comercio</p>
           <h2>Para empresas y comercio</h2>
-          <p>Si su negocio en Pereira, Dosquebradas o el Eje Cafetero tiene facturas sin pagar, o vende a crédito y quiere que el contrato deje claro qué pasa cuando el cliente no paga, este es el encargo.</p>
-          <p>Empiezo con un diagnóstico inicial de la cartera: qué se puede cobrar con los papeles que ya tiene, qué falta y por dónde conviene empezar. Si seguimos, la empresa recibe informes periódicos en lenguaje claro.</p>
-          <p>No fijo aquí un plazo ni un valor de recaudo. Cada cartera es distinta, y no prometo que se cobre todo.</p>
-          <p><a class="btn" href="#contacto">Pedir diagnóstico de cartera</a></p>
+          <p class="sec-intro">Tres encargos para un negocio en Pereira, Dosquebradas o el Eje Cafetero. Propiedad horizontal queda aparte, como línea especializada.</p>
         </div>
-        <div>
-          <h3>Qué puede compartirme</h3>
-          <ol class="doc-list">
-            <li>Facturas de venta que no le han pagado.</li>
-            <li>Pagarés.</li>
-            <li>Contratos de compraventa, suministro o arrendamiento de local.</li>
-            <li>Una relación de la cartera vencida: quién debe, desde cuándo y un monto aproximado.</li>
-          </ol>
-          <h3>Qué recibe</h3>
-          <p>Un diagnóstico inicial de la cartera y, si abre el encargo, informes periódicos claros del avance.</p>
-          <h3>Qué puedo hacer</h3>
-          <ul class="plain-list">
-            <li>Cobro prejurídico y judicial, con medidas cautelares cuando el caso lo permite.</li>
-            <li>Reportes a centrales de riesgo, solo cuando la ley y los documentos lo autorizan.</li>
-            <li>Contratos claros para ventas a crédito y para otros negocios.</li>
-            <li>Restitución de locales comerciales.</li>
-          </ul>
-          <p><a class="text-link js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp sobre la cartera</a></p>
+        <div class="bento">
+          <article class="card card-feature" id="servicios">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg></span>
+            <h3>Recuperación de cartera vencida</h3>
+            <p>Cobro de cartera de facturas y pagarés. Títulos valores que sirven de base. Cobro prejudicial primero, por escrito. Medidas cautelares cuando el caso lo permite.</p>
+            <p><a class="text-link js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Revisar una cartera por WhatsApp</a></p>
+          </article>
+          <article class="card">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h8l4 4v14H7zM15 3v5h5M9 13h6M9 17h6"/></svg></span>
+            <h3>Contratos claros para vender a crédito</h3>
+            <p>Derecho civil y comercial, dicho para un gerente: el contrato deja escrito qué pasa si no pagan. Incumplimiento de contratos y Resolución de negocios se miran con esos papeles.</p>
+          </article>
+          <article class="card">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg></span>
+            <h3>Restitución de locales y contratos comerciales</h3>
+            <p>Cuando hay que recuperar el local. Restitución del inmueble y el contrato que lo sostiene.</p>
+          </article>
+          <article class="card card-ph">
+            <div>
+              <p class="kicker">Línea especializada</p>
+              <h3>Propiedad horizontal</h3>
+            </div>
+            <p>Para administraciones y consejos de conjuntos. No ocupa el lugar de la cartera de su empresa. <a class="text-link" href="#administradores">Ver cuotas, actas y convivencia</a></p>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="section" id="metodo">
+    <section class="section dark" id="seguimiento">
+      <div class="wrap">
+        <p class="kicker">Seguimiento</p>
+        <h2>Control real de su cartera, sin perseguir al abogado</h2>
+        <div class="cols">
+          <article class="col">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h7"/></svg></span>
+            <h3>Herramientas propias</h3>
+            <p>El despacho sigue cada caso con herramientas propias. Usted ve la etapa, no una carpeta perdida.</p>
+          </article>
+          <article class="col">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3M12 18v3M4.9 6.5l2.1 2.1M17 15.4l2.1 2.1M3 12h3M18 12h3M4.9 17.5l2.1-2.1M17 8.6l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span>
+            <h3>Revisión de juzgados con inteligencia artificial</h3>
+            <p>La revisión diaria de los juzgados se apoya en inteligencia artificial para ordenar fechas y avisos. La decisión del caso la tomo yo.</p>
+          </article>
+          <article class="col">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg></span>
+            <h3>Informes para gerencia</h3>
+            <p>Informes periódicos claros: qué se hizo, qué falta y qué sigue. Escritos para quien dirige la empresa.</p>
+          </article>
+        </div>
+        <p class="honest">No prometo que se cobre todo. El resultado depende de los papeles, del deudor y del juez.</p>
+      </div>
+    </section>
+
+    <section class="section" id="proceso">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker">Cobro de cartera</p>
-          <h2>Cómo trabajo</h2>
-          <p class="sec-intro">El cobro sigue estos pasos. No todos los casos pasan por todos. También atiendo asuntos comerciales y civiles.</p>
+          <p class="kicker">Cómo trabajamos</p>
+          <h2>Tres pasos, de la factura al informe</h2>
         </div>
-        <ol class="linea">
+        <ol class="pasos">
           <li>
-            <span class="linea-n">1</span>
-            <div>
-              <h3>Análisis de cartera</h3>
-              <p>Reviso qué se debe, desde cuándo y con qué documentos. Ahí se ve si el cobro tiene camino.</p>
-            </div>
+            <span class="paso-n">01</span>
+            <h3>Envío de facturas y contratos</h3>
+            <p>La empresa comparte facturas, pagarés, contratos o una relación de la cartera vencida.</p>
           </li>
           <li>
-            <span class="linea-n">2</span>
-            <div>
-              <h3>Cobro prejudicial</h3>
-              <p>Antes de demandar, requiero el pago por escrito. Es el cobro directo, con el título y la cuenta a la vista.</p>
-            </div>
+            <span class="paso-n">02</span>
+            <h3>Diagnóstico de viabilidad y estrategia</h3>
+            <p>Se ve qué se puede cobrar con los papeles que ya existen y por dónde conviene empezar.</p>
           </li>
           <li>
-            <span class="linea-n">3</span>
-            <div>
-              <h3>Demanda ejecutiva</h3>
-              <p>Si el título lo permite, presento la demanda ejecutiva y pido medidas cautelares, como embargo o secuestro, para proteger el recaudo.</p>
-            </div>
-          </li>
-          <li>
-            <span class="linea-n">4</span>
-            <div>
-              <h3>Proceso de insolvencia</h3>
-              <p>Si el deudor está en insolvencia, presento el crédito y hago seguimiento al trámite. No aseguro que se recupere la deuda.</p>
-            </div>
-          </li>
-          <li>
-            <span class="linea-n">5</span>
-            <div>
-              <h3>Centrales de riesgo</h3>
-              <p>Cuando la ley y los documentos lo permiten, gestiono el reporte ante las centrales de riesgo. No reporto lo que la norma no autoriza.</p>
-            </div>
-          </li>
-          <li>
-            <span class="linea-n">6</span>
-            <div>
-              <h3>Restitución del inmueble</h3>
-              <p>Tramito la restitución cuando hay que recuperar un bien inmueble, por ejemplo un local o un apartamento que no se entrega.</p>
-            </div>
+            <span class="paso-n">03</span>
+            <h3>Gestión, seguimiento e informes periódicos</h3>
+            <p>Se gestiona el cobro y la gerencia recibe el avance, sin tener que llamar para preguntar.</p>
           </li>
         </ol>
-        <p class="method-note">También atiendo asuntos comerciales y civiles: contratos que no se cumplen, resolución de negocios, apelaciones y excepciones de mérito ante los juzgados de Pereira.</p>
-        <p class="method-note">Los informes de este recorrido salen de las mismas herramientas propias del despacho. Sirven para ordenar la información. No prometo un resultado.</p>
+        <p style="margin-top:1.4rem"><a class="text-link js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Hablar de un caso por WhatsApp</a></p>
       </div>
     </section>
 
     <section class="section" id="administradores">
-      <div class="wrap admin-grid">
+      <div class="wrap ph-grid">
         <div>
           <p class="kicker">Propiedad horizontal</p>
           <h2>Si administra un conjunto</h2>
-          <p>Para abrir el cobro de cuotas de administración necesito la certificación de deuda y el poder. Con eso empiezo. Durante el trámite entrego informes periódicos del estado de la cartera.</p>
-          <p>No fijo aquí un plazo ni un valor de recaudo. Cada conjunto y cada deuda son distintos.</p>
+          <p>Línea para administraciones y consejos, en los asuntos de la Ley 675 de 2001. Para abrir el cobro de cuotas necesito la Certificación de deuda y el poder.</p>
+          <p>No fijo aquí un plazo ni un valor de recaudo. Cada conjunto es distinto.</p>
         </div>
         <div>
-          <h3>Qué enviarme</h3>
-          <ol class="doc-list">
-            <li>Certificación de deuda.</li>
-            <li>Poder.</li>
+          <ol class="ph-list">
+            <li><strong>Cuotas de administración en mora.</strong> Cobro de expensas comunes.</li>
+            <li><strong>Actas de asamblea.</strong> Cuando hay que revisar una decisión.</li>
+            <li><strong>Comités de convivencia.</strong> Acompañamiento en un conflicto interno.</li>
           </ol>
-          <h3>Qué recibe</h3>
-          <p>Informes periódicos sobre el avance del cobro. El detalle depende de los documentos del conjunto y de lo que vaya ocurriendo en el trámite.</p>
           <p><a class="text-link" href="#calculadora">Estimar el interés de mora de una cuota</a></p>
         </div>
       </div>
@@ -1023,7 +827,7 @@
     <section class="section" id="calculadora">
       <div class="wrap calc-grid">
         <div>
-          <p class="kicker">Estimación</p>
+          <p class="kicker">Herramienta</p>
           <h2>Interés de mora de una cuota</h2>
           <p>Calcula el interés de mora de una cuota de administración entre dos fechas. Usted escribe el interés bancario corriente. La herramienta aplica una y media veces esa tasa.</p>
           <p>El artículo 30 de la Ley 675 de 2001 dice que el retardo en el pago de expensas causa intereses de mora equivalentes a una y media veces el interés bancario corriente certificado por la Superintendencia Bancaria, hoy Superintendencia Financiera, salvo que la asamblea, con el quórum del reglamento, haya fijado un interés inferior.</p>
@@ -1047,7 +851,7 @@
           <div class="field">
             <label for="tasa-ibc">Interés bancario corriente, efectivo anual (%)</label>
             <input id="tasa-ibc" name="tasa" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="ayuda-tasa">
-            <p class="help" id="ayuda-tasa">Consulte la certificación vigente en superfinanciera.gov.co, bajo interés bancario corriente. Escriba el porcentaje efectivo anual tal como aparece, con coma o punto decimal. No escriba la tasa de usura: aquí se toma el interés bancario corriente y se multiplica por una y media.</p>
+            <p class="help" id="ayuda-tasa">Consulte la certificación vigente en superfinanciera.gov.co. Escriba el porcentaje efectivo anual, con coma o punto. No escriba la tasa de usura.</p>
           </div>
           <div class="form-actions">
             <button class="btn" type="submit">Calcular</button>
@@ -1062,27 +866,20 @@
         <div>
           <p class="kicker">Contacto</p>
           <h2>Diagnóstico de cartera</h2>
-          <p>Cuénteme, en cifras aproximadas, cómo está la cartera de su empresa. Le respondo para coordinar el siguiente paso. Atiendo en Pereira y Dosquebradas, por WhatsApp, por correo y por cita virtual en el Eje Cafetero. La respuesta a este formulario no es un concepto jurídico.</p>
-          <div class="hero-actions">
-            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero agendar una llamada para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20agendar%20una%20llamada%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Agendar llamada</a>
-            <a class="btn btn-line js-whatsapp" data-texto="Hola, quiero una cita virtual para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20una%20cita%20virtual%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Cita virtual</a>
-          </div>
-          <!-- Dirección física: no publicar todavía.
-               Cuando el despacho confirme calle y oficina, agregarlas en este bloque. -->
-          <dl class="facts">
-            <div>
-              <dt>WhatsApp</dt>
-              <dd><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">320 293 7064</a></dd>
-            </div>
-            <div>
-              <dt>Correo</dt>
-              <dd><a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a></dd>
-            </div>
-            <div>
-              <dt>Atención</dt>
-              <dd>Pereira, Risaralda. También Dosquebradas. Distrito Judicial de Pereira. Cita virtual en el Eje Cafetero.</dd>
-            </div>
-          </dl>
+          <p>Cuénteme, en cifras aproximadas, cómo está la cartera. La respuesta no es un concepto jurídico ni abre todavía la relación profesional.</p>
+          <h3>Qué puede enviar</h3>
+          <ul class="docs">
+            <li>Facturas de venta sin pagar.</li>
+            <li>Pagarés.</li>
+            <li>Contratos de compraventa, suministro o arrendamiento de local.</li>
+            <li>Una relación de la cartera vencida, con montos aproximados.</li>
+          </ul>
+          <ul class="access">
+            <li><a class="js-whatsapp" data-texto="Hola, quiero agendar una llamada para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20agendar%20una%20llamada%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Agendar llamada <span>→</span></a></li>
+            <li><a class="js-whatsapp" data-texto="Hola, quiero una cita virtual para revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20una%20cita%20virtual%20para%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">Cita virtual <span>→</span></a></li>
+            <li><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp 320 293 7064 <span>→</span></a></li>
+          </ul>
+          <p class="facts">Pereira, Risaralda. También Dosquebradas. Distrito Judicial de Pereira. Cita virtual en el Eje Cafetero. Correo: <a href="mailto:contacto@gestionlegal.co">contacto@gestionlegal.co</a>.</p>
         </div>
 
         <form class="sheet" id="form-consulta" action="/diagnostico-cartera" method="post">
@@ -1097,7 +894,7 @@
             </div>
             <div class="field">
               <label for="dato-contacto">WhatsApp o correo</label>
-              <input id="dato-contacto" name="contacto" type="text" autocomplete="tel" inputmode="text" required placeholder="300 123 4567 o su-correo@empresa.com">
+              <input id="dato-contacto" name="contacto" type="text" autocomplete="tel" inputmode="text" required placeholder="300 123 4567 o su correo">
             </div>
           </div>
           <div class="field">
@@ -1215,6 +1012,15 @@
           enlace.href = texto ? destino + "?text=" + encodeURIComponent(texto) : destino;
         });
       }
+
+      var flotante = document.querySelector(".wa-float");
+      var portada = document.getElementById("inicio");
+      function lugarFlotante() {
+        if (!flotante || !portada) return;
+        flotante.classList.toggle("wa-off", portada.getBoundingClientRect().bottom > 140);
+      }
+      lugarFlotante();
+      window.addEventListener("scroll", lugarFlotante, { passive: true });
 
       document.querySelectorAll("#menu a").forEach(function (enlace) {
         enlace.addEventListener("click", function () {
