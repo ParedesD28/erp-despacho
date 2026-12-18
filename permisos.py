@@ -186,13 +186,22 @@ def puede_ver_cobro(permisos: Optional[Iterable[str]]) -> bool:
 
 
 # Rutas públicas (sin sesión). Cada una se protege con su propio mecanismo:
-# login/landing/health son abiertas; /static no sirve PDFs sensibles;
+# login/landing/health/diagnostico-cartera son abiertas; /static no sirve PDFs sensibles;
 # /api/bot/, /api/recaudos/bot/ y /api/grok/ usan llave M2M (m2m_keys; /api/grok/ solo
 # acepta GROK_BOT_API_KEY); /sms/api/ usa token;
 # /api/v1/cron/ usa X-Cron-Secret. tests/test_m2m_rutas_publicas.py audita que toda
 # ruta registrada bajo estos prefijos se autentique por sí misma.
 PUBLIC_EXACT_PATHS: frozenset[str] = frozenset(
-    {"/", "/login", "/health", "/landing", "/politica-de-datos"}
+    {
+        "/",
+        "/login",
+        "/health",
+        "/landing",
+        "/politica-de-datos",
+        "/diagnostico-cartera",
+        "/robots.txt",
+        "/sitemap.xml",
+    }
 )
 PUBLIC_PREFIXES: tuple[str, ...] = (
     "/static/",
@@ -249,6 +258,7 @@ _ROUTE_RULES: tuple[tuple[str, str], ...] = (
     ("/api/facturacion-mensual", NAV_INFORMES),
     ("/api/recaudos", NAV_INFORMES),
     ("/contactos", NAV_CONTACTOS),
+    ("/consultas-web", NAV_CONTACTOS),
     ("/conjuntos", NAV_CONJUNTOS),
     ("/procesos", NAV_PROCESOS),
     ("/dashboard", NAV_DASHBOARD),

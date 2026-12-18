@@ -52,36 +52,56 @@ class TestLandingPublica(unittest.TestCase):
 
     def test_conserva_datos_reales_y_servicios(self) -> None:
         for texto in (
-            "contacto@gestionlegal.co",
-            "Pereira, Risaralda",
-            "Distrito Judicial de Pereira",
-            "Derecho civil y comercial",
+            "notificacionesdiegoparedes@outlook.com",
+            "Diego Alejandro Paredes García",
+            "Pereira · Eje Cafetero · Cobertura nacional",
+            "Recupere lo que le",
+            "Con o sin documento firmado.",
+            "Si no recuperamos, usted no paga",
+            "Rutas de cobro según sus soportes",
+            "Cobro prejurídico",
+            "medidas cautelares",
             "Cobro de cartera",
             "Propiedad horizontal",
-            "Incumplimiento de contratos",
-            "Resolución de negocios",
-            "Medidas cautelares",
-            "Títulos valores",
-            "Cuotas de administración en mora",
-            "Actas de asamblea",
-            "Comités de convivencia",
             "Ley 675 de 2001",
             "Ley 1581 de 2012",
-            "art. 34 de la Ley 1123 de 2007",
             "Circular 002 de la SIC",
-            "Teléfono o WhatsApp",
-            "L.T. No. 44.872",
-            "Cobro prejudicial",
-            "Restitución del inmueble",
-            "Certificación de deuda",
-            "artículo 30 de la Ley 675 de 2001",
+            "WhatsApp o correo",
             "inteligencia artificial",
+            "Dosquebradas",
+            "Eje Cafetero",
+            "Diagnóstico de cartera",
+            "Agendar llamada",
+            "Cita virtual",
+            "Hola, quiero revisar la cartera de mi empresa",
+            "Remisiones o comprobantes",
+            "Correos o mensajes",
+            "¿Con qué soportes cuenta la deuda?",
+            'name="ciudad"',
+            'action="/diagnostico-cartera"',
             "https://wa.me/573202937064",
             'data-whatsapp="573202937064"',
             'href="/politica-de-datos"',
-            'href="/login"',
+            'id="diagnostico"',
+            'id="preguntas"',
+            'id="metodo"',
+            'id="propiedad-horizontal"',
         ):
             self.assertIn(texto, self.html, texto)
+        for texto in (
+            "contacto@gestionlegal.co",
+            "EJEMPLO ILUSTRATIVO",
+            "Ejemplo ilustrativo",
+            "Vista de ejemplo",
+            "Portal de clientes",
+            'href="/login"',
+            "no prometo que se cobre todo",
+            "no fijo aquí un plazo",
+            "la respuesta no es un concepto jurídico",
+            "se miran con esos papeles",
+            "Cartera comercial de ejemplo",
+        ):
+            self.assertNotIn(texto, self.html, texto)
 
     def test_no_inventa_credenciales_ni_recupera_el_tono_anterior(self) -> None:
         prohibido = (
@@ -100,6 +120,12 @@ class TestLandingPublica(unittest.TestCase):
             "Escribir al despacho",
             "Aquí va la fotografía",
             "soluciones integrales",
+            "egresado",
+            "Egresado",
+            "licencia temporal",
+            "Licencia temporal",
+            "titulación",
+            "L.T.",
         )
         for texto in prohibido:
             self.assertNotIn(texto, self.html, texto)
@@ -109,15 +135,20 @@ class TestLandingPublica(unittest.TestCase):
 
     def test_whatsapp_usa_el_numero_del_despacho(self) -> None:
         self.assertIn('data-whatsapp="573202937064"', self.html)
-        self.assertIn("mailto:contacto@gestionlegal.co", self.html)
-        self.assertEqual(self.html.count("https://wa.me/573202937064"), 5)
-        self.assertIn('class="wa-float"', self.html)
+        self.assertIn("mailto:notificacionesdiegoparedes@outlook.com", self.html)
+        self.assertNotIn('action="mailto:', self.html)
+        self.assertNotIn("window.location.href", self.html)
+        self.assertGreaterEqual(self.html.count("https://wa.me/573202937064"), 8)
+        self.assertIn('class="wa-float js-whatsapp"', self.html)
+        self.assertEqual(self.html.count('id="diagnostico"'), 1)
+        self.assertEqual(self.html.count('id="contacto"'), 0)
+        self.assertIn('id="dato-contacto"', self.html)
 
     def test_fuentes_autoalojadas_existen(self) -> None:
         for nombre in (
-            "fraunces-latin.woff2",
-            "fraunces-latin-italic.woff2",
-            "source-sans-3-latin.woff2",
+            "newsreader-latin.woff2",
+            "newsreader-latin-italic.woff2",
+            "public-sans-latin.woff2",
         ):
             self.assertIn(f"/static/fonts/{nombre}", self.html)
             self.assertTrue((ROOT / "static" / "fonts" / nombre).is_file(), nombre)
@@ -132,6 +163,7 @@ class TestLandingPublica(unittest.TestCase):
             "texto sobre pie": ("#1c2430", "#e3d9c8"),
             "texto sobre formulario": ("#1c2430", "#fffdf8"),
             "aviso del formulario": ("#143221", "#e7f0e6"),
+            "error del formulario": ("#6d2b22", "#fffdf8"),
             "texto sobre contacto": ("#1c2430", "#ebe3d4"),
         }
         for nombre, (frente, fondo) in pares.items():
@@ -142,11 +174,12 @@ class TestLandingPublica(unittest.TestCase):
         politica = (ROOT / "templates" / "politica_datos.html").read_text(encoding="utf-8")
         for texto in (
             "Diego Alejandro Paredes García",
-            "contacto@gestionlegal.co",
+            "notificacionesdiegoparedes@outlook.com",
             "Ley 1581 de 2012",
             "Pereira",
         ):
             self.assertIn(texto, politica, texto)
+        self.assertNotIn("contacto@gestionlegal.co", politica)
         self.assertNotIn("T.P.", politica)
         self.assertNotIn("Calle", politica)
         self.assertNotIn("[DIRECCION", politica)
@@ -188,16 +221,96 @@ class TestLandingPublicaHttp(unittest.TestCase):
 
     def test_fuentes_se_sirven_sin_sesion(self) -> None:
         for nombre in (
-            "fraunces-latin.woff2",
-            "fraunces-latin-italic.woff2",
-            "source-sans-3-latin.woff2",
+            "newsreader-latin.woff2",
+            "newsreader-latin-italic.woff2",
+            "public-sans-latin.woff2",
         ):
             respuesta = self.client.get(f"/static/fonts/{nombre}")
             self.assertEqual(respuesta.status_code, 200, nombre)
 
     def test_no_hay_endpoints_de_escritura_en_la_pagina_publica(self) -> None:
-        for ruta in ("/landing", "/politica-de-datos"):
+        for ruta in ("/landing", "/politica-de-datos", "/robots.txt", "/sitemap.xml"):
             self.assertEqual(self.client.post(ruta).status_code, 405, ruta)
+
+    def test_seo_de_la_portada_sin_inventar_datos(self) -> None:
+        import json
+        import re
+
+        respuesta = self.client.get("/")
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.text
+        self.assertIn('lang="es-CO"', html)
+        self.assertIn("<title>Cobro de cartera empresarial en Colombia | GestionLegal.co</title>", html)
+        self.assertIn('rel="canonical" href="https://gestionlegal.co/"', html)
+        self.assertIn('property="og:type" content="website"', html)
+        self.assertIn('property="og:url" content="https://gestionlegal.co/"', html)
+        self.assertIn('property="og:locale" content="es_CO"', html)
+        self.assertIn('property="og:site_name" content="GestionLegal.co"', html)
+        self.assertIn('name="twitter:card" content="summary"', html)
+        self.assertIn("#2450E5", html)
+        self.assertNotIn("#14452F", html)
+        self.assertNotIn("#12372A", html)
+        self.assertEqual(html.count("<h1"), 1)
+        for texto in ("egresado", "licencia temporal", "L.T.", "testimonio", "aggregateRating"):
+            self.assertNotIn(texto, html, texto)
+
+        bloques = re.findall(
+            r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
+            html,
+            flags=re.S,
+        )
+        datos = [json.loads(bloque) for bloque in bloques]
+        por_tipo = {item["@type"]: item for item in datos}
+        legal = por_tipo["LegalService"]
+        self.assertEqual(legal["name"], "GestionLegal.co")
+        self.assertEqual(legal["url"], "https://gestionlegal.co/")
+        self.assertEqual(legal["email"], "notificacionesdiegoparedes@outlook.com")
+        self.assertEqual(legal["telephone"], "+573202937064")
+        self.assertEqual(legal["areaServed"], ["Colombia", "Pereira, Risaralda"])
+        nombres = [
+            oferta["itemOffered"]["name"]
+            for oferta in legal["hasOfferCatalog"]["itemListElement"]
+        ]
+        self.assertIn("Recuperación de cartera vencida", nombres)
+        self.assertIn("Propiedad horizontal", nombres)
+        self.assertNotIn("review", legal)
+        self.assertNotIn("streetAddress", json.dumps(legal))
+
+        preguntas = por_tipo["FAQPage"]["mainEntity"]
+        self.assertEqual(len(preguntas), 5)
+        for pregunta in preguntas:
+            self.assertEqual(pregunta["@type"], "Question")
+            self.assertIn(f"<h3>{pregunta['name']}</h3>", html)
+            self.assertIn(pregunta["acceptedAnswer"]["text"], html)
+
+        self.assertGreaterEqual(_contraste("#ffffff", "#2450E5"), 4.5)
+        self.assertGreaterEqual(_contraste("#2450E5", "#F5F3EE"), 4.5)
+        self.assertGreaterEqual(_contraste("#2450E5", "#FFFFFF"), 4.5)
+        self.assertGreaterEqual(_contraste("#2450E5", "#EEF2FF"), 4.5)
+
+    def test_robots_y_sitemap_son_publicos(self) -> None:
+        import permisos
+
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn("text/plain", robots.headers.get("content-type", ""))
+        self.assertIn("Allow: /", robots.text)
+        self.assertIn("Disallow: /login", robots.text)
+        self.assertIn("Disallow: /dashboard", robots.text)
+        self.assertIn("Disallow: /api/", robots.text)
+        self.assertIn("Disallow: /consultas-web", robots.text)
+        self.assertIn("Sitemap: https://gestionlegal.co/sitemap.xml", robots.text)
+
+        mapa = self.client.get("/sitemap.xml")
+        self.assertEqual(mapa.status_code, 200)
+        self.assertIn("application/xml", mapa.headers.get("content-type", ""))
+        self.assertIn("https://gestionlegal.co/", mapa.text)
+        self.assertNotIn("/login", mapa.text)
+        self.assertNotIn("/dashboard", mapa.text)
+
+        self.assertTrue(permisos.es_ruta_publica("/robots.txt"))
+        self.assertTrue(permisos.es_ruta_publica("/sitemap.xml"))
+        self.assertFalse(permisos.es_ruta_publica("/robots.txt/extra"))
 
 
 if __name__ == "__main__":

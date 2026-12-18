@@ -39,6 +39,7 @@ from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
     RedirectResponse,
+    Response,
     StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
@@ -47,6 +48,7 @@ from fastapi.templating import Jinja2Templates
 import db
 import rate_limit
 import csrf_guard
+import consultas_web
 import session_store
 import security
 from security import (
@@ -143,6 +145,7 @@ observability.install_exception_handling(app)
 # ==============================================================================
 # La clasificación de rutas (públicas / permiso requerido / default-deny) vive en
 # permisos.py. Públicas: "/", "/login", "/health", "/landing", "/politica-de-datos",
+# "/diagnostico-cartera", "/robots.txt", "/sitemap.xml",
 # /static/ (salvo /static/pdfs/), /api/bot/, /sms/api/ y /api/v1/cron/ (auth propia
 # por key/secreto).
 _SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
@@ -2914,6 +2917,98 @@ def vista_landing_gestionlegal(request: Request):
 def vista_politica_datos(request: Request):
     """Política de tratamiento de datos de la página pública."""
     return render_template("politica_datos.html", {"request": request})
+
+
+_ROBOTS_TXT = """User-agent: *
+Allow: /
+
+Disallow: /login
+Disallow: /logout
+Disallow: /health
+Disallow: /dashboard
+Disallow: /admin/
+Disallow: /api/
+Disallow: /docs
+Disallow: /redoc
+Disallow: /openapi.json
+Disallow: /expedientes
+Disallow: /expediente
+Disallow: /expediente-docs
+Disallow: /actuacion
+Disallow: /crear_expediente_completo
+Disallow: /crear_proceso_cascada
+Disallow: /alertas-seguimiento
+Disallow: /pdfs
+Disallow: /static/pdfs/
+Disallow: /informes
+Disallow: /herramientas
+Disallow: /phasecob
+Disallow: /liquidador
+Disallow: /descargar-excel
+Disallow: /contactos
+Disallow: /consultas-web
+Disallow: /conjuntos
+Disallow: /procesos
+Disallow: /tareas
+Disallow: /crm
+Disallow: /acuerdos
+Disallow: /vencimientos
+Disallow: /cartas-cobro
+Disallow: /supervision-agente
+Disallow: /sms
+Disallow: /portal-ph
+Disallow: /__interno
+Disallow: /diagnostico-cartera
+
+Sitemap: https://gestionlegal.co/sitemap.xml
+"""
+
+_SITEMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://gestionlegal.co/</loc>
+  </url>
+</urlset>
+"""
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt():
+    """Indica a los buscadores la portada pública y cierra el ERP."""
+    return Response(content=_ROBOTS_TXT, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml():
+    """Mapa público: solo la portada de gestionlegal.co."""
+    return Response(content=_SITEMAP_XML, media_type="application/xml")
+
+
+@app.post("/diagnostico-cartera", include_in_schema=False)
+async def recibir_diagnostico_cartera(request: Request):
+    """Formulario público de la landing. No exige sesión ni abre un encargo."""
+    return await consultas_web.responder(request)
+
+
+@app.get("/consultas-web", include_in_schema=False)
+def vista_consultas_web(request: Request):
+    """Bandeja interna de las solicitudes que llegan desde gestionlegal.co."""
+    try:
+        filas = consultas_web.listar()
+        error = None
+    except Exception as exc:
+        _json_log("ERROR", "consultas_web_listar_fallo", error=type(exc).__name__)
+        filas = []
+        error = "No se pudo leer las solicitudes. Inténtelo de nuevo en un momento."
+        if type(exc).__name__ == "UndefinedTable":
+            error = (
+                "Falta la tabla de solicitudes. Hay que aplicar la migración "
+                "20261218_consultas_web antes de usar esta pantalla."
+            )
+    return render_template(
+        "consultas_web.html",
+        {"request": request, "filas": filas, "error": error},
+    )
 
 
 @app.get("/phasecob")
