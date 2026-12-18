@@ -229,8 +229,88 @@ class TestLandingPublicaHttp(unittest.TestCase):
             self.assertEqual(respuesta.status_code, 200, nombre)
 
     def test_no_hay_endpoints_de_escritura_en_la_pagina_publica(self) -> None:
-        for ruta in ("/landing", "/politica-de-datos"):
+        for ruta in ("/landing", "/politica-de-datos", "/robots.txt", "/sitemap.xml"):
             self.assertEqual(self.client.post(ruta).status_code, 405, ruta)
+
+    def test_seo_de_la_portada_sin_inventar_datos(self) -> None:
+        import json
+        import re
+
+        respuesta = self.client.get("/")
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.text
+        self.assertIn('lang="es-CO"', html)
+        self.assertIn("<title>Cobro de cartera empresarial en Colombia | GestionLegal.co</title>", html)
+        self.assertIn('rel="canonical" href="https://gestionlegal.co/"', html)
+        self.assertIn('property="og:type" content="website"', html)
+        self.assertIn('property="og:url" content="https://gestionlegal.co/"', html)
+        self.assertIn('property="og:locale" content="es_CO"', html)
+        self.assertIn('property="og:site_name" content="GestionLegal.co"', html)
+        self.assertIn('name="twitter:card" content="summary"', html)
+        self.assertIn("#2450E5", html)
+        self.assertNotIn("#14452F", html)
+        self.assertNotIn("#12372A", html)
+        self.assertEqual(html.count("<h1"), 1)
+        for texto in ("egresado", "licencia temporal", "L.T.", "testimonio", "aggregateRating"):
+            self.assertNotIn(texto, html, texto)
+
+        bloques = re.findall(
+            r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
+            html,
+            flags=re.S,
+        )
+        datos = [json.loads(bloque) for bloque in bloques]
+        por_tipo = {item["@type"]: item for item in datos}
+        legal = por_tipo["LegalService"]
+        self.assertEqual(legal["name"], "GestionLegal.co")
+        self.assertEqual(legal["url"], "https://gestionlegal.co/")
+        self.assertEqual(legal["email"], "notificacionesdiegoparedes@outlook.com")
+        self.assertEqual(legal["telephone"], "+573202937064")
+        self.assertEqual(legal["areaServed"], ["Colombia", "Pereira, Risaralda"])
+        nombres = [
+            oferta["itemOffered"]["name"]
+            for oferta in legal["hasOfferCatalog"]["itemListElement"]
+        ]
+        self.assertIn("Recuperación de cartera vencida", nombres)
+        self.assertIn("Propiedad horizontal", nombres)
+        self.assertNotIn("review", legal)
+        self.assertNotIn("streetAddress", json.dumps(legal))
+
+        preguntas = por_tipo["FAQPage"]["mainEntity"]
+        self.assertEqual(len(preguntas), 5)
+        for pregunta in preguntas:
+            self.assertEqual(pregunta["@type"], "Question")
+            self.assertIn(f"<h3>{pregunta['name']}</h3>", html)
+            self.assertIn(pregunta["acceptedAnswer"]["text"], html)
+
+        self.assertGreaterEqual(_contraste("#ffffff", "#2450E5"), 4.5)
+        self.assertGreaterEqual(_contraste("#2450E5", "#F5F3EE"), 4.5)
+        self.assertGreaterEqual(_contraste("#2450E5", "#FFFFFF"), 4.5)
+        self.assertGreaterEqual(_contraste("#2450E5", "#EEF2FF"), 4.5)
+
+    def test_robots_y_sitemap_son_publicos(self) -> None:
+        import permisos
+
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn("text/plain", robots.headers.get("content-type", ""))
+        self.assertIn("Allow: /", robots.text)
+        self.assertIn("Disallow: /login", robots.text)
+        self.assertIn("Disallow: /dashboard", robots.text)
+        self.assertIn("Disallow: /api/", robots.text)
+        self.assertIn("Disallow: /consultas-web", robots.text)
+        self.assertIn("Sitemap: https://gestionlegal.co/sitemap.xml", robots.text)
+
+        mapa = self.client.get("/sitemap.xml")
+        self.assertEqual(mapa.status_code, 200)
+        self.assertIn("application/xml", mapa.headers.get("content-type", ""))
+        self.assertIn("https://gestionlegal.co/", mapa.text)
+        self.assertNotIn("/login", mapa.text)
+        self.assertNotIn("/dashboard", mapa.text)
+
+        self.assertTrue(permisos.es_ruta_publica("/robots.txt"))
+        self.assertTrue(permisos.es_ruta_publica("/sitemap.xml"))
+        self.assertFalse(permisos.es_ruta_publica("/robots.txt/extra"))
 
 
 if __name__ == "__main__":
