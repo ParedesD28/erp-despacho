@@ -248,25 +248,24 @@
       border-bottom: 1px solid var(--line);
     }
     .topbar {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "brand cta" "where where";
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 0.35rem 0.75rem;
-      padding: 0.75rem 0 0.55rem;
+      gap: 0.7rem 1rem;
+      padding: 0.9rem 0 0;
     }
     .brand {
-      grid-area: brand;
+      flex: 1 1 100%;
       color: var(--ink);
       text-decoration: none;
       font-family: var(--display);
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       letter-spacing: -0.03em;
       line-height: 1.15;
     }
     .where {
-      grid-area: where;
+      flex: 1 1 100%;
       margin: 0;
       color: var(--graphite);
       font-family: var(--mono);
@@ -275,42 +274,58 @@
       letter-spacing: 0.04em;
       line-height: 1.4;
     }
-    .btn-nav { grid-area: cta; white-space: nowrap; }
+    .header-actions {
+      flex: 1 1 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
     .site-nav {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.35rem 0.15rem;
       align-items: center;
+      gap: 0.65rem 1.15rem;
       border-top: 1px solid var(--line);
-      padding: 0.65rem 0 0.75rem;
+      padding: 0.85rem 0 0.95rem;
     }
     .site-nav a {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 0.01em;
+      font-family: var(--sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
       text-decoration: none;
-      color: var(--ink);
+      color: #111111;
+      padding: 0.15rem 0;
     }
-    .site-nav a + a::before {
-      content: "·";
-      margin: 0 0.55rem 0 0.15rem;
-      color: var(--graphite);
+    .site-nav a:hover { color: #2450E5; }
+    .nav-break { display: none; }
+    @media (max-width: 539px) {
+      .nav-break { display: block; flex-basis: 100%; height: 0; }
     }
-    .site-nav a:hover { color: var(--cobalt); }
-    @media (min-width: 980px) {
+    @media (min-width: 720px) {
+      .site-nav { gap: 0.7rem 1.5rem; }
+    }
+    @media (min-width: 1000px) {
       .topbar {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        grid-template-areas: none;
-        gap: 0;
-        min-height: 4.2rem;
-        padding: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
+        gap: 1.25rem;
+        min-height: 4.5rem;
+        padding: 0.45rem 0 0;
       }
-      .brand { grid-column: 1 / 4; grid-row: 1; font-size: 1rem; }
-      .where { grid-column: 4 / 10; grid-row: 1; text-align: center; font-size: 0.7rem; letter-spacing: 0.06em; }
-      .btn-nav { grid-column: 10 / 13; grid-row: 1; justify-self: end; }
-      .site-nav { justify-content: flex-start; gap: 0; padding: 0.7rem 0; }
+      .brand { font-size: 1rem; justify-self: start; }
+      .where {
+        text-align: center;
+        justify-self: center;
+        font-size: 0.7rem;
+        letter-spacing: 0.06em;
+      }
+      .header-actions { justify-self: end; flex-wrap: nowrap; }
+      .site-nav { gap: 0.75rem 1.75rem; padding: 0.9rem 0 1rem; }
+      .site-nav a { font-size: 1rem; }
     }
 
     .btn {
@@ -333,7 +348,18 @@
     }
     .btn:hover, .btn:focus-visible { background: var(--cobalt-hover); border-color: var(--cobalt-hover); color: var(--white); }
     .btn:disabled { opacity: 0.55; cursor: progress; }
-    .btn-nav { min-height: 2.55rem; padding: 0.5rem 0.85rem; font-size: 0.88rem; }
+    .btn-nav { min-height: 2.55rem; padding: 0.5rem 0.9rem; font-size: 0.88rem; white-space: nowrap; }
+    .btn-outline {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-outline:hover, .btn-outline:focus-visible {
+      background: transparent;
+      color: var(--cobalt);
+      border-color: var(--cobalt);
+    }
     .arrow {
       display: inline-flex;
       align-items: center;
@@ -395,7 +421,10 @@
       cursor: pointer;
     }
 
-    .hero, .section, .contrast { scroll-margin-top: 6.5rem; }
+    .hero, .section, .contrast { scroll-margin-top: 11rem; }
+    @media (min-width: 1000px) {
+      .hero, .section, .contrast { scroll-margin-top: 8.25rem; }
+    }
     .eyebrow {
       margin: 0 0 0.75rem;
       color: var(--cobalt);
@@ -796,6 +825,7 @@
     footer ul { list-style: none; margin: 0; padding: 0; }
     footer li { margin: 0 0 0.45rem; }
     footer a { text-decoration: none; font-weight: 650; }
+    .footer-mail { overflow-wrap: anywhere; }
     footer a:hover { color: var(--cobalt); }
     .copy { margin: 1.4rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--graphite); font-size: 0.92rem; }
     @media (min-width: 860px) {
@@ -825,11 +855,15 @@
       <div class="topbar">
         <a class="brand" href="#inicio">Paredes · Gestión Legal</a>
         <p class="where">Pereira · Eje Cafetero · Cobertura nacional</p>
-        <a class="btn btn-nav" href="#diagnostico">Pedir diagnóstico</a>
+        <div class="header-actions">
+          <a class="btn btn-outline btn-nav" href="/login">Acceso</a>
+          <a class="btn btn-nav" href="#diagnostico">Pedir diagnóstico</a>
+        </div>
       </div>
       <nav class="site-nav" aria-label="Secciones">
         <a href="#empresas">Empresas</a>
         <a href="#propiedad-horizontal">Propiedad Horizontal</a>
+        <span class="nav-break" aria-hidden="true"></span>
         <a href="#metodo">Método</a>
         <a href="#preguntas">Preguntas</a>
         <a href="#diagnostico">Diagnóstico</a>
@@ -1180,9 +1214,10 @@
           <p class="footer-label">Contacto</p>
           <ul>
             <li><a class="js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp 320 293 7064</a></li>
-            <li><a href="mailto:notificacionesdiegoparedes@outlook.com">notificacionesdiegoparedes@outlook.com</a></li>
+            <li><a class="footer-mail" href="mailto:notificacionesdiegoparedes@outlook.com">notificacionesdiegoparedes@<wbr>outlook.com</a></li>
             <li>Pereira, Dosquebradas y el Eje Cafetero. Atención a nivel nacional por justicia digital. Cita virtual.</li>
             <li><a href="/politica-de-datos">Política de datos</a></li>
+            <li><a href="/login">Acceso</a></li>
           </ul>
         </nav>
       </div>

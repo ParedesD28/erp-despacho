@@ -94,7 +94,7 @@ class TestLandingPublica(unittest.TestCase):
             "Ejemplo ilustrativo",
             "Vista de ejemplo",
             "Portal de clientes",
-            'href="/login"',
+            "Acceso ERP",
             "no prometo que se cobre todo",
             "no fijo aquí un plazo",
             "la respuesta no es un concepto jurídico",
@@ -132,6 +132,15 @@ class TestLandingPublica(unittest.TestCase):
         self.assertEqual(self.html.count("position: fixed"), 1)
         self.assertNotIn("position:fixed", self.html)
         self.assertNotRegex(self.html, r'id="tasa-ibc"[^>]*\svalue=')
+
+    def test_la_portada_enlaza_el_acceso(self) -> None:
+        self.assertEqual(self.html.count('href="/login"'), 2)
+        self.assertIn(
+            '<a class="btn btn-outline btn-nav" href="/login">Acceso</a>',
+            self.html,
+        )
+        self.assertIn("<li><a href=\"/login\">Acceso</a></li>", self.html)
+        self.assertNotIn("Acceso ERP", self.html)
 
     def test_whatsapp_usa_el_numero_del_despacho(self) -> None:
         self.assertIn('data-whatsapp="573202937064"', self.html)
@@ -201,6 +210,15 @@ class TestLandingPublicaHttp(unittest.TestCase):
         import main
 
         cls.client = TestClient(main.app, follow_redirects=False)
+
+    def test_la_raiz_ofrece_acceso_al_login(self) -> None:
+        respuesta = self.client.get("/")
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.text
+        self.assertEqual(html.count('href="/login"'), 2)
+        self.assertIn('class="btn btn-outline btn-nav" href="/login">Acceso</a>', html)
+        self.assertIn("<li><a href=\"/login\">Acceso</a></li>", html)
+        self.assertNotIn("Acceso ERP", html)
 
     def test_paginas_publicas_abren_sin_sesion(self) -> None:
         for ruta, texto in (
