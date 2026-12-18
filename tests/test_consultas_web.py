@@ -30,6 +30,8 @@ def _datos(**cambios):
         "soportes": ["Facturas", "Pagarés"],
         "antiguedad": "3 a 12 meses",
         "nota": "Clientes del centro de Pereira.",
+        "via": "Con ambos",
+        "ciudad": "",
         "autorizacion": "si",
     }
     base.update(cambios)
@@ -83,6 +85,18 @@ class ValidacionTests(unittest.TestCase):
         por_telefono = consultas_web.validar(_datos())
         self.assertEqual(por_telefono["contacto"], "320 111 2233")
         self.assertEqual(por_telefono["soportes"], "Facturas, Pagarés")
+        self.assertEqual(por_telefono["via_soportes"], "Con ambos")
+        self.assertEqual(por_telefono["ciudad"], "")
+
+    def test_guarda_ciudad_y_soportes_nuevos(self):
+        limpio = consultas_web.validar(_datos(
+            ciudad="Dosquebradas",
+            via="Sin documento firmado (remisiones, comprobantes, conversaciones)",
+            soportes=["Remisiones o comprobantes", "Correos o mensajes", "Otro"],
+        ))
+        self.assertEqual(limpio["ciudad"], "Dosquebradas")
+        self.assertIn("Remisiones o comprobantes", limpio["soportes"])
+        self.assertIn("Correos o mensajes", limpio["soportes"])
         por_correo = consultas_web.validar(_datos(contacto="gerencia@la14.example"))
         self.assertEqual(por_correo["contacto"], "gerencia@la14.example")
 
@@ -105,6 +119,7 @@ class ValidacionTests(unittest.TestCase):
             consultas_web.DEUDORES,
             consultas_web.MONTOS,
             consultas_web.SOPORTES,
+            consultas_web.VIAS,
             consultas_web.ANTIGUEDAD,
         ):
             for opcion in grupo:
