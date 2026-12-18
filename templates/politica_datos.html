@@ -9,18 +9,19 @@
   <link rel="canonical" href="https://gestionlegal.co/politica-de-datos">
   <style>
     @font-face {
-      font-family: "Fraunces";
+      font-family: "Newsreader";
       font-style: normal;
-      font-weight: 400 700;
+      font-weight: 500 600;
       font-display: swap;
-      src: url("/static/fonts/fraunces-latin.woff2") format("woff2");
+      src: url("/static/fonts/newsreader-latin.woff2") format("woff2");
+      font-optical-sizing: auto;
     }
     @font-face {
-      font-family: "Source Sans 3";
+      font-family: "Public Sans";
       font-style: normal;
       font-weight: 400 700;
       font-display: swap;
-      src: url("/static/fonts/source-sans-3-latin.woff2") format("woff2");
+      src: url("/static/fonts/public-sans-latin.woff2") format("woff2");
     }
     :root {
       --paper: #f6f1e7;
@@ -34,7 +35,7 @@
       margin: 0;
       background: var(--paper);
       color: var(--ink);
-      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      font-family: "Public Sans", "Segoe UI", sans-serif;
       font-size: 1.125rem;
       line-height: 1.6;
     }
@@ -42,22 +43,26 @@
     header, main, footer { width: min(44rem, 100%); margin: 0 auto; padding: 1.25rem; }
     header { padding-top: 1.5rem; }
     .brand {
-      font-family: Fraunces, Georgia, serif;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 600;
+      letter-spacing: -0.02em;
       font-size: 1.5rem;
       color: var(--navy);
       text-decoration: none;
     }
     h1 {
-      font-family: Fraunces, Georgia, serif;
-      font-weight: 560;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -0.02em;
       font-size: clamp(2rem, 5vw, 2.8rem);
       line-height: 1.15;
       color: var(--navy);
       margin: 1.5rem 0 0.75rem;
     }
     h2 {
-      font-family: Fraunces, Georgia, serif;
-      font-weight: 560;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 600;
+      letter-spacing: -0.02em;
       font-size: 1.45rem;
       color: var(--navy);
       margin: 1.8rem 0 0.4rem;

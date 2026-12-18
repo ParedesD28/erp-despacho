@@ -54,25 +54,27 @@
   </script>
   <style>
     @font-face {
-      font-family: "Fraunces";
+      font-family: "Newsreader";
       font-style: normal;
-      font-weight: 400 700;
+      font-weight: 500 600;
       font-display: swap;
-      src: url("/static/fonts/fraunces-latin.woff2") format("woff2");
+      src: url("/static/fonts/newsreader-latin.woff2") format("woff2");
+      font-optical-sizing: auto;
     }
     @font-face {
-      font-family: "Fraunces";
+      font-family: "Newsreader";
       font-style: italic;
-      font-weight: 400 700;
+      font-weight: 500 600;
       font-display: swap;
-      src: url("/static/fonts/fraunces-latin-italic.woff2") format("woff2");
+      src: url("/static/fonts/newsreader-latin-italic.woff2") format("woff2");
+      font-optical-sizing: auto;
     }
     @font-face {
-      font-family: "Source Sans 3";
+      font-family: "Public Sans";
       font-style: normal;
       font-weight: 400 700;
       font-display: swap;
-      src: url("/static/fonts/source-sans-3-latin.woff2") format("woff2");
+      src: url("/static/fonts/public-sans-latin.woff2") format("woff2");
     }
 
     :root {
@@ -88,8 +90,8 @@
       --white: #ffffff;
       --ink: #122033;
       --line: #e3e8ee;
-      --serif: "Fraunces", "Iowan Old Style", Palatino, Georgia, serif;
-      --sans: "Source Sans 3", "Segoe UI", sans-serif;
+      --serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
+      --sans: "Public Sans", "Segoe UI", sans-serif;
       --gutter: 1.25rem;
       --wrap: 74rem;
     }
@@ -114,11 +116,14 @@
     p { margin: 0 0 1rem; }
     h1, h2, h3, h4 {
       font-family: var(--serif);
-      font-weight: 560;
-      letter-spacing: -0.03em;
+      font-weight: 500;
+      font-optical-sizing: auto;
+      letter-spacing: -0.02em;
       line-height: 1.08;
       text-wrap: balance;
     }
+    h1 { font-weight: 500; letter-spacing: -0.02em; }
+    h2, h3 { font-weight: 600; }
     .skip {
       position: absolute;
       left: 1rem;
@@ -155,12 +160,13 @@
       margin-right: auto;
       color: var(--ivory);
       text-decoration: none;
-      font-family: var(--serif);
-      font-size: 1.2rem;
-      letter-spacing: -0.02em;
+      font-family: var(--sans);
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
       padding: 0.85rem 0;
     }
-    .brand b { font-weight: 560; }
+    .brand b { font-weight: 600; }
     .brand span { color: var(--gold); padding: 0 0.35rem; }
     .nav-check {
       position: absolute;
@@ -614,7 +620,7 @@
     }
     .footer-grid { display: grid; gap: 2rem; }
     @media (min-width: 800px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
-    .footer-brand { font-family: var(--serif); font-size: 1.6rem; margin: 0 0 0.5rem; }
+    .footer-brand { font-family: var(--serif); font-weight: 500; letter-spacing: -0.02em; font-size: 1.6rem; margin: 0 0 0.5rem; }
     .footer-label {
       margin: 0 0 0.7rem;
       color: var(--gold);

@@ -132,9 +132,9 @@ class TestLandingPublica(unittest.TestCase):
 
     def test_fuentes_autoalojadas_existen(self) -> None:
         for nombre in (
-            "fraunces-latin.woff2",
-            "fraunces-latin-italic.woff2",
-            "source-sans-3-latin.woff2",
+            "newsreader-latin.woff2",
+            "newsreader-latin-italic.woff2",
+            "public-sans-latin.woff2",
         ):
             self.assertIn(f"/static/fonts/{nombre}", self.html)
             self.assertTrue((ROOT / "static" / "fonts" / nombre).is_file(), nombre)
@@ -206,9 +206,9 @@ class TestLandingPublicaHttp(unittest.TestCase):
 
     def test_fuentes_se_sirven_sin_sesion(self) -> None:
         for nombre in (
-            "fraunces-latin.woff2",
-            "fraunces-latin-italic.woff2",
-            "source-sans-3-latin.woff2",
+            "newsreader-latin.woff2",
+            "newsreader-latin-italic.woff2",
+            "public-sans-latin.woff2",
         ):
             respuesta = self.client.get(f"/static/fonts/{nombre}")
             self.assertEqual(respuesta.status_code, 200, nombre)
