@@ -129,7 +129,7 @@ class TestLandingPublica(unittest.TestCase):
         )
         for texto in prohibido:
             self.assertNotIn(texto, self.html, texto)
-        self.assertEqual(self.html.count("position: fixed"), 1)
+        self.assertEqual(self.html.count("position: fixed"), 2)
         self.assertNotIn("position:fixed", self.html)
         self.assertNotRegex(self.html, r'id="tasa-ibc"[^>]*\svalue=')
 
@@ -141,6 +141,11 @@ class TestLandingPublica(unittest.TestCase):
         )
         self.assertIn("<li><a href=\"/login\">Acceso</a></li>", self.html)
         self.assertNotIn("Acceso ERP", self.html)
+        self.assertNotIn('href="#diagnostico">Diagnóstico</a>', self.html)
+        self.assertNotIn('<p class="eyebrow">Diagnóstico</p>', self.html)
+        self.assertIn('<h2>Diagnóstico de cartera</h2>', self.html)
+        self.assertIn('class="btn cta-float" href="#diagnostico">Pedir diagnóstico</a>', self.html)
+        self.assertIn("IntersectionObserver", self.html)
 
     def test_whatsapp_usa_el_numero_del_despacho(self) -> None:
         self.assertIn('data-whatsapp="573202937064"', self.html)
@@ -219,6 +224,8 @@ class TestLandingPublicaHttp(unittest.TestCase):
         self.assertIn('class="btn btn-outline btn-nav" href="/login">Acceso</a>', html)
         self.assertIn("<li><a href=\"/login\">Acceso</a></li>", html)
         self.assertNotIn("Acceso ERP", html)
+        self.assertNotIn('href="#diagnostico">Diagnóstico</a>', html)
+        self.assertIn('class="btn cta-float" href="#diagnostico">Pedir diagnóstico</a>', html)
 
     def test_paginas_publicas_abren_sin_sesion(self) -> None:
         for ruta, texto in (

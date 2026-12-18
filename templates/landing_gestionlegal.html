@@ -249,45 +249,51 @@
     }
     .topbar {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       align-items: center;
-      gap: 0.7rem 1rem;
-      padding: 0.9rem 0 0;
+      text-align: center;
+      gap: 0.4rem;
+      padding: 0.95rem 0 0.1rem;
     }
     .brand {
-      flex: 1 1 100%;
       color: var(--ink);
       text-decoration: none;
       font-family: var(--display);
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 1rem;
       letter-spacing: -0.03em;
       line-height: 1.15;
+      text-align: center;
     }
     .where {
-      flex: 1 1 100%;
       margin: 0;
+      max-width: 22rem;
       color: var(--graphite);
       font-family: var(--mono);
       font-size: 0.66rem;
       font-weight: 500;
       letter-spacing: 0.04em;
-      line-height: 1.4;
+      line-height: 1.45;
+      text-align: center;
     }
+    .header-balance { display: none; }
     .header-actions {
-      flex: 1 1 100%;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 0.5rem;
     }
+    .header-actions .btn-cta-nav { display: none; }
     .site-nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 0.65rem 1.15rem;
       border-top: 1px solid var(--line);
       padding: 0.85rem 0 0.95rem;
+      text-align: center;
     }
     .site-nav a {
       font-family: var(--sans);
@@ -307,23 +313,37 @@
     @media (min-width: 720px) {
       .site-nav { gap: 0.7rem 1.5rem; }
     }
-    @media (min-width: 1000px) {
+    @media (min-width: 769px) {
       .topbar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas: "balance brand actions" "where where where";
         align-items: center;
-        gap: 1.25rem;
-        min-height: 4.5rem;
-        padding: 0.45rem 0 0;
+        column-gap: 1.25rem;
+        row-gap: 0.35rem;
+        width: 100%;
+        min-height: 4.6rem;
+        padding: 0.7rem 0 0.15rem;
+        text-align: initial;
       }
-      .brand { font-size: 1rem; justify-self: start; }
+      .header-balance {
+        display: flex;
+        grid-area: balance;
+        visibility: hidden;
+        pointer-events: none;
+        justify-self: start;
+        gap: 0.5rem;
+      }
+      .brand { grid-area: brand; justify-self: center; font-size: 1.05rem; }
       .where {
-        text-align: center;
+        grid-area: where;
         justify-self: center;
+        max-width: none;
         font-size: 0.7rem;
         letter-spacing: 0.06em;
       }
-      .header-actions { justify-self: end; flex-wrap: nowrap; }
+      .header-actions { grid-area: actions; justify-self: end; flex-wrap: nowrap; }
+      .header-actions .btn-cta-nav { display: inline-flex; }
       .site-nav { gap: 0.75rem 1.75rem; padding: 0.9rem 0 1rem; }
       .site-nav a { font-size: 1rem; }
     }
@@ -391,6 +411,35 @@
         letter-spacing: -0.02em;
       }
       .wa-float.wa-off { display: none; }
+    }
+    .cta-float { display: none; }
+    @media (max-width: 768px) {
+      body { padding-bottom: 8.75rem; }
+      .cta-float {
+        display: inline-flex;
+        position: fixed;
+        right: 16px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        z-index: 60;
+        background: #2450E5;
+        color: #FFFFFF;
+        border-color: #2450E5;
+        box-shadow: 0 8px 22px rgba(17, 17, 17, 0.16);
+        transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+      }
+      .cta-float.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(8px);
+        pointer-events: none;
+      }
+      .wa-float {
+        right: 16px;
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 4.35rem);
+      }
+    }
+    @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+      .cta-float { transition: none; }
     }
 
     #cookie-strip { background: var(--white); color: var(--ink); border-bottom: 1px solid var(--line); }
@@ -855,9 +904,13 @@
       <div class="topbar">
         <a class="brand" href="#inicio">Paredes · Gestión Legal</a>
         <p class="where">Pereira · Eje Cafetero · Cobertura nacional</p>
+        <div class="header-balance" aria-hidden="true">
+          <span class="btn btn-outline btn-nav">Acceso</span>
+          <span class="btn btn-nav">Pedir diagnóstico</span>
+        </div>
         <div class="header-actions">
           <a class="btn btn-outline btn-nav" href="/login">Acceso</a>
-          <a class="btn btn-nav" href="#diagnostico">Pedir diagnóstico</a>
+          <a class="btn btn-nav btn-cta-nav" href="#diagnostico">Pedir diagnóstico</a>
         </div>
       </div>
       <nav class="site-nav" aria-label="Secciones">
@@ -866,7 +919,6 @@
         <span class="nav-break" aria-hidden="true"></span>
         <a href="#metodo">Método</a>
         <a href="#preguntas">Preguntas</a>
-        <a href="#diagnostico">Diagnóstico</a>
       </nav>
     </div>
   </header>
@@ -1071,7 +1123,6 @@
     <section class="section" id="diagnostico">
       <div class="wrap contact-grid">
         <div class="contact-copy">
-          <p class="eyebrow">Diagnóstico</p>
           <h2>Diagnóstico de cartera</h2>
           <p>Cuéntenos cómo está la cartera de su empresa. Revisamos los soportes que tenga, firmados o no, y el respaldo del deudor, y le indicamos la ruta de cobro y los siguientes pasos.</p>
           <h3 class="subhead">Qué puede enviar</h3>
@@ -1225,6 +1276,7 @@
     </div>
   </footer>
 
+  <a class="btn cta-float" href="#diagnostico">Pedir diagnóstico</a>
   <a class="wa-float js-whatsapp" data-texto="Hola, quiero revisar la cartera de mi empresa" href="https://wa.me/573202937064?text=Hola%2C%20quiero%20revisar%20la%20cartera%20de%20mi%20empresa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
 
   <script>
@@ -1253,6 +1305,17 @@
       }
       lugarFlotante();
       window.addEventListener("scroll", lugarFlotante, { passive: true });
+
+      var ctaFlotante = document.querySelector(".cta-float");
+      var seccionDiagnostico = document.getElementById("diagnostico");
+      if (ctaFlotante && seccionDiagnostico && "IntersectionObserver" in window) {
+        var observadorCta = new IntersectionObserver(function (entradas) {
+          entradas.forEach(function (entrada) {
+            ctaFlotante.classList.toggle("is-hidden", entrada.isIntersecting);
+          });
+        }, { threshold: 0 });
+        observadorCta.observe(seccionDiagnostico);
+      }
 
       var cerrarCookies = document.getElementById("cookie-cerrar");
       if (cerrarCookies) {
