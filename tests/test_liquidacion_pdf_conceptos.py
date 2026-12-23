@@ -131,9 +131,59 @@ class PdfLiquidacionConceptosTests(unittest.TestCase):
         self.assertIn("$193,700", texto)
         self.assertIn("$268,850", texto)
         self.assertIn("LIQUIDACIÓN DETALLADA", texto)
+        self.assertIn("PERÍODO", texto)
+        self.assertIn("CONCEPTO", texto)
+        self.assertIn("VALOR", texto)
         self.assertIn("ORD.", texto)
         self.assertIn("EXTRA.", texto)
         self.assertIn("TOTAL DE LA DEUDA", texto)
+        self._assert_titulos_visibles_en_barras(path)
+
+    def _assert_titulos_visibles_en_barras(self, path):
+        """Los títulos van en Paragraph: si el color es oscuro, la barra negra los tapa."""
+        import pypdfium2 as pdfium
+
+        imagen = pdfium.PdfDocument(path)[0].render(scale=2).to_pil().convert("RGB")
+        pixeles = imagen.load()
+        ancho, alto = imagen.size
+        bandas = []
+        y = 0
+        while y < alto:
+            oscuros = 0
+            for x in range(40, ancho - 40, 4):
+                r, g, b = pixeles[x, y]
+                if r < 40 and g < 50 and b < 70:
+                    oscuros += 1
+            if oscuros > 80:
+                inicio = y
+                while y < alto:
+                    oscuros = 0
+                    for x in range(40, ancho - 40, 4):
+                        r, g, b = pixeles[x, y]
+                        if r < 40 and g < 50 and b < 70:
+                            oscuros += 1
+                    if oscuros <= 80:
+                        break
+                    y += 1
+                if y - inicio >= 12:
+                    bandas.append((inicio, y - 1))
+            y += 1
+        self.assertGreaterEqual(len(bandas), 2, "deben verse las barras de CONCEPTOS y de totales")
+        for inicio, fin in bandas[:2]:
+            claros_por_fila = []
+            for fila in range(inicio + 3, fin - 2):
+                claros = 0
+                for x in range(50, ancho - 50):
+                    r, g, b = pixeles[x, fila]
+                    if r > 200 and g > 200 and b > 200:
+                        claros += 1
+                claros_por_fila.append(claros)
+            self.assertTrue(claros_por_fila, "la barra de títulos quedó vacía")
+            self.assertGreater(
+                max(claros_por_fila),
+                min(claros_por_fila) + 20,
+                "los títulos de columna no se ven sobre la barra negra",
+            )
 
     def test_pdf_reconstruye_conceptos_si_el_motor_solo_manda_totales(self):
         resultados = [{

@@ -127,6 +127,12 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
     section = ParagraphStyle("SectionERP", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=9.5, leading=11, textColor=colors.HexColor("#0f172a"), spaceBefore=3, spaceAfter=4)
     cell = ParagraphStyle("CellERP", parent=styles["Normal"], fontName="Helvetica", fontSize=5.7, leading=6.5, textColor=colors.HexColor("#0f172a"))
     cell_bold = ParagraphStyle("CellBoldERP", parent=cell, fontName="Helvetica-Bold")
+    cell_header = ParagraphStyle(
+        "CellHeaderERP",
+        parent=cell_bold,
+        textColor=colors.white,
+        alignment=TA_CENTER,
+    )
     cell_right = ParagraphStyle("CellRightERP", parent=cell, alignment=TA_RIGHT)
     cell_center = ParagraphStyle("CellCenterERP", parent=cell, alignment=TA_CENTER)
     note = ParagraphStyle("NoteERP", parent=styles["Normal"], fontSize=6.3, leading=7.5, textColor=colors.HexColor("#64748b"))
@@ -207,7 +213,7 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
     # 3. Cada concepto con su nombre y monto. Los totales ORD/EXTRA se
     # conservan en la liquidación detallada de abajo.
     conceptos_header = ["PERÍODO", "CONCEPTO", "VALOR"]
-    conceptos_tabla = [[P(h, cell_bold) for h in conceptos_header]]
+    conceptos_tabla = [[P(h, cell_header) for h in conceptos_header]]
     for fila in resultados or []:
         periodo = str(fila.get("desde", "") or fila.get("periodo", ""))[:7]
         items = conceptos_de_fila(fila)
@@ -251,7 +257,7 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
 
     # 4. Tabla detallada (totales por período, igual que antes)
     headers = ["PERÍODO", "ORD.", "EXTRA.", "GASTOS", "ABONOS", "CAP. LIQUIDABLE", "DÍAS", "TASA E.A.", "TASA MES", "INTERÉS MES", "INT. ACUM.", "SALDO FINAL"]
-    detalle = [[P(h, cell_bold) for h in headers]]
+    detalle = [[P(h, cell_header) for h in headers]]
     for fila in resultados or []:
         detalle.append([
             P(str(fila.get("desde", ""))[:7], cell_bold),
