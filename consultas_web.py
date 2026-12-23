@@ -291,6 +291,7 @@ def _pagina(ok: bool, mensaje: str) -> str:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(titulo)} | Gestión Legal</title>
+  <link rel="icon" href="/static/img/marca-despacho.svg" type="image/svg+xml">
   <style>
     body {{ margin: 0; background: #f6f1e7; color: #1c2430;
       font-family: "Segoe UI", sans-serif; font-size: 1.125rem; line-height: 1.55; }}
