@@ -46,18 +46,39 @@
             {% if acreedor_seleccionado and cuentas %}
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
                 <h2 class="font-bold text-slate-900 mb-1">2. Seleccionar cuenta</h2>
-                <p class="text-xs text-slate-500 mb-4">Seleccione el expediente que desea gestionar.</p>
-                <form method="GET" action="/crm" class="flex flex-col md:flex-row gap-3">
-                    <input type="hidden" name="conjunto_id" value="{{ conjunto_id }}">
-                    <select name="radicado_interno" onchange="this.form.submit()" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" required>
-                        <option value="">Seleccione una cuenta...</option>
-                        {% for c in cuentas %}
-                        <option value="{{ c.radicado_interno }}" {% if cuenta_actual and cuenta_actual.radicado_interno == c.radicado_interno %}selected{% endif %}>
-                            {{ c.radicado_interno }} · {{ c.demandado or 'Sin demandado' }}{% if c.inmueble_id %} · {{ c.torre_apto or '' }}{% endif %}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </form>
+                <p class="text-xs text-slate-500 mb-4">Escriba el nombre, la cédula, la nomenclatura o el radicado. Los resultados se ordenan por nomenclatura.</p>
+                <label for="crm-buscar-cuenta" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Buscar cuenta</label>
+                <div class="relative mb-3">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                    <input id="crm-buscar-cuenta" type="search" autocomplete="off" placeholder="Nombre, cédula o nomenclatura (ej. 12-403)"
+                           class="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cuentas</span>
+                    <span id="crm-cuentas-conteo" class="text-xs text-slate-500">{{ cuentas|length }} cuenta(s)</span>
+                </div>
+                <div id="crm-lista-cuentas" class="max-h-80 overflow-y-auto divide-y divide-slate-100 rounded-lg border border-slate-200">
+                    {% for c in cuentas %}
+                    <a href="/crm?{% if conjunto_id %}conjunto_id={{ conjunto_id }}&amp;{% endif %}radicado_interno={{ c.radicado_interno|urlencode }}"
+                       class="crm-cuenta-item block px-3 py-2.5 hover:bg-blue-50 {% if cuenta_actual and cuenta_actual.radicado_interno == c.radicado_interno %}bg-blue-50{% endif %}"
+                       data-busqueda="{{ c.busqueda|default('', true)|e }}">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="font-mono text-sm font-black text-slate-900">{{ c.torre_apto or 'Sin nomenclatura' }}</div>
+                                <div class="text-sm font-semibold text-slate-800 truncate">{{ c.demandado or 'Sin demandado' }}</div>
+                                <div class="text-xs font-mono text-slate-500 truncate">{% if c.identificaciones_demandado %}{{ c.identificaciones_demandado|replace('|', ' · ') }}{% else %}Sin documento{% endif %}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-mono text-slate-500">{{ c.radicado_interno }}</div>
+                                {% if cuenta_actual and cuenta_actual.radicado_interno == c.radicado_interno %}
+                                <div class="mt-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">Seleccionada</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                <div id="crm-sin-coincidencias" class="hidden mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">No hay cuentas que coincidan con esa búsqueda.</div>
             </section>
             {% elif acreedor_seleccionado %}
             <section class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-sm text-amber-800">No hay procesos asociados a este conjunto.</section>
@@ -177,4 +198,44 @@
         </main>
     </div>
 </div>
+<script>
+(function () {
+    function crmNormalizarBusqueda(texto) {
+        return String(texto || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toUpperCase()
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function crmCuentaCoincide(busqueda, consulta) {
+        var needle = crmNormalizarBusqueda(consulta);
+        if (!needle) return true;
+        return crmNormalizarBusqueda(busqueda).indexOf(needle) !== -1;
+    }
+
+    var input = document.getElementById("crm-buscar-cuenta");
+    var lista = document.getElementById("crm-lista-cuentas");
+    var vacio = document.getElementById("crm-sin-coincidencias");
+    var conteo = document.getElementById("crm-cuentas-conteo");
+    if (!input || !lista) return;
+
+    function filtrarCuentasCrm() {
+        var items = lista.querySelectorAll(".crm-cuenta-item");
+        var visibles = 0;
+        items.forEach(function (item) {
+            var ok = crmCuentaCoincide(item.getAttribute("data-busqueda") || item.textContent, input.value);
+            item.classList.toggle("hidden", !ok);
+            if (ok) visibles += 1;
+        });
+        if (conteo) conteo.textContent = visibles + " cuenta(s)";
+        if (vacio) vacio.classList.toggle("hidden", visibles !== 0);
+        lista.classList.toggle("hidden", visibles === 0);
+    }
+
+    input.addEventListener("input", filtrarCuentasCrm);
+    input.addEventListener("search", filtrarCuentasCrm);
+})();
+</script>
 {% endblock %}

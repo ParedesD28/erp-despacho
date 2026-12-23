@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import unicodedata
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, List, Optional
@@ -84,6 +85,7 @@ import permisos
 import usuarios_service
 import usuarios_router
 import portal_ph_router
+import portal_ph_service
 import sync_rama_router
 import facturacion_mensual_router
 import tareas_router
@@ -1799,6 +1801,62 @@ async def editar_actuacion(request: Request):
 # ==============================================================================
 # CRM (GESTIÓN EXTRAJUDICIAL Y ANULACIÓN AUDITABLE)
 # ==============================================================================
+def _normalizar_busqueda_crm(texto) -> str:
+    """Mayúsculas, sin acentos y con espacios colapsados."""
+    base = unicodedata.normalize("NFKD", str(texto or ""))
+    sin_acentos = "".join(ch for ch in base if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", sin_acentos.upper()).strip()
+
+
+def texto_busqueda_cuenta_crm(cuenta: dict) -> str:
+    """Campos visibles e identificadores con los que se puede encontrar una cuenta."""
+    partes = [
+        (cuenta or {}).get("torre_apto"),
+        (cuenta or {}).get("demandado"),
+        (cuenta or {}).get("identificaciones_demandado"),
+        (cuenta or {}).get("radicado_interno"),
+        (cuenta or {}).get("radicado_rama"),
+        (cuenta or {}).get("conjunto_residencial"),
+    ]
+    return " ".join(str(p).strip() for p in partes if str(p or "").strip())
+
+
+def cuenta_crm_coincide(cuenta, consulta: str) -> bool:
+    """True si el texto de búsqueda aparece en nombre, documento, nomenclatura o radicado."""
+    needle = _normalizar_busqueda_crm(consulta)
+    if not needle:
+        return True
+    if isinstance(cuenta, dict):
+        haystack = _normalizar_busqueda_crm(
+            cuenta.get("busqueda") or texto_busqueda_cuenta_crm(cuenta)
+        )
+    else:
+        haystack = _normalizar_busqueda_crm(cuenta)
+    return needle in haystack
+
+
+def clave_orden_cuenta_crm(cuenta: dict) -> tuple:
+    """Orden natural de nomenclatura: 1-2 antes que 1-10; sin unidad al final."""
+    torre = str((cuenta or {}).get("torre_apto") or "").strip()
+    sin_nomenclatura = 0 if torre else 1
+    return (
+        sin_nomenclatura,
+        *portal_ph_service.sort_key_unidad(torre),
+        str((cuenta or {}).get("radicado_interno") or ""),
+    )
+
+
+def ordenar_cuentas_crm(cuentas) -> list:
+    """Prepara el texto de búsqueda y ordena las cuentas por nomenclatura."""
+    preparadas = []
+    for raw in cuentas or []:
+        item = dict(raw)
+        item["busqueda"] = texto_busqueda_cuenta_crm(item)
+        preparadas.append(item)
+    preparadas.sort(key=clave_orden_cuenta_crm)
+    return preparadas
+
+
 def _ensure_crm_and_vencimientos_schema():
     """Compatibilidad histórica: verifica estructura CRM/agenda en solo lectura."""
     conn = db.get_connection()
@@ -2047,7 +2105,7 @@ def crm(
                     """,
                     (acreedor_seleccionado["identificacion"],),
                 )
-                cuentas = [dict(r) for r in cur.fetchall()]
+                cuentas = ordenar_cuentas_crm([dict(r) for r in cur.fetchall()])
 
             if radicado_interno and acreedor_seleccionado:
                 cuenta_actual = next(
