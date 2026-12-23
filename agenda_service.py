@@ -400,7 +400,7 @@ def _crear_router_agenda() -> APIRouter:
     @router.post("/acuerdos/guardar", name="agenda_guardar_acuerdo")
     def agenda_guardar_acuerdo(
         request: Request,
-        identificacion_deudor: str = Form(...),
+        identificacion_deudor: str = Form(""),
         fecha_compromiso: str = Form(...),
         valor_acordado: float = Form(0.0),
         nombre_deudor: str = Form(""),
@@ -412,12 +412,21 @@ def _crear_router_agenda() -> APIRouter:
         radicado_interno: str | None = Form(None),
         obligacion_id: int | None = Form(None),
     ):
+        ident = str(identificacion_deudor or "").strip().split(" - ", 1)[0]
+        if not ident:
+            destino = "/vencimientos"
+            if radicado_interno:
+                destino = f"/expediente/{str(radicado_interno).strip()}"
+            return main._redirect(
+                destino,
+                error="Seleccione una persona del directorio de Contactos.",
+            )
         ensure_schema()
-        conn = db.get_connection()
+        conn = None
         try:
+            conn = db.get_connection()
             with conn:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    ident = str(identificacion_deudor or "").strip().split(" - ", 1)[0]
                     cur.execute("""
                         SELECT identificacion,nombre,telefono FROM contactos
                         WHERE identificacion=%s
@@ -555,11 +564,18 @@ def _crear_router_agenda() -> APIRouter:
                            radicado_interno, ident, nombre_real, inmueble_id,
                            f"Total ${total:,.2f}; {n} cuota(s); {frecuencia}; primera {primera}")
             return main._redirect("/vencimientos", mensaje="Acuerdo+registrado+exitosamente")
+        except ValueError as exc:
+            print(f"[AGENDA] Error creando acuerdo: {exc!r}", flush=True)
+            destino = "/vencimientos"
+            if radicado_interno:
+                destino = f"/expediente/{str(radicado_interno).strip()}"
+            return main._redirect(destino, error=str(exc) or "No fue posible registrar el acuerdo")
         except Exception as exc:
             print(f"[AGENDA] Error creando acuerdo: {exc!r}", flush=True)
-            return main._redirect("/vencimientos", error="No+fue+posible+registrar+el+acuerdo")
+            return main._redirect("/vencimientos", error="No fue posible registrar el acuerdo")
         finally:
-            conn.release()
+            if conn is not None:
+                conn.release()
 
     @router.post("/acuerdos/cumplir", name="agenda_cumplir_acuerdo")
     def agenda_cumplir_acuerdo(request: Request, acuerdo_id: int = Form(...), cuota_id: int | None = Form(None)):
