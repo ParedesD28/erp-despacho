@@ -8,6 +8,28 @@ import db
 import tasas
 
 
+_ORDEN_CONCEPTOS = (
+    "Expensa Ordinaria",
+    "Cuota Extraordinaria",
+    "Gastos",
+    "Abono",
+)
+
+
+def _ordenar_conceptos(conceptos_mes):
+    """Orden estable: conceptos conocidos primero, luego el resto por nombre."""
+    vistos = []
+    for nombre in _ORDEN_CONCEPTOS:
+        if nombre in conceptos_mes:
+            vistos.append((nombre, float(conceptos_mes[nombre])))
+    extras = sorted(
+        (nombre, float(valor))
+        for nombre, valor in conceptos_mes.items()
+        if nombre not in _ORDEN_CONCEPTOS
+    )
+    return vistos + extras
+
+
 def fecha_vencimiento_fin_mes(anio: int, mes: int) -> date:
     """Último día calendario del mes/año del concepto (regla de vencimiento de cuotas).
 
@@ -174,6 +196,17 @@ def motor_calculo_judicial(
     if df_deuda.empty:
         return [], {}, inm_info
 
+    # Conserva el nombre de cada concepto por mes. El unstack de abajo
+    # solo alimenta los totales ORD/EXTRA/GASTOS/ABONOS del cálculo.
+    conceptos_por_periodo = {}
+    for rec in df_deuda.itertuples(index=False):
+        clave = (int(rec.periodo_anio), int(rec.periodo_mes))
+        nombre = str(rec.concepto or "").strip() or "Sin nombre"
+        conceptos_por_periodo.setdefault(clave, {})
+        conceptos_por_periodo[clave][nombre] = (
+            conceptos_por_periodo[clave].get(nombre, 0.0) + float(rec.valor_capital or 0)
+        )
+
     df_agrupado = (
         df_deuda.groupby(["periodo_anio", "periodo_mes", "concepto"])["valor_capital"]
         .sum()
@@ -266,6 +299,12 @@ def motor_calculo_judicial(
                 int_acumulado = 0.0
                 cap_acumulado -= sobrante
 
+        conceptos_mes = [
+            {"nombre": nombre, "valor": valor}
+            for nombre, valor in _ordenar_conceptos(conceptos_por_periodo.get((y, m), {}))
+            if abs(valor) > 0
+        ]
+
         resultados.append({
             "periodo": f"{y}-{m:02d}",
             "desde": desde.strftime("%Y-%m-%d"),
@@ -277,6 +316,7 @@ def motor_calculo_judicial(
             "extraordinarias": ext_val,
             "gastos": gas_val,
             "abonos": abo_val,
+            "conceptos": conceptos_mes,
             "capital_liquidable": cap_acumulado,
             "dias": dias,
             "intereses": interes_mes,

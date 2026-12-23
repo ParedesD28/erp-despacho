@@ -79,6 +79,12 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
     section = ParagraphStyle("SectionERP", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=9.5, leading=11, textColor=colors.HexColor("#0f172a"), spaceBefore=3, spaceAfter=4)
     cell = ParagraphStyle("CellERP", parent=styles["Normal"], fontName="Helvetica", fontSize=5.7, leading=6.5, textColor=colors.HexColor("#0f172a"))
     cell_bold = ParagraphStyle("CellBoldERP", parent=cell, fontName="Helvetica-Bold")
+    cell_header = ParagraphStyle(
+        "CellHeaderERP",
+        parent=cell_bold,
+        textColor=colors.white,
+        alignment=TA_CENTER,
+    )
     cell_right = ParagraphStyle("CellRightERP", parent=cell, alignment=TA_RIGHT)
     cell_center = ParagraphStyle("CellCenterERP", parent=cell, alignment=TA_CENTER)
     note = ParagraphStyle("NoteERP", parent=styles["Normal"], fontSize=6.3, leading=7.5, textColor=colors.HexColor("#64748b"))
@@ -156,9 +162,23 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
     ]))
     story.extend([summary, Spacer(1, 6), Paragraph("LIQUIDACIÓN DETALLADA", section)])
 
-    # 3. Tabla detallada
-    headers = ["PERÍODO", "ORD.", "EXTRA.", "GASTOS", "ABONOS", "CAP. LIQUIDABLE", "DÍAS", "TASA E.A.", "TASA MES", "INTERÉS MES", "INT. ACUM.", "SALDO FINAL"]
-    detalle = [[P(h, cell_bold) for h in headers]]
+    # 3. Tabla detallada. Las columnas de dinero llevan el nombre real
+    # del concepto, no solo las claves cortas ORD. / EXTRA.
+    headers = [
+        "PERÍODO",
+        "EXPENSA ORDINARIA",
+        "CUOTA EXTRAORDINARIA",
+        "GASTOS",
+        "ABONOS",
+        "CAP. LIQUIDABLE",
+        "DÍAS",
+        "TASA E.A.",
+        "TASA MES",
+        "INTERÉS MES",
+        "INT. ACUM.",
+        "SALDO FINAL",
+    ]
+    detalle = [[P(h, cell_header) for h in headers]]
     for fila in resultados or []:
         detalle.append([
             P(str(fila.get("desde", ""))[:7], cell_bold),
@@ -175,7 +195,7 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
             P(_fmt_money(fila.get("cap_int")), cell_right),
         ])
 
-    widths = [17, 23, 23, 19, 21, 27, 12, 18, 19, 24, 26, 44]
+    widths = [16, 30, 34, 18, 20, 26, 12, 17, 18, 23, 24, 35]
     widths_mm = [w * mm for w in widths]
     table = LongTable(detalle, colWidths=widths_mm, repeatRows=1, splitByRow=1)
     table_style = [
