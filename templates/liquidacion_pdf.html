@@ -41,6 +41,61 @@
             <div class="text-center text-red-700">TOTAL DEUDA<br><span class="text-xl">${{ "{:,.0f}".format(resumen.gran_total) }}</span></div>
         </div>
 
+        <!-- CONCEPTOS: nombre y monto de cada cargo o abono -->
+        <h2 class="text-sm font-black uppercase mb-2">Conceptos</h2>
+        <table class="w-full text-left text-[10px] border-collapse border border-gray-300 mb-6">
+            <thead class="bg-gray-800 text-white uppercase text-[8px]">
+                <tr>
+                    <th class="p-2 border border-gray-300">Período</th>
+                    <th class="p-2 border border-gray-300">Concepto</th>
+                    <th class="p-2 border border-gray-300 text-right">Valor</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in resultados %}
+                    {% set items = r.conceptos if r.conceptos is defined and r.conceptos else [] %}
+                    {% if items %}
+                        {% for c in items %}
+                        <tr>
+                            <td class="p-1 border border-gray-300 font-bold whitespace-nowrap">{{ r.desde[:7] }}</td>
+                            <td class="p-1 border border-gray-300">{{ c.nombre if c.nombre is defined else c.concepto }}</td>
+                            <td class="p-1 border border-gray-300 text-right">${{ "{:,.0f}".format(c.valor if c.valor is defined else c.monto) }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        {% if r.ordinarias %}
+                        <tr>
+                            <td class="p-1 border border-gray-300 font-bold whitespace-nowrap">{{ r.desde[:7] }}</td>
+                            <td class="p-1 border border-gray-300">Expensa Ordinaria</td>
+                            <td class="p-1 border border-gray-300 text-right">${{ "{:,.0f}".format(r.ordinarias) }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if r.extraordinarias %}
+                        <tr>
+                            <td class="p-1 border border-gray-300 font-bold whitespace-nowrap">{{ r.desde[:7] }}</td>
+                            <td class="p-1 border border-gray-300">Cuota Extraordinaria</td>
+                            <td class="p-1 border border-gray-300 text-right">${{ "{:,.0f}".format(r.extraordinarias) }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if r.gastos %}
+                        <tr>
+                            <td class="p-1 border border-gray-300 font-bold whitespace-nowrap">{{ r.desde[:7] }}</td>
+                            <td class="p-1 border border-gray-300">Gastos</td>
+                            <td class="p-1 border border-gray-300 text-right">${{ "{:,.0f}".format(r.gastos) }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if r.abonos %}
+                        <tr>
+                            <td class="p-1 border border-gray-300 font-bold whitespace-nowrap">{{ r.desde[:7] }}</td>
+                            <td class="p-1 border border-gray-300">Abono</td>
+                            <td class="p-1 border border-gray-300 text-right">${{ "{:,.0f}".format(r.abonos) }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+
         <!-- TABLA DETALLADA -->
         <table class="w-full text-left text-[10px] border-collapse border border-gray-300">
             <thead class="bg-gray-800 text-white uppercase text-[8px]">
