@@ -8,7 +8,10 @@ import traceback
 import uuid
 from datetime import datetime, timezone
 
+from urllib.parse import urlencode, urlparse
+
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 
 LOGGER = logging.getLogger("erp")
@@ -46,6 +49,33 @@ def _es_api_path(path: str) -> bool:
     return path.startswith("/api/") or path.startswith("/sms/api/") or path.startswith("/sms/wizard/")
 
 
+_MENSAJES_VALIDACION = {
+    "identificacion_deudor": "Seleccione una persona del directorio de Contactos.",
+    "fecha_compromiso": "Indique la fecha del acuerdo.",
+    "valor_acordado": "Indique el valor del acuerdo.",
+    "numero_cuotas": "Indique la cantidad de cuotas.",
+}
+
+
+def _mensaje_validacion(exc: RequestValidationError) -> str:
+    for err in exc.errors():
+        loc = err.get("loc") or ()
+        campo = str(loc[-1]) if loc else ""
+        if campo in _MENSAJES_VALIDACION:
+            return _MENSAJES_VALIDACION[campo]
+    return "No se pudo guardar. Revise los datos del formulario."
+
+
+def _destino_error_html(request: Request) -> str:
+    referer = request.headers.get("referer") or ""
+    path = urlparse(referer).path if referer else ""
+    if path.startswith("/expediente/") or path in {"/vencimientos", "/acuerdos", "/crm"}:
+        return path
+    if request.url.path.startswith("/acuerdos") or request.url.path.startswith("/vencimientos"):
+        return "/vencimientos"
+    return "/dashboard"
+
+
 def _instalar_selector_sms(app=None) -> None:
     """Punto de compatibilidad; la integración SMS canónica se instala en start.py."""
     return
@@ -71,6 +101,16 @@ def install_exception_handling(app) -> None:
         if exc.status_code in (401, 403):
             return RedirectResponse(url="/login", status_code=303)
         return JSONResponse({"error": exc.detail, "request_id": request_id}, status_code=exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        request_id = getattr(request.state, "request_id", str(uuid.uuid4())[:8])
+        log_msg("⚠️ [VALIDACION]", f"422 en {request.method} {request.url.path}", detalle=exc.errors())
+        if _es_api_path(request.url.path):
+            return JSONResponse({"detail": exc.errors(), "request_id": request_id}, status_code=422)
+        destino = _destino_error_html(request)
+        query = urlencode({"error": _mensaje_validacion(exc)})
+        return RedirectResponse(url=f"{destino}?{query}", status_code=303)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):

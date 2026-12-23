@@ -63,12 +63,11 @@
     </div>
 
     <div id="modal-acuerdo">
-      <form method="POST" action="/acuerdos/guardar" class="space-y-3">
-        <input type="hidden" id="a-ident" name="identificacion_deudor">
+      <form method="POST" action="/acuerdos/guardar" class="space-y-3" onsubmit="return prepararAcuerdo(this)">
         <input type="hidden" id="a-nombre" name="nombre_deudor">
         <input type="hidden" id="a-tel" name="telefono">
         <input type="hidden" id="a-inmueble" name="inmueble_id">
-        <input id="a-buscar" list="lista-contactos" required class="w-full border rounded-xl p-3" placeholder="Buscar por nombre o cédula" oninput="seleccionarContacto(this.value)">
+        <input id="a-buscar" name="identificacion_deudor" list="lista-contactos" required class="w-full border rounded-xl p-3" placeholder="Buscar por nombre o cédula" oninput="seleccionarContacto(this.value)" onchange="seleccionarContacto(this.value)">
         <datalist id="lista-contactos">
           {% for c in contactos %}<option value="{{ c.identificacion }} - {{ c.nombre }}"></option>{% endfor %}
         </datalist>
@@ -190,23 +189,33 @@
       return String(x.nombre || '').trim().toLowerCase() === buscado;
     });
 
-    const ident = document.getElementById('a-ident');
     const nombre = document.getElementById('a-nombre');
     const tel = document.getElementById('a-tel');
     const confirm = document.getElementById('a-confirm');
 
     if (!persona) {
-      if (ident) ident.value = '';
       if (nombre) nombre.value = '';
       if (tel) tel.value = '';
       if (confirm) confirm.textContent = '';
       return;
     }
 
-    if (ident) ident.value = persona.identificacion || '';
     if (nombre) nombre.value = persona.nombre || '';
     if (tel) tel.value = persona.telefono || '';
     if (confirm) confirm.textContent = 'Persona vinculada: ' + (persona.nombre || '') + ' · ' + (persona.identificacion || '');
+  };
+
+  window.prepararAcuerdo = function (form) {
+    const buscar = document.getElementById('a-buscar');
+    const visible = String((buscar && buscar.value) || '').trim();
+    seleccionarContacto(visible);
+    const id = visible.split(' - ')[0].trim();
+    if (!id) {
+      window.alert('Seleccione una persona del directorio de Contactos.');
+      return false;
+    }
+    if (buscar) buscar.value = id;
+    return true;
   };
 
   function fmt(d) {
