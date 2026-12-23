@@ -201,6 +201,7 @@ PUBLIC_EXACT_PATHS: frozenset[str] = frozenset(
         "/diagnostico-cartera",
         "/robots.txt",
         "/sitemap.xml",
+        "/favicon.ico",
     }
 )
 PUBLIC_PREFIXES: tuple[str, ...] = (
