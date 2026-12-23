@@ -1,4 +1,4 @@
-"""El PDF de liquidación debe mostrar cada concepto con nombre y monto."""
+"""El PDF de liquidación debe nombrar cada concepto en la columna de dinero."""
 from __future__ import annotations
 
 import os
@@ -125,18 +125,19 @@ class PdfLiquidacionConceptosTests(unittest.TestCase):
         }]
         path = self._generar(resultados)
         texto = _texto_pdf(path)
-        self.assertIn("CONCEPTOS", texto)
-        self.assertIn("Expensa Ordinaria", texto)
-        self.assertIn("Cuota Extraordinaria", texto)
+        self.assertNotIn("CONCEPTOS", texto)
+        self.assertIn("EXPENSA ORDINARIA", texto)
+        self.assertIn("CUOTA EXTRAORDINARIA", texto)
+        self.assertIn("GASTOS", texto)
+        self.assertIn("ABONOS", texto)
         self.assertIn("$193,700", texto)
         self.assertIn("$268,850", texto)
         self.assertIn("LIQUIDACIÓN DETALLADA", texto)
         self.assertIn("PERÍODO", texto)
-        self.assertIn("CONCEPTO", texto)
-        self.assertIn("VALOR", texto)
-        self.assertIn("ORD.", texto)
-        self.assertIn("EXTRA.", texto)
+        self.assertNotIn("ORD.", texto)
+        self.assertNotIn("EXTRA.", texto)
         self.assertIn("TOTAL DE LA DEUDA", texto)
+        self.assertIn("CAP. LIQUIDABLE", texto)
         self._assert_titulos_visibles_en_barras(path)
 
     def _assert_titulos_visibles_en_barras(self, path):
@@ -168,8 +169,8 @@ class PdfLiquidacionConceptosTests(unittest.TestCase):
                 if y - inicio >= 12:
                     bandas.append((inicio, y - 1))
             y += 1
-        self.assertGreaterEqual(len(bandas), 2, "deben verse las barras de CONCEPTOS y de totales")
-        for inicio, fin in bandas[:2]:
+        self.assertGreaterEqual(len(bandas), 1, "debe verse la barra de títulos de la liquidación")
+        for inicio, fin in bandas[:1]:
             claros_por_fila = []
             for fila in range(inicio + 3, fin - 2):
                 claros = 0
@@ -203,17 +204,20 @@ class PdfLiquidacionConceptosTests(unittest.TestCase):
         }]
         path = self._generar(resultados)
         texto = _texto_pdf(path)
-        self.assertIn("Expensa Ordinaria", texto)
-        self.assertIn("Cuota Extraordinaria", texto)
-        self.assertIn("Abono", texto)
+        self.assertIn("EXPENSA ORDINARIA", texto)
+        self.assertIn("CUOTA EXTRAORDINARIA", texto)
+        self.assertIn("ABONOS", texto)
+        self.assertIn("$193,700", texto)
         self.assertIn("$350,000", texto)
         self.assertIn("$1,825,000", texto)
-        self.assertIn("EXTRA.", texto)
+        self.assertNotIn("EXTRA.", texto)
 
-    def test_plantilla_html_tambien_lista_conceptos(self):
+    def test_plantilla_html_nombra_conceptos_en_columnas(self):
         html = (ROOT / "templates" / "liquidacion_pdf.html").read_text(encoding="utf-8")
-        self.assertIn("Conceptos", html)
-        self.assertIn("r.conceptos", html)
         self.assertIn("Expensa Ordinaria", html)
         self.assertIn("Cuota Extraordinaria", html)
+        self.assertIn("Gastos", html)
+        self.assertIn("Abonos", html)
+        self.assertNotIn(">Ord.<", html)
+        self.assertNotIn(">Extra.<", html)
         self.assertIn("TABLA DETALLADA", html)

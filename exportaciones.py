@@ -48,54 +48,6 @@ def _table_exists(cur, table_name):
     return bool(row[0] if not isinstance(row, dict) else next(iter(row.values())))
 
 
-_CONCEPTOS_FALLBACK = (
-    ("Expensa Ordinaria", "ordinarias"),
-    ("Cuota Extraordinaria", "extraordinarias"),
-    ("Gastos", "gastos"),
-    ("Abono", "abonos"),
-)
-
-
-def conceptos_de_fila(fila):
-    """Lista de conceptos con nombre y monto para una fila mensual.
-
-    Si el motor ya entregó `conceptos`, se usan esos nombres. Si no, se
-    reconstruyen desde los totales ORD/EXTRA/GASTOS/ABONOS para que el PDF
-    igual muestre cada concepto.
-    """
-    fila = fila or {}
-    crudos = fila.get("conceptos")
-    if crudos:
-        salida = []
-        for item in crudos:
-            if isinstance(item, dict):
-                nombre = str(item.get("nombre") or item.get("concepto") or "").strip()
-                valor = item.get("valor", item.get("monto", 0))
-            else:
-                nombre = str(item[0]).strip() if item else ""
-                valor = item[1] if item and len(item) > 1 else 0
-            if not nombre:
-                continue
-            try:
-                monto = float(valor or 0)
-            except (TypeError, ValueError):
-                monto = 0.0
-            if abs(monto) > 0:
-                salida.append({"nombre": nombre, "valor": monto})
-        if salida:
-            return salida
-
-    salida = []
-    for nombre, clave in _CONCEPTOS_FALLBACK:
-        try:
-            monto = float(fila.get(clave) or 0)
-        except (TypeError, ValueError):
-            monto = 0.0
-        if abs(monto) > 0:
-            salida.append({"nombre": nombre, "valor": monto})
-    return salida
-
-
 def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_info):
     """Formato oficial compacto: identidad, resumen, detalle financiero y cierre."""
     from reportlab.lib import colors
@@ -208,55 +160,24 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
         ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ("BACKGROUND", (4, 0), (4, 0), colors.HexColor("#fff7ed")),
     ]))
-    story.extend([summary, Spacer(1, 6), Paragraph("CONCEPTOS", section)])
+    story.extend([summary, Spacer(1, 6), Paragraph("LIQUIDACIÓN DETALLADA", section)])
 
-    # 3. Cada concepto con su nombre y monto. Los totales ORD/EXTRA se
-    # conservan en la liquidación detallada de abajo.
-    conceptos_header = ["PERÍODO", "CONCEPTO", "VALOR"]
-    conceptos_tabla = [[P(h, cell_header) for h in conceptos_header]]
-    for fila in resultados or []:
-        periodo = str(fila.get("desde", "") or fila.get("periodo", ""))[:7]
-        items = conceptos_de_fila(fila)
-        if not items:
-            conceptos_tabla.append([
-                P(periodo, cell_bold),
-                P("Sin conceptos en el período", cell),
-                P(_fmt_money(0), cell_right),
-            ])
-            continue
-        for item in items:
-            conceptos_tabla.append([
-                P(periodo, cell_bold),
-                P(item["nombre"], cell),
-                P(_fmt_money(item["valor"]), cell_right),
-            ])
-    if len(conceptos_tabla) == 1:
-        conceptos_tabla.append([
-            P("—", cell_bold),
-            P("Sin conceptos para liquidar", cell),
-            P(_fmt_money(0), cell_right),
-        ])
-
-    conceptos_widths = [usable * 0.18, usable * 0.62, usable * 0.20]
-    tabla_conceptos = LongTable(conceptos_tabla, colWidths=conceptos_widths, repeatRows=1, splitByRow=1)
-    conceptos_style = [
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("ALIGN", (0, 0), (-1, 0), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("GRID", (0, 0), (-1, -1), 0.30, colors.HexColor("#cbd5e1")),
-        ("TOPPADDING", (0, 0), (-1, 0), 4), ("BOTTOMPADDING", (0, 0), (-1, 0), 4),
-        ("TOPPADDING", (0, 1), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 1), (-1, -1), 2.5),
+    # 3. Tabla detallada. Las columnas de dinero llevan el nombre real
+    # del concepto, no solo las claves cortas ORD. / EXTRA.
+    headers = [
+        "PERÍODO",
+        "EXPENSA ORDINARIA",
+        "CUOTA EXTRAORDINARIA",
+        "GASTOS",
+        "ABONOS",
+        "CAP. LIQUIDABLE",
+        "DÍAS",
+        "TASA E.A.",
+        "TASA MES",
+        "INTERÉS MES",
+        "INT. ACUM.",
+        "SALDO FINAL",
     ]
-    for idx in range(1, len(conceptos_tabla)):
-        if idx % 2 == 0:
-            conceptos_style.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#f8fafc")))
-    tabla_conceptos.setStyle(TableStyle(conceptos_style))
-    story.extend([tabla_conceptos, Spacer(1, 8), Paragraph("LIQUIDACIÓN DETALLADA", section)])
-
-    # 4. Tabla detallada (totales por período, igual que antes)
-    headers = ["PERÍODO", "ORD.", "EXTRA.", "GASTOS", "ABONOS", "CAP. LIQUIDABLE", "DÍAS", "TASA E.A.", "TASA MES", "INTERÉS MES", "INT. ACUM.", "SALDO FINAL"]
     detalle = [[P(h, cell_header) for h in headers]]
     for fila in resultados or []:
         detalle.append([
@@ -274,7 +195,7 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
             P(_fmt_money(fila.get("cap_int")), cell_right),
         ])
 
-    widths = [17, 23, 23, 19, 21, 27, 12, 18, 19, 24, 26, 44]
+    widths = [16, 30, 34, 18, 20, 26, 12, 17, 18, 23, 24, 35]
     widths_mm = [w * mm for w in widths]
     table = LongTable(detalle, colWidths=widths_mm, repeatRows=1, splitByRow=1)
     table_style = [
@@ -294,7 +215,7 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
     story.append(table)
     story.append(Spacer(1, 8))
 
-    # 5. Cierre y firma
+    # 4. Cierre y firma
     close = Table([[Paragraph("FIRMA AUTORIZADA", signature), Paragraph("Liquidación elaborada por Sistema LegalTech", note)]], colWidths=[usable * 0.45, usable * 0.55])
     close.setStyle(TableStyle([
         ("LINEABOVE", (0, 0), (0, 0), 0.5, colors.HexColor("#64748b")),
