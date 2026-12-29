@@ -61,6 +61,15 @@ def hoy_colombia() -> date:
     return datetime.now(obligacion_saldo_service.TZ_COLOMBIA).date()
 
 
+def mes_inicial_acuerdo() -> str:
+    hoy = hoy_colombia()
+    mes = hoy.month + 1
+    anio = hoy.year + (1 if mes == 13 else 0)
+    if mes == 13:
+        mes = 1
+    return f"{anio:04d}-{mes:02d}"
+
+
 def nombre_usuario_sesion(request) -> str:
     nombre = str(getattr(getattr(request, "state", None), "user_nombre", "") or "").strip()
     if nombre:
@@ -78,6 +87,100 @@ def rotulo_usuario(usuario: Any) -> str:
     if texto.upper() in USUARIOS_AUTOMATICOS:
         return USUARIO_SISTEMA
     return texto
+
+
+_PARTICULAS_NOMBRE = {"de", "del", "la", "las", "los", "y", "e"}
+
+
+def capitalizar_nombre(valor: Any) -> str:
+    palabras = []
+    for i, parte in enumerate(str(valor or "").split()):
+        bajo = parte.lower()
+        if i and bajo in _PARTICULAS_NOMBRE:
+            palabras.append(bajo)
+        else:
+            palabras.append(bajo[:1].upper() + bajo[1:] if bajo else "")
+    return " ".join(p for p in palabras if p)
+
+
+def nombre_para_mostrar(valor: Any, override: Any = None) -> str:
+    """Muestra nombres y luego apellidos. El dato suele venir APELLIDOS NOMBRES."""
+    if str(override or "").strip():
+        return capitalizar_nombre(override)
+    original = " ".join(str(valor or "").split())
+    partes = [p for p in original.split() if p]
+    letras = [c for c in original if c.isalpha()]
+    parece_apellidos_primero = bool(letras) and all(c.isupper() for c in letras)
+    if parece_apellidos_primero and len(partes) >= 4:
+        partes = partes[-2:] + partes[:-2]
+    elif parece_apellidos_primero and len(partes) == 3:
+        partes = [partes[2], partes[0], partes[1]]
+    return capitalizar_nombre(" ".join(partes))
+
+
+def es_celular(valor: Any) -> bool:
+    digits = re.sub(r"\D", "", str(valor or ""))
+    if digits.startswith("57") and len(digits) == 12:
+        digits = digits[2:]
+    return len(digits) == 10 and digits.startswith("3")
+
+
+def _pascua(anio: int) -> date:
+    a = anio % 19
+    b = anio // 100
+    c = anio % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mes = (h + l - 7 * m + 114) // 31
+    dia = ((h + l - 7 * m + 114) % 31) + 1
+    return date(anio, mes, dia)
+
+
+def _siguiente_lunes(fecha: date) -> date:
+    if fecha.weekday() == 0:
+        return fecha
+    return fecha.fromordinal(fecha.toordinal() + (7 - fecha.weekday()))
+
+
+def festivos_colombia(anio: int) -> set[date]:
+    pascua = _pascua(anio)
+    fijos = {
+        date(anio, 1, 1),
+        date(anio, 5, 1),
+        date(anio, 7, 20),
+        date(anio, 8, 7),
+        date(anio, 12, 8),
+        date(anio, 12, 25),
+        pascua.fromordinal(pascua.toordinal() - 3),
+        pascua.fromordinal(pascua.toordinal() - 2),
+    }
+    trasladables = [
+        date(anio, 1, 6),
+        date(anio, 3, 19),
+        date(anio, 6, 29),
+        date(anio, 8, 15),
+        date(anio, 10, 12),
+        date(anio, 11, 1),
+        date(anio, 11, 11),
+        pascua.fromordinal(pascua.toordinal() + 39),
+        pascua.fromordinal(pascua.toordinal() + 60),
+        pascua.fromordinal(pascua.toordinal() + 68),
+    ]
+    fijos.update(_siguiente_lunes(f) for f in trasladables)
+    return fijos
+
+
+def es_dia_no_habil(fecha: date) -> bool:
+    if fecha.weekday() >= 5:
+        return True
+    return fecha in festivos_colombia(fecha.year)
 
 
 def _sin_tildes(valor: str) -> str:
@@ -127,9 +230,6 @@ def nomenclatura_cuenta(
     elif unidad:
         partes.append(unidad)
     else:
-        acreedor_n = " ".join(str(acreedor or "").split())
-        if acreedor_n:
-            partes.append(acreedor_n)
         tipo = " ".join(str(tipo_obligacion or "").split())
         numero = " ".join(str(numero_obligacion or "").split())
         if tipo and numero:
@@ -138,9 +238,6 @@ def nomenclatura_cuenta(
             partes.append(tipo)
         elif numero:
             partes.append(numero)
-    rid = str(radicado or "").strip()
-    if rid:
-        partes.append(rid)
     return " · ".join(partes)
 
 
@@ -416,33 +513,31 @@ def clasificar_estado(
     }
 
 
+_CACHE_SALDO: dict[tuple, tuple[float, Optional[float]]] = {}
+
+
+def saldo_liquidador(obligacion_id: Optional[int]) -> Optional[float]:
+    """Total vigente del liquidador. Cache corta para no repetir el cálculo en la misma vista."""
+    if not obligacion_id:
+        return None
+    import time
+
+    clave = (int(obligacion_id), hoy_colombia().isoformat())
+    ahora = time.monotonic()
+    previo = _CACHE_SALDO.get(clave)
+    if previo and ahora - previo[0] < 90:
+        return previo[1]
+    try:
+        info = obligacion_saldo_service.calcular_saldo_obligacion(int(obligacion_id))
+        saldo = None if info.get("saldo_total") is None else float(info["saldo_total"])
+    except Exception:
+        saldo = None
+    _CACHE_SALDO[clave] = (ahora, saldo)
+    return saldo
+
+
 def _saldo_lista(cur, obligacion_id: Optional[int], inmueble_id: Optional[int]) -> Optional[float]:
-    if inmueble_id and _table_exists(cur, "expensas_ph"):
-        cur.execute(
-            """
-            SELECT COUNT(*) AS total,
-                   COALESCE(SUM(
-                       CASE
-                         WHEN UPPER(COALESCE(estado, 'EN MORA')) NOT IN ('PAGADO', 'PAGADA', 'CANCELADO', 'CANCELADA')
-                         THEN valor_capital ELSE 0
-                       END
-                   ), 0) AS capital
-            FROM expensas_ph
-            WHERE inmueble_id=%s
-            """,
-            (int(inmueble_id),),
-        )
-        row = cur.fetchone()
-        if row and int(row["total"] or 0) > 0:
-            return float(row["capital"] or 0)
-    if obligacion_id:
-        try:
-            info = obligacion_saldo_service.calcular_saldo_obligacion(int(obligacion_id))
-            if info.get("saldo_total") is not None:
-                return float(info["saldo_total"])
-        except Exception:
-            return None
-    return None
+    return saldo_liquidador(obligacion_id)
 
 
 def _fecha_simple(valor: Any) -> Optional[date]:
@@ -484,15 +579,7 @@ def _mora_dias(cur, inmueble_id: Optional[int], hoy: date, fecha_exigibilidad: A
 
 
 def _saldo_ficha(obligacion_id: Optional[int]) -> Optional[float]:
-    if not obligacion_id:
-        return None
-    try:
-        info = obligacion_saldo_service.calcular_saldo_obligacion(int(obligacion_id))
-        if info.get("saldo_total") is None:
-            return None
-        return float(info["saldo_total"])
-    except Exception:
-        return None
+    return saldo_liquidador(obligacion_id)
 
 
 def _ultima_gestion(cur, radicado: str, obligacion_id: Optional[int], inmueble_id: Optional[int]) -> Optional[dict]:
@@ -557,6 +644,8 @@ def _sql_cuentas_base(cur=None) -> str:
             p.inmueble_id,
             COALESCE(tit.nombre, deu.nombre, dem.nombres, '') AS deudor_nombre,
             COALESCE(tit.identificacion, deu.identificacion, dem.identificaciones, '') AS deudor_identificacion,
+            COALESCE(tit.id, deu.id) AS deudor_contacto_id,
+            COALESCE(partes.texto, '') AS partes_busqueda,
             pob.obligacion_id,
             i.conjunto_id,
             COALESCE(cr.nombre, i.conjunto_residencial, '') AS conjunto_nombre,
@@ -581,7 +670,7 @@ def _sql_cuentas_base(cur=None) -> str:
         LEFT JOIN tipos_obligacion tob ON tob.id=o.tipo_obligacion_id
         LEFT JOIN contactos acr ON acr.id=o.acreedor_contacto_id
         LEFT JOIN LATERAL (
-            SELECT c.nombre, c.identificacion
+            SELECT c.id, c.nombre, c.identificacion
             FROM obligacion_partes op
             JOIN contactos c ON c.id=op.contacto_id
             WHERE op.obligacion_id=pob.obligacion_id
@@ -599,13 +688,24 @@ def _sql_cuentas_base(cur=None) -> str:
             LIMIT 1
         ) demte ON TRUE
         LEFT JOIN LATERAL (
-            SELECT c.nombre, c.identificacion
+            SELECT c.id, c.nombre, c.identificacion
             FROM inmueble_propietarios ip
             JOIN contactos c ON c.id=ip.contacto_id
             WHERE ip.inmueble_id=p.inmueble_id
             ORDER BY ip.es_principal DESC, c.nombre
             LIMIT 1
         ) tit ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT STRING_AGG(DISTINCT COALESCE(c.nombre,'') || ' ' || COALESCE(c.identificacion,''), ' | ') AS texto
+            FROM contactos c
+            WHERE c.id IN (
+                SELECT ip2.contacto_id FROM inmueble_propietarios ip2 WHERE ip2.inmueble_id=p.inmueble_id
+                UNION
+                SELECT op2.contacto_id FROM obligacion_partes op2 WHERE op2.obligacion_id=pob.obligacion_id
+                UNION
+                SELECT pp2.contacto_id FROM proceso_partes pp2 WHERE pp2.radicado_interno=p.radicado_interno
+            )
+        ) partes ON TRUE
         LEFT JOIN LATERAL (
             SELECT
                 STRING_AGG(DISTINCT c.identificacion, '|' ORDER BY c.identificacion) AS identificaciones,
@@ -636,11 +736,13 @@ def _coincide_busqueda(cuenta: dict, q: str) -> bool:
         cuenta.get("radicado_interno"),
         cuenta.get("radicado_rama"),
         cuenta.get("etiqueta"),
+        cuenta.get("partes_busqueda"),
+        cuenta.get("nombre_visible"),
     ]
     blob = _sin_tildes(" ".join(str(c or "") for c in campos)).casefold()
     if needle in blob:
         return True
-    if digits and digits in re.sub(r"\D", "", str(cuenta.get("deudor_identificacion") or "")):
+    if digits and digits in re.sub(r"\D", "", str(cuenta.get("deudor_identificacion") or "") + str(cuenta.get("partes_busqueda") or "")):
         return True
     return False
 
@@ -654,12 +756,14 @@ def listar_cuentas(
     estado: str = "hoy",
     vista: str = "todas",
     auxiliar_id: Optional[int] = None,
+    pagina: int = 1,
 ) -> dict:
     hoy = hoy_colombia()
     cur.execute(_sql_cuentas_base(cur) + " ORDER BY p.radicado_interno DESC")
     filas = [dict(r) for r in cur.fetchall()]
     cuentas = []
     vista_n = str(vista or "todas").strip() or "todas"
+    candidatas = []
     for fila in filas:
         if conjunto_id and int(fila.get("conjunto_id") or 0) != int(conjunto_id):
             continue
@@ -674,23 +778,79 @@ def listar_cuentas(
             if str(fila.get("tipo_cartera") or "").upper() != etapa_n:
                 continue
         nombre = str(fila.get("deudor_nombre") or "").split("|")[0].strip()
-        fila["deudor_nombre"] = nombre
-        fila["etiqueta"] = _etiqueta_de_fila(fila)
+        fila["deudor_nombre"] = nombre_para_mostrar(nombre)
+        fila["ubicacion"] = nomenclatura_cuenta(
+            conjunto=fila.get("conjunto_nombre"),
+            torre_apto=fila.get("torre_apto"),
+            tipo_obligacion=fila.get("tipo_obligacion_nombre"),
+            numero_obligacion=fila.get("numero_obligacion"),
+        )
+        fila["etiqueta"] = fila["deudor_nombre"]
         if not _coincide_busqueda(fila, q):
             continue
+        candidatas.append(fila)
 
-        radicado = str(fila["radicado_interno"])
-        obligacion_id = fila.get("obligacion_id")
-        inmueble_id = fila.get("inmueble_id")
-        ultima = _ultima_gestion(cur, radicado, obligacion_id, inmueble_id)
-        acuerdo = _acuerdo_cuenta(
-            cur,
-            obligacion_id=obligacion_id,
-            inmueble_id=inmueble_id,
-            identificacion=str(fila.get("deudor_identificacion") or "").split("|")[0],
+    radicados = [str(f["radicado_interno"]) for f in candidatas]
+    obligaciones = [int(f["obligacion_id"]) for f in candidatas if f.get("obligacion_id")]
+    gestiones = {}
+    if radicados and _table_exists(cur, "gestiones_crm"):
+        cur.execute(
+            """
+            SELECT DISTINCT ON (radicado_interno)
+                   radicado_interno, tipo_contacto, resumen, usuario, fecha
+            FROM gestiones_crm
+            WHERE radicado_interno = ANY(%s)
+              AND COALESCE(anulado, FALSE)=FALSE
+            ORDER BY radicado_interno, fecha DESC
+            """,
+            (radicados,),
         )
-        cuotas = _cuotas_acuerdo(cur, int(acuerdo["id"])) if acuerdo else []
-        saldo = _saldo_lista(cur, obligacion_id, inmueble_id)
+        gestiones = {str(r["radicado_interno"]): dict(r) for r in cur.fetchall()}
+    banderas_map = {}
+    if radicados and _table_exists(cur, "crm_cuenta_banderas"):
+        cur.execute(
+            """
+            SELECT radicado_interno, no_contactar, acuerdo_por_verificar
+            FROM crm_cuenta_banderas
+            WHERE radicado_interno = ANY(%s)
+            """,
+            (radicados,),
+        )
+        banderas_map = {str(r["radicado_interno"]): dict(r) for r in cur.fetchall()}
+    acuerdos = {}
+    if obligaciones:
+        cur.execute(
+            """
+            SELECT DISTINCT ON (obligacion_id) *
+            FROM acuerdos_pago
+            WHERE obligacion_id = ANY(%s)
+              AND UPPER(COALESCE(estado,'')) NOT IN ('ANULADO','ELIMINADO')
+            ORDER BY obligacion_id, id DESC
+            """,
+            (obligaciones,),
+        )
+        acuerdos = {int(r["obligacion_id"]): dict(r) for r in cur.fetchall()}
+    cuotas_map: dict[int, list] = {}
+    acuerdo_ids = [int(a["id"]) for a in acuerdos.values()]
+    if acuerdo_ids:
+        cur.execute(
+            """
+            SELECT *
+            FROM acuerdos_pago_cuotas
+            WHERE acuerdo_id = ANY(%s)
+            ORDER BY acuerdo_id, numero_cuota
+            """,
+            (acuerdo_ids,),
+        )
+        for r in cur.fetchall():
+            cuotas_map.setdefault(int(r["acuerdo_id"]), []).append(dict(r))
+
+    for fila in candidatas:
+        radicado = str(fila["radicado_interno"])
+        ultima = gestiones.get(radicado)
+        acuerdo = acuerdos.get(int(fila["obligacion_id"])) if fila.get("obligacion_id") else None
+        cuotas = cuotas_map.get(int(acuerdo["id"]), []) if acuerdo else []
+        saldo = saldo_liquidador(fila.get("obligacion_id"))
         estado_info = clasificar_estado(
             saldo=saldo,
             tiene_gestiones=ultima is not None,
@@ -698,15 +858,15 @@ def listar_cuentas(
             cuotas=cuotas,
             hoy=hoy,
         )
-        banderas = _banderas(cur, radicado)
+        marcas = banderas_map.get(radicado) or {}
         fila.update(
             {
                 "saldo": saldo,
-                "mora_dias": _mora_dias(cur, inmueble_id, hoy, fila.get("fecha_exigibilidad")),
+                "mora_dias": 0,
                 "estado_cuenta": estado_info,
                 "ultima_gestion": ultima,
-                "no_contactar": banderas["no_contactar"],
-                "acuerdo_por_verificar": banderas["acuerdo_por_verificar"],
+                "no_contactar": bool(marcas.get("no_contactar")),
+                "acuerdo_por_verificar": bool(marcas.get("acuerdo_por_verificar")),
                 "acuerdo": acuerdo,
             }
         )
@@ -751,11 +911,18 @@ def listar_cuentas(
         )
     )
     otras = [c for c in cuentas if c not in visibles] if estado_n == "hoy" else []
+    pagina_n = max(1, int(pagina or 1))
+    tamano = 40
+    inicio = (pagina_n - 1) * tamano
+    pagina_visibles = visibles[inicio : inicio + tamano]
     return {
-        "cuentas": visibles,
+        "cuentas": pagina_visibles,
         "otras": otras[:12],
         "conteos": conteos,
         "total_filtrado": len(cuentas),
+        "total_vista": len(visibles),
+        "pagina": pagina_n,
+        "paginas": max(1, (len(visibles) + tamano - 1) // tamano),
         "hoy": hoy,
     }
 
@@ -837,7 +1004,32 @@ def _propietarios(cur, cuenta: dict) -> list[dict]:
                         "fecha_reporte": None,
                     }
                 )
-        prop["canales"] = canales
+        visibles = []
+        marcas = {}
+        if prop.get("id") and _table_exists(cur, "crm_contacto_marcas"):
+            cur.execute(
+                """
+                SELECT tipo, valor, estado, marcado_por, marcado_en
+                FROM crm_contacto_marcas
+                WHERE contacto_id=%s
+                """,
+                (int(prop["id"]),),
+            )
+            for marca in cur.fetchall():
+                marcas[(str(marca["tipo"]).upper(), str(marca["valor"]))] = dict(marca)
+        for canal in canales:
+            tipo = str(canal.get("tipo") or "").upper()
+            if tipo in {"TELEFONO", "CELULAR", "MOVIL"} and not es_celular(canal.get("valor")):
+                continue
+            marca = marcas.get((tipo if tipo != "CELULAR" else "TELEFONO", str(canal.get("valor") or "")))
+            if not marca and tipo == "TELEFONO":
+                marca = marcas.get(("TELEFONO", str(canal.get("valor") or "")))
+            canal["marca"] = (marca or {}).get("estado") or ""
+            canal["marca_por"] = (marca or {}).get("marcado_por") or ""
+            canal["marca_en"] = (marca or {}).get("marcado_en")
+            visibles.append(canal)
+        prop["canales"] = visibles
+        prop["nombre"] = nombre_para_mostrar(prop.get("nombre"))
         prop["rol_visible"] = "Deudor principal" if prop.get("es_principal") else "Copropietario"
     return propietarios
 
@@ -936,8 +1128,23 @@ def cargar_cuenta(cur, radicado: str) -> Optional[dict]:
         return None
     cuenta = dict(row)
     nombre = str(cuenta.get("deudor_nombre") or "").split("|")[0].strip()
-    cuenta["deudor_nombre"] = nombre
-    cuenta["etiqueta"] = _etiqueta_de_fila(cuenta)
+    override = None
+    if cuenta.get("deudor_contacto_id") and _table_exists(cur, "crm_nombre_visible"):
+        cur.execute(
+            "SELECT nombre_visible FROM crm_nombre_visible WHERE contacto_id=%s",
+            (int(cuenta["deudor_contacto_id"]),),
+        )
+        fila_nombre = cur.fetchone()
+        if fila_nombre:
+            override = fila_nombre["nombre_visible"] if isinstance(fila_nombre, dict) else fila_nombre[0]
+    cuenta["deudor_nombre"] = nombre_para_mostrar(nombre, override)
+    cuenta["ubicacion"] = nomenclatura_cuenta(
+        conjunto=cuenta.get("conjunto_nombre"),
+        torre_apto=cuenta.get("torre_apto"),
+        tipo_obligacion=cuenta.get("tipo_obligacion_nombre"),
+        numero_obligacion=cuenta.get("numero_obligacion"),
+    )
+    cuenta["etiqueta"] = cuenta["deudor_nombre"]
     propietarios = _propietarios(cur, cuenta)
     if propietarios and not cuenta.get("deudor_nombre"):
         cuenta["deudor_nombre"] = propietarios[0].get("nombre") or ""
@@ -952,14 +1159,12 @@ def cargar_cuenta(cur, radicado: str) -> Optional[dict]:
         identificacion=str(cuenta.get("deudor_identificacion") or "").split("|")[0],
     )
     cuotas = _cuotas_acuerdo(cur, int(acuerdo["id"])) if acuerdo else []
-    saldo_liquidado = _saldo_ficha(cuenta.get("obligacion_id"))
-    saldo_expensas = _saldo_lista(cur, cuenta.get("obligacion_id"), cuenta.get("inmueble_id"))
-    if saldo_liquidado is not None and saldo_liquidado > 0:
-        saldo = saldo_liquidado
-    elif saldo_expensas is not None:
-        saldo = saldo_expensas
-    else:
-        saldo = saldo_liquidado
+    saldo = saldo_liquidador(cuenta.get("obligacion_id"))
+    for cuota in cuotas:
+        fecha = cuota.get("fecha_vencimiento")
+        if isinstance(fecha, datetime):
+            fecha = fecha.date()
+        cuota["dia_no_habil"] = bool(isinstance(fecha, date) and es_dia_no_habil(fecha))
     estado_info = clasificar_estado(
         saldo=saldo,
         tiene_gestiones=ultima is not None,
@@ -1221,7 +1426,7 @@ def listar_auxiliares(cur) -> list[dict]:
 def _auxiliar_valido(cur, auxiliar_id: int) -> dict:
     auxiliares = {int(a["id"]): a for a in listar_auxiliares(cur)}
     if int(auxiliar_id) not in auxiliares:
-        raise ValueError("Seleccione un auxiliar de cobro activo.")
+        raise ValueError("Seleccione un encargado de cobro activo.")
     return auxiliares[int(auxiliar_id)]
 
 
@@ -1241,8 +1446,9 @@ def asignar_cuentas(
             ids.append(rid)
     if not ids:
         raise ValueError("Seleccione al menos una cuenta.")
+    encargado_nombre = None
     if auxiliar_id:
-        _auxiliar_valido(cur, int(auxiliar_id))
+        encargado_nombre = _auxiliar_valido(cur, int(auxiliar_id)).get("nombre")
         for rid in ids:
             cur.execute(
                 """
@@ -1261,6 +1467,16 @@ def asignar_cuentas(
             "DELETE FROM crm_cuenta_asignacion WHERE radicado_interno = ANY(%s)",
             (ids,),
         )
+    if _table_exists(cur, "crm_asignacion_auditoria"):
+        for rid in ids:
+            cur.execute(
+                """
+                INSERT INTO crm_asignacion_auditoria
+                    (radicado_interno, auxiliar_id, encargado_nombre, asignado_por)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (rid, int(auxiliar_id) if auxiliar_id else None, encargado_nombre, usuario),
+            )
     return len(ids)
 
 
@@ -1274,4 +1490,4 @@ def radicados_de_conjunto(cur, conjunto_id: int) -> list[str]:
 
 def puede_asignar_cartera(perfil_codigo: Any) -> bool:
     codigo = str(perfil_codigo or "").strip().upper()
-    return codigo in {"ADMIN", "ABOGADO"}
+    return codigo == "ADMIN"

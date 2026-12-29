@@ -31,8 +31,9 @@ class CrmEtiquetasTests(unittest.TestCase):
         )
         self.assertEqual(
             etiqueta,
-            "Carlos Marino Fuentes Bermúdez (Mirador 2-33 · EXP-0033)",
+            "Carlos Marino Fuentes Bermúdez (Mirador 2-33)",
         )
+        self.assertNotIn("EXP-", etiqueta)
 
     def test_conjunto_largo_se_acorta_sin_perder_unidad(self):
         corto = crm_service.conjunto_corto(
@@ -47,7 +48,7 @@ class CrmEtiquetasTests(unittest.TestCase):
         )
         self.assertTrue(etiqueta.startswith("Marta Ejemplo Villamil ("))
         self.assertIn("2-304", etiqueta)
-        self.assertIn("EXP-0921", etiqueta)
+        self.assertNotIn("EXP-", etiqueta)
 
     def test_cuenta_sin_inmueble_usa_acreedor_y_obligacion(self):
         etiqueta = crm_service.etiqueta_cuenta(
@@ -59,7 +60,7 @@ class CrmEtiquetasTests(unittest.TestCase):
         )
         self.assertEqual(
             etiqueta,
-            "Ana Ejemplo Ríos (Comercial Andina S.A.S. · Pagaré 45821 · EXP-0200)",
+            "Ana Ejemplo Ríos (Pagaré 45821)",
         )
         self.assertNotIn("conjunto", etiqueta.casefold())
         self.assertNotIn("Sin conjunto", etiqueta)
@@ -69,6 +70,25 @@ class CrmEtiquetasTests(unittest.TestCase):
         self.assertEqual(crm_service.rotulo_usuario("Bot Claude"), "Sistema")
         self.assertEqual(crm_service.rotulo_usuario("ERP"), "Sistema")
         self.assertEqual(crm_service.rotulo_usuario("Laura Ejemplo"), "Laura Ejemplo")
+
+
+class CrmNombreYFestivoTests(unittest.TestCase):
+    def test_apellidos_primero_pasan_al_final(self):
+        self.assertEqual(
+            crm_service.nombre_para_mostrar("LEON CALDERON JUAN ANDRES"),
+            "Juan Andres Leon Calderon",
+        )
+        self.assertEqual(crm_service.nombre_para_mostrar("ALEXAnDER ALVAREZ"), "Alexander Alvarez")
+        self.assertEqual(crm_service.nombre_para_mostrar("Marta Ejemplo Villamil"), "Marta Ejemplo Villamil")
+
+    def test_celular_colombiano(self):
+        self.assertTrue(crm_service.es_celular("3001234567"))
+        self.assertFalse(crm_service.es_celular("6012345678"))
+
+    def test_domingo_y_navidad_no_son_habiles(self):
+        self.assertTrue(crm_service.es_dia_no_habil(date(2026, 12, 25)))
+        self.assertTrue(crm_service.es_dia_no_habil(date(2026, 12, 27)))
+        self.assertFalse(crm_service.es_dia_no_habil(date(2026, 12, 28)))
 
 
 class CrmCuotasTests(unittest.TestCase):
@@ -120,7 +140,8 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn(">Todos</option>", html)
         self.assertIn("Conjunto, si aplica", html)
         self.assertNotIn("Seleccione un conjunto...", html)
-        self.assertIn("c.etiqueta", html)
+        self.assertIn("c.deudor_nombre", html)
+        self.assertIn("c.ubicacion", html)
         self.assertIn("Mis cuentas", html)
         self.assertIn("Asignar selección", html)
 
@@ -143,7 +164,8 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn("Acuerdo por verificar", html)
         self.assertIn("Descargar Word", html)
         self.assertIn("Descargar PDF", html)
-        self.assertIn("Auxiliar asignado", html)
+        self.assertIn("Encargado", html)
+        self.assertNotIn("Auxiliar", html)
         self.assertIn("Cancelar", html)
         self.assertIn("ya tiene un acuerdo vigente", modal)
         self.assertIn("Registrar acuerdo de pago", html)
@@ -155,7 +177,7 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         consulta = permisos.permisos_de_perfil(permisos.PERFIL_CONSULTA)
         self.assertTrue(permisos.denegar_acceso(consulta, "POST", "/crm/acuerdo"))
         self.assertTrue(crm_service.puede_asignar_cartera("ADMIN"))
-        self.assertTrue(crm_service.puede_asignar_cartera("ABOGADO"))
+        self.assertFalse(crm_service.puede_asignar_cartera("ABOGADO"))
         self.assertFalse(crm_service.puede_asignar_cartera("AUXILIAR_COBRO"))
 
 

@@ -6,7 +6,7 @@
         <div class="text-sm text-slate-500">
             <a href="/crm" class="text-blue-700 font-semibold">← Volver a cuentas</a>
             <span class="mx-1">/</span> CRM
-            <span class="mx-1">/</span> {{ cuenta.etiqueta }}
+            <span class="mx-1">/</span> {{ cuenta.deudor_nombre }}
         </div>
         <form method="GET" action="/crm" class="flex-1 max-w-xl">
             <input type="search" name="q" placeholder="Buscar por cédula, nombre, unidad, conjunto, acreedor, obligación o radicado"
@@ -17,10 +17,17 @@
     <header class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
         <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div>
-                <p class="text-xs font-bold text-blue-600">{% if cuenta.conjunto_nombre %}{{ cuenta.conjunto_nombre }}{% elif cuenta.acreedor_nombre %}{{ cuenta.acreedor_nombre }}{% if cuenta.tipo_obligacion_nombre %} · {{ cuenta.tipo_obligacion_nombre }}{% endif %}{% if cuenta.numero_obligacion %} {{ cuenta.numero_obligacion }}{% endif %}{% else %}{{ cuenta.tipo_obligacion_nombre or 'Cuenta de cobro' }}{% endif %}</p>
-                <h1 class="text-2xl font-black text-slate-900 mt-1 break-words">{{ cuenta.etiqueta }}</h1>
-                <p class="text-sm text-slate-600 mt-1">{{ cuenta.deudor_nombre or 'Sin deudor' }} · C.C. {{ cuenta.deudor_identificacion or '—' }}</p>
-                <p class="text-xs text-slate-500 mt-1">Auxiliar asignado: <span class="font-bold text-slate-800">{{ cuenta.auxiliar_nombre or 'Sin asignar' }}</span></p>
+                <h1 class="text-2xl font-black text-slate-900 break-words">{{ cuenta.deudor_nombre or 'Sin deudor' }}</h1>
+                <p class="text-sm text-slate-600 mt-1">{% if cuenta.ubicacion %}{{ cuenta.ubicacion }} · {% endif %}C.C. {{ cuenta.deudor_identificacion or '—' }}</p>
+                <p class="text-xs text-slate-500 mt-1">Encargado: <span class="font-bold text-slate-800">{{ cuenta.auxiliar_nombre or 'Sin encargado' }}</span></p>
+                {% if puede_asignar and cuenta.deudor_contacto_id %}
+                <form method="POST" action="/crm/nombre" class="mt-2 flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                    <input type="hidden" name="contacto_id" value="{{ cuenta.deudor_contacto_id }}">
+                    <input name="nombre_visible" value="{{ cuenta.deudor_nombre }}" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs" aria-label="Nombre visible">
+                    <button class="rounded-lg border border-slate-300 text-xs font-bold px-3 py-1.5">Corregir nombre</button>
+                </form>
+                {% endif %}
                 {% if puede_asignar %}
                 <form method="POST" action="/crm/asignar" class="mt-2 flex flex-wrap items-center gap-2">
                     <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
@@ -31,7 +38,7 @@
                         <option value="{{ a.id }}" {% if cuenta.auxiliar_id and cuenta.auxiliar_id|int == a.id|int %}selected{% endif %}>{{ a.nombre }}</option>
                         {% endfor %}
                     </select>
-                    <button class="rounded-lg bg-slate-900 text-white text-xs font-bold px-3 py-1.5">Guardar auxiliar</button>
+                    <button class="rounded-lg bg-slate-900 text-white text-xs font-bold px-3 py-1.5">Guardar encargado</button>
                 </form>
                 {% endif %}
             </div>
@@ -58,7 +65,7 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
             <div class="rounded-lg border border-slate-200 p-3">
                 <div class="text-[10px] uppercase font-bold text-slate-400">Saldo pendiente</div>
-                <div class="text-lg font-black mt-1">{% if cuenta.saldo is not none %}$ {{ '{:,.0f}'.format(cuenta.saldo).replace(',', '.') }}{% else %}—{% endif %}</div>
+                <div class="text-lg font-black mt-1 whitespace-nowrap">{% if cuenta.saldo is not none %}$ {{ '{:,.0f}'.format(cuenta.saldo).replace(',', '.') }}{% else %}—{% endif %}</div>
             </div>
             <div class="rounded-lg border border-slate-200 p-3">
                 <div class="text-[10px] uppercase font-bold text-slate-400">Tiempo de mora</div>
@@ -67,7 +74,7 @@
             <div class="rounded-lg border border-slate-200 p-3">
                 <div class="text-[10px] uppercase font-bold text-slate-400">Etapa</div>
                 <div class="text-lg font-black mt-1">{% if cuenta.tipo_cartera == 'JURIDICO' %}Jurídico{% else %}Prejurídico{% endif %}</div>
-                <div class="text-xs text-slate-500">{{ cuenta.radicado_interno }}{% if cuenta.radicado_rama %} · {{ cuenta.radicado_rama }}{% endif %}</div>
+                {% if cuenta.radicado_rama %}<div class="text-xs text-slate-500">{{ cuenta.radicado_rama }}</div>{% endif %}
             </div>
             <div class="rounded-lg border border-slate-200 p-3">
                 <div class="text-[10px] uppercase font-bold text-slate-400">Acuerdo de pago</div>
@@ -83,7 +90,7 @@
         </div>
 
         {% if cuenta.banderas.no_contactar %}
-        <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">No contactar. El auxiliar no debe gestionar esta cuenta hasta quitar la marca.</div>
+        <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">No contactar. El encargado no debe gestionar esta cuenta hasta quitar la marca.</div>
         {% elif cuenta.banderas.acuerdo_por_verificar %}
         <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Acuerdo por verificar. Confirme el acuerdo antes de seguir cobrando.</div>
         {% elif cuenta.estado_cuenta.codigo == 'acuerdo_vigente' %}
@@ -125,7 +132,23 @@
                                     {% if canal.fuente %} · {{ canal.fuente }}{% endif %}
                                 </div>
                             </div>
-                            <div class="flex gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                {% if canal.marca == 'FUNCIONA' %}
+                                <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">Funciona</span>
+                                {% elif canal.marca == 'NO_FUNCIONA' %}
+                                <span class="rounded-full bg-rose-100 text-rose-800 px-2 py-0.5 text-[10px] font-bold">No funciona</span>
+                                {% else %}
+                                <span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[10px] font-bold">Sin marcar</span>
+                                {% endif %}
+                                <form method="POST" action="/crm/contacto/marca" class="flex gap-1">
+                                    <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                                    <input type="hidden" name="contacto_id" value="{{ p.id }}">
+                                    <input type="hidden" name="tipo" value="{{ canal.tipo }}">
+                                    <input type="hidden" name="valor" value="{{ canal.valor }}">
+                                    <button name="estado" value="FUNCIONA" class="rounded-lg border border-emerald-200 px-2 py-1 text-[10px] font-bold text-emerald-700">Funciona</button>
+                                    <button name="estado" value="NO_FUNCIONA" class="rounded-lg border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700">No funciona</button>
+                                    <button name="estado" value="" class="rounded-lg border px-2 py-1 text-[10px] font-bold">Quitar</button>
+                                </form>
                                 {% if canal.tipo == 'EMAIL' %}
                                 <a href="mailto:{{ canal.valor }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">Correo</a>
                                 {% else %}
@@ -164,9 +187,19 @@
                         {% for cuota in cuenta.cuotas %}
                         <tr class="border-t border-slate-100">
                             <td class="py-2">{{ cuota.numero_cuota }} de {{ cuenta.acuerdo.numero_cuotas }}</td>
-                            <td class="py-2">{{ cuota.fecha_vencimiento|fecha }}</td>
-                            <td class="py-2 text-right">$ {{ '{:,.0f}'.format(cuota.valor_cuota or 0).replace(',', '.') }}</td>
-                            <td class="py-2">{{ cuota.estado }}</td>
+                            <td class="py-2 {% if cuota.dia_no_habil %}text-rose-700 font-bold{% endif %}">{{ cuota.fecha_vencimiento|fecha }}{% if cuota.dia_no_habil %}<div class="text-[10px] font-semibold">Cae en día no hábil</div>{% endif %}</td>
+                            <td class="py-2 text-right whitespace-nowrap">$ {{ '{:,.0f}'.format(cuota.valor_cuota or 0).replace(',', '.') }}</td>
+                            <td class="py-2">
+                                {{ cuota.estado }}
+                                {% if cuota.cumplida_por %}<div class="text-[10px] text-slate-500">{{ cuota.cumplida_por }} · {{ cuota.cumplida_en }}</div>{% endif %}
+                                {% if cuota.estado not in ['CUMPLIDO', 'PAGADA'] %}
+                                <form method="POST" action="/crm/cuota/cumplir" class="mt-1">
+                                    <input type="hidden" name="cuota_id" value="{{ cuota.id }}">
+                                    <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                                    <button class="text-[11px] font-bold text-emerald-700">Marcar cumplida</button>
+                                </form>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -230,7 +263,7 @@
         </div>
         <div class="px-6 pb-5">
             <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 mb-3">
-                <div class="text-sm font-semibold text-slate-800">{{ cuenta.etiqueta }}</div>
+                <div class="text-sm font-semibold text-slate-800">{{ cuenta.deudor_nombre }}{% if cuenta.ubicacion %} · {{ cuenta.ubicacion }}{% endif %}</div>
                 <span class="shrink-0 rounded-full bg-blue-50 text-blue-700 border border-blue-100 px-2.5 py-0.5 text-[11px] font-bold">{{ cuenta.estado_cuenta.etiqueta }}</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2.5 mb-4 text-sm text-slate-600">
@@ -284,7 +317,7 @@
 </div>
 
 {% set acuerdo_action = '/crm/acuerdo' %}
-{% set acuerdo_etiqueta = cuenta.etiqueta %}
+{% set acuerdo_etiqueta = cuenta.deudor_nombre ~ ((' · ' ~ cuenta.ubicacion) if cuenta.ubicacion else '') %}
 {% set acuerdo_estado = cuenta.estado_cuenta.etiqueta %}
 {% set acuerdo_saldo = cuenta.saldo %}
 {% set acuerdo_identificacion = cuenta.deudor_identificacion %}

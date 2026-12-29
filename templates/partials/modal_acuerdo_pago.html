@@ -70,23 +70,10 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Mes inicial</label>
-          <select id="acuerdo-mes" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
-            {% for i, nombre in [(1,'Enero'),(2,'Febrero'),(3,'Marzo'),(4,'Abril'),(5,'Mayo'),(6,'Junio'),(7,'Julio'),(8,'Agosto'),(9,'Septiembre'),(10,'Octubre'),(11,'Noviembre'),(12,'Diciembre')] %}
-            <option value="{{ i }}" {% if mes_default|int == i %}selected{% endif %}>{{ nombre }} de {{ anio_default }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Año</label>
-          <select id="acuerdo-anio" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
-            {% for y in range((anio_default|int) - 0, (anio_default|int) + 3) %}
-            <option value="{{ y }}" {% if y == anio_default|int %}selected{% endif %}>{{ y }}</option>
-            {% endfor %}
-          </select>
-        </div>
+      <div class="mt-4">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Mes inicial</label>
+        <select id="acuerdo-mes-inicial" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"></select>
+        <p class="text-xs text-slate-400 mt-1">Los meses siguientes pasan solos al año que corresponda.</p>
       </div>
 
       <div class="mt-4">

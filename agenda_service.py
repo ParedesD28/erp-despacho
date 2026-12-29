@@ -17,6 +17,7 @@ from psycopg2.extras import RealDictCursor
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+import crm_service
 import db
 from dbrows import names_set
 import fechas_display
@@ -393,7 +394,7 @@ def _crear_router_agenda() -> APIRouter:
                 contactos=contactos,
                 json_eventos=json.dumps(eventos, ensure_ascii=False, default=str),
                 contactos_json=json.dumps(contactos, ensure_ascii=False, default=str),
-                mes_inicio_default=date.today().strftime("%Y-%m"),
+                mes_inicio_default=crm_service.mes_inicial_acuerdo(),
             )
         finally:
             conn.release()

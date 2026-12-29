@@ -43,21 +43,26 @@
         </div>
     </form>
 
-    <div class="flex flex-wrap gap-2">
-        <a href="/crm?vista=mias&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
-           class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'mias' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Mis cuentas</a>
-        <a href="/crm?vista=todas&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
-           class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'todas' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Todas</a>
-        <a href="/crm?vista=sin_asignar&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
-           class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'sin_asignar' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Sin asignar</a>
+    {% if es_admin %}
+    <div>
+        <div class="flex flex-wrap gap-2">
+            <a href="/crm?vista=mias&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+               class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'mias' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Mis cuentas</a>
+            <a href="/crm?vista=todas&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+               class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'todas' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Todas las cuentas</a>
+            <a href="/crm?vista=sin_asignar&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+               class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'sin_asignar' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Sin encargado</a>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Mis cuentas: las que tiene asignadas usted. Todas las cuentas: la cartera completa, incluidas las que aún no tienen encargado. Sin encargado: solo las que faltan por asignar.</p>
     </div>
+    {% endif %}
 
     <div class="flex flex-wrap gap-2">
         {% for codigo, titulo in estados_cuenta %}
         <a href="/crm?estado={{ codigo }}&vista={{ vista or 'todas' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
-           class="min-w-[7.5rem] rounded-xl border px-3 py-2 {% if estado == codigo %}bg-white border-blue-300 shadow-sm{% else %}bg-white/70 border-slate-200{% endif %}">
-            <div class="text-lg font-black text-slate-900">{{ conteos.get(codigo, 0) }}</div>
-            <div class="text-[11px] font-bold {% if estado == codigo %}text-blue-700{% else %}text-slate-500{% endif %}">{{ titulo }}</div>
+           class="min-w-[7.5rem] rounded-xl border px-3 py-2 {% if estado == codigo %}bg-blue-700 border-blue-700 shadow-md{% else %}bg-white border-slate-200{% endif %}">
+            <div class="text-lg font-black {% if estado == codigo %}text-white{% else %}text-slate-900{% endif %}">{{ conteos.get(codigo, 0) }}</div>
+            <div class="text-[11px] font-bold {% if estado == codigo %}text-blue-50{% else %}text-slate-500{% endif %}">{{ titulo }}</div>
         </a>
         {% endfor %}
     </div>
@@ -72,7 +77,7 @@
         {% if puede_asignar %}
         <form id="crm-asignar-seleccion" method="POST" action="/crm/asignar" class="px-5 py-3 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-end gap-3">
             <div>
-                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Asignar a auxiliar</label>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Asignar a encargado</label>
                 <select name="auxiliar_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">Quitar asignación</option>
                     {% for a in auxiliares %}
@@ -95,10 +100,9 @@
                         {% if puede_asignar %}<th class="px-4 py-3"></th>{% endif %}
                         <th class="text-left font-bold px-4 py-3">Deudor</th>
                         <th class="text-right font-bold px-4 py-3">Saldo</th>
-                        <th class="text-right font-bold px-4 py-3">Mora (días)</th>
                         <th class="text-left font-bold px-4 py-3">Etapa</th>
                         <th class="text-left font-bold px-4 py-3">Estado de la cuenta</th>
-                        <th class="text-left font-bold px-4 py-3">Auxiliar</th>
+                        <th class="text-left font-bold px-4 py-3">Encargado</th>
                         <th class="text-left font-bold px-4 py-3">Última gestión</th>
                         <th class="px-4 py-3"></th>
                     </tr>
@@ -110,16 +114,15 @@
                         <td class="px-4 py-3"><input form="crm-asignar-seleccion" type="checkbox" name="radicado_interno" value="{{ c.radicado_interno }}"></td>
                         {% endif %}
                         <td class="px-4 py-3">
-                            <a href="/crm?radicado_interno={{ c.radicado_interno }}" class="font-bold text-slate-900 hover:text-blue-700">{{ c.etiqueta }}</a>
+                            <a href="/crm?radicado_interno={{ c.radicado_interno }}" class="font-bold text-slate-900 hover:text-blue-700">{{ c.deudor_nombre }}</a>
+                            {% if c.ubicacion %}<div class="text-sm text-slate-600 mt-0.5">{{ c.ubicacion }}</div>{% endif %}
                             <div class="text-xs text-slate-500 mt-0.5">C.C. {{ c.deudor_identificacion or '—' }}</div>
                             {% if c.no_contactar %}<span class="inline-flex mt-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">No contactar</span>{% endif %}
                             {% if c.acuerdo_por_verificar %}<span class="inline-flex mt-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Acuerdo por verificar</span>{% endif %}
                         </td>
-                        <td class="px-4 py-3 text-right font-semibold">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
-                        <td class="px-4 py-3 text-right">{{ c.mora_dias or 0 }}</td>
+                        <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
                         <td class="px-4 py-3">
                             <div class="font-semibold text-slate-800">{% if c.tipo_cartera == 'JURIDICO' %}Jurídico{% else %}Prejurídico{% endif %}</div>
-                            <div class="text-xs text-slate-500">{{ c.radicado_interno }}</div>
                         </td>
                         <td class="px-4 py-3">
                             {% set tono = c.estado_cuenta.tono %}
@@ -132,7 +135,7 @@
                             </span>
                             <div class="text-xs text-slate-500 mt-1">{{ c.estado_cuenta.detalle }}</div>
                         </td>
-                        <td class="px-4 py-3 text-xs text-slate-700">{{ c.auxiliar_nombre or 'Sin asignar' }}</td>
+                        <td class="px-4 py-3 text-xs text-slate-700">{{ c.auxiliar_nombre or 'Sin encargado' }}</td>
                         <td class="px-4 py-3 text-xs text-slate-600">
                             {% if c.ultima_gestion %}
                             <div>{{ c.ultima_gestion.fecha|fecha }}</div>
@@ -167,16 +170,38 @@
                     {% for c in otras %}
                     <tr>
                         <td class="px-4 py-3">
-                            <div class="font-bold text-slate-900">{{ c.etiqueta }}</div>
+                            <div class="font-bold text-slate-900">{{ c.deudor_nombre }}</div>
+                            {% if c.ubicacion %}<div class="text-sm text-slate-600">{{ c.ubicacion }}</div>{% endif %}
                             <div class="text-xs text-slate-500">C.C. {{ c.deudor_identificacion or '—' }}</div>
                         </td>
-                        <td class="px-4 py-3 text-right">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
                         <td class="px-4 py-3">{{ c.estado_cuenta.etiqueta }}</td>
                         <td class="px-4 py-3 text-right"><a href="/crm?radicado_interno={{ c.radicado_interno }}" class="text-blue-700 font-bold text-xs">Abrir ›</a></td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
+    </section>
+    {% endif %}
+    {% if paginas and paginas > 1 %}
+    <div class="flex items-center gap-3 text-sm">
+        {% if pagina > 1 %}<a class="font-bold text-blue-700" href="/crm?estado={{ estado }}&vista={{ vista }}&pagina={{ pagina - 1 }}{% if q %}&q={{ q }}{% endif %}">Anterior</a>{% endif %}
+        <span>Página {{ pagina }} de {{ paginas }} · {{ total_vista }} cuenta(s)</span>
+        {% if pagina < paginas %}<a class="font-bold text-blue-700" href="/crm?estado={{ estado }}&vista={{ vista }}&pagina={{ pagina + 1 }}{% if q %}&q={{ q }}{% endif %}">Siguiente</a>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if es_admin and auditoria_asignacion %}
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <h2 class="font-bold text-slate-900 mb-3">Bitácora de asignación</h2>
+        <div class="space-y-2 text-sm">
+            {% for a in auditoria_asignacion %}
+            <div class="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-2">
+                <div>{{ a.asignado_por }} asignó {{ a.radicado_interno }} a {{ a.encargado_nombre or 'nadie' }}</div>
+                <div class="text-xs text-slate-500">{{ a.asignado_en }}</div>
+            </div>
+            {% endfor %}
         </div>
     </section>
     {% endif %}

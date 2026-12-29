@@ -40,6 +40,9 @@ REQUIRED_COLUMNS = {
         "radicado_interno", "no_contactar", "acuerdo_por_verificar",
     },
     "crm_cuenta_asignacion": {"radicado_interno", "auxiliar_id"},
+    "crm_asignacion_auditoria": {"id", "radicado_interno", "asignado_por", "asignado_en"},
+    "crm_contacto_marcas": {"contacto_id", "tipo", "valor", "estado"},
+    "crm_nombre_visible": {"contacto_id", "nombre_visible"},
     "acuerdos_pago": {"id", "obligacion_id"},
     "acuerdos_pago_cuotas": {
         "id", "acuerdo_id", "numero_cuota", "fecha_vencimiento",

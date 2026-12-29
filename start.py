@@ -91,6 +91,9 @@ if __name__ == "__main__":
     # migraciones pendientes o rotas. Ver MIGRATIONS_MODE en migrate.py.
     log_msg("🧱 [MIGRACIONES]", "Verificando migraciones antes del tráfico...")
     try:
+        if modo_pruebas.activo():
+            aplicadas = migrate.apply_pending(log=lambda m: log_msg("🧱 [MIGRACIONES]", m))
+            log_msg("🧱 [MIGRACIONES]", f"Modo pruebas: migraciones aplicadas solo en el esquema de pruebas: {aplicadas or 'ninguna'}")
         migrate.ensure_up_to_date(log=lambda m: log_msg("🧱 [MIGRACIONES]", m))
     except migrate.MigrationError as exc:
         log_msg("❌ [MIGRACIONES]", f"Arranque abortado: {exc}")

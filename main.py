@@ -1982,6 +1982,7 @@ def crm(
     etapa: str | None = None,
     estado: str | None = None,
     vista: str | None = None,
+    pagina: int = 1,
 ):
     """CRM PH: listado de cuentas y ficha de cobro.
 
@@ -2011,6 +2012,14 @@ def crm(
             if radicado_interno:
                 cuenta = crm_service.cargar_cuenta(cur, radicado_interno)
                 if cuenta:
+                    perfil_ficha = str(getattr(request.state, "perfil_codigo", "") or "")
+                    if perfil_ficha == permisos.PERFIL_AUXILIAR:
+                        try:
+                            uid = int(getattr(request.state, "user_id", "") or 0)
+                        except (TypeError, ValueError):
+                            uid = 0
+                        if int(cuenta.get("auxiliar_id") or 0) != uid:
+                            return _redirect("/crm", error="Esta cuenta no está asignada a usted")
                     return render_template(
                         "crm_cuenta.html",
                         {
@@ -2021,14 +2030,16 @@ def crm(
                             "puede_asignar": crm_service.puede_asignar_cartera(
                                 getattr(request.state, "perfil_codigo", None)
                             ),
-                            "mes_inicio_default": crm_service.hoy_colombia().strftime("%Y-%m"),
+                            "mes_inicio_default": crm_service.mes_inicial_acuerdo(),
                         },
                     )
 
             perfil = str(getattr(request.state, "perfil_codigo", "") or "")
             vista_n = str(vista or "").strip()
-            if not vista_n:
-                vista_n = "mias" if perfil == permisos.PERFIL_AUXILIAR else "todas"
+            if perfil == permisos.PERFIL_AUXILIAR:
+                vista_n = "mias"
+            elif not vista_n:
+                vista_n = "todas"
             auxiliar_sesion = None
             try:
                 auxiliar_sesion = int(getattr(request.state, "user_id", "") or 0) or None
@@ -2042,7 +2053,19 @@ def crm(
                 estado=str(estado or "hoy").strip() or "hoy",
                 vista=vista_n,
                 auxiliar_id=auxiliar_sesion,
+                pagina=pagina,
             )
+            auditoria = []
+            if crm_service.puede_asignar_cartera(perfil) and crm_service._table_exists(cur, "crm_asignacion_auditoria"):
+                cur.execute(
+                    """
+                    SELECT radicado_interno, encargado_nombre, asignado_por, asignado_en
+                    FROM crm_asignacion_auditoria
+                    ORDER BY asignado_en DESC
+                    LIMIT 30
+                    """
+                )
+                auditoria = [dict(r) for r in cur.fetchall()]
             return render_template(
                 "crm.html",
                 {
@@ -2058,8 +2081,13 @@ def crm(
                     "otras": listado["otras"],
                     "conteos": listado["conteos"],
                     "hoy": listado["hoy"],
+                    "pagina": listado["pagina"],
+                    "paginas": listado["paginas"],
+                    "total_vista": listado["total_vista"],
                     "auxiliares": crm_service.listar_auxiliares(cur),
                     "puede_asignar": crm_service.puede_asignar_cartera(perfil),
+                    "es_admin": perfil == permisos.PERFIL_ADMIN,
+                    "auditoria_asignacion": auditoria,
                 },
             )
     finally:
@@ -2407,7 +2435,7 @@ def crm_banderas(
 @app.post("/crm/asignar")
 async def crm_asignar(request: Request):
     if not crm_service.puede_asignar_cartera(getattr(request.state, "perfil_codigo", None)):
-        return _redirect("/crm", error="Solo el administrador o el abogado pueden asignar cartera")
+        return _redirect("/crm", error="Solo el administrador puede asignar cuentas")
     form = await request.form()
     auxiliar_raw = str(form.get("auxiliar_id") or "").strip()
     conjunto_raw = str(form.get("conjunto_id") or "").strip()
@@ -2431,7 +2459,7 @@ async def crm_asignar(request: Request):
         mensaje = (
             f"{n} cuenta(s) asignada(s)"
             if auxiliar_id
-            else f"{n} cuenta(s) quedaron sin auxiliar"
+            else f"{n} cuenta(s) quedaron sin encargado"
         )
         params = {"mensaje": mensaje}
         if conjunto_raw:
@@ -2445,6 +2473,140 @@ async def crm_asignar(request: Request):
             else "No fue posible asignar la cartera"
         )
         return _redirect("/crm", error=error_msg)
+    finally:
+        conn.release()
+
+
+@app.post("/crm/cuota/cumplir")
+def crm_cuota_cumplir(
+    request: Request,
+    cuota_id: int = Form(...),
+    radicado_interno: str = Form(...),
+    fecha_pago: str = Form(""),
+):
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                fecha = str(fecha_pago or "").strip() or crm_service.hoy_colombia().isoformat()
+                autor = crm_service.nombre_usuario_sesion(request)
+                cur.execute(
+                    """
+                    UPDATE acuerdos_pago_cuotas
+                    SET estado='CUMPLIDO',
+                        cumplida_en=%s,
+                        cumplida_por=%s,
+                        updated_at=CURRENT_TIMESTAMP
+                    WHERE id=%s
+                    """,
+                    (fecha, autor, int(cuota_id)),
+                )
+                cur.execute("SELECT acuerdo_id FROM acuerdos_pago_cuotas WHERE id=%s", (int(cuota_id),))
+                fila = cur.fetchone()
+                if fila:
+                    cur.execute(
+                        """
+                        SELECT COUNT(*) AS total,
+                               COUNT(*) FILTER (
+                                   WHERE UPPER(COALESCE(estado,'')) IN ('CUMPLIDO','PAGADA')
+                                     AND NOT COALESCE(anulado, FALSE)
+                               ) AS cumplidas
+                        FROM acuerdos_pago_cuotas
+                        WHERE acuerdo_id=%s
+                        """,
+                        (int(fila["acuerdo_id"]),),
+                    )
+                    st = cur.fetchone()
+                    if st and int(st["total"] or 0) > 0 and int(st["total"]) == int(st["cumplidas"] or 0):
+                        cur.execute(
+                            "UPDATE acuerdos_pago SET estado='CUMPLIDO', updated_at=CURRENT_TIMESTAMP WHERE id=%s",
+                            (int(fila["acuerdo_id"]),),
+                        )
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), mensaje="Cuota marcada como cumplida")
+    except Exception as exc:
+        print(f"[CRM] Error marcando cuota: {exc!r}", flush=True)
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), error="No fue posible marcar la cuota")
+    finally:
+        conn.release()
+
+
+@app.post("/crm/contacto/marca")
+def crm_contacto_marca(
+    request: Request,
+    radicado_interno: str = Form(...),
+    contacto_id: int = Form(...),
+    tipo: str = Form(...),
+    valor: str = Form(...),
+    estado: str = Form(""),
+):
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                estado_n = str(estado or "").strip().upper()
+                if estado_n not in {"", "FUNCIONA", "NO_FUNCIONA"}:
+                    raise ValueError("Marca no válida")
+                if not estado_n:
+                    cur.execute(
+                        "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                        (int(contacto_id), str(tipo).upper(), str(valor)),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO crm_contacto_marcas
+                            (contacto_id, tipo, valor, estado, marcado_por, marcado_en)
+                        VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                        ON CONFLICT (contacto_id, tipo, valor) DO UPDATE
+                           SET estado=EXCLUDED.estado,
+                               marcado_por=EXCLUDED.marcado_por,
+                               marcado_en=CURRENT_TIMESTAMP
+                        """,
+                        (
+                            int(contacto_id),
+                            str(tipo).upper(),
+                            str(valor),
+                            estado_n,
+                            crm_service.nombre_usuario_sesion(request),
+                        ),
+                    )
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), mensaje="Marca de contacto guardada")
+    except Exception as exc:
+        print(f"[CRM] Error marcando contacto: {exc!r}", flush=True)
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), error="No fue posible guardar la marca")
+    finally:
+        conn.release()
+
+
+@app.post("/crm/nombre")
+def crm_nombre_visible(
+    request: Request,
+    radicado_interno: str = Form(...),
+    contacto_id: int = Form(...),
+    nombre_visible: str = Form(""),
+):
+    if str(getattr(request.state, "perfil_codigo", "") or "").upper() != "ADMIN":
+        return _redirect("/crm", error="Solo el administrador puede corregir el nombre visible")
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                texto = " ".join(str(nombre_visible or "").split())
+                if not texto:
+                    cur.execute("DELETE FROM crm_nombre_visible WHERE contacto_id=%s", (int(contacto_id),))
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO crm_nombre_visible (contacto_id, nombre_visible, actualizado_por, updated_at)
+                        VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+                        ON CONFLICT (contacto_id) DO UPDATE
+                           SET nombre_visible=EXCLUDED.nombre_visible,
+                               actualizado_por=EXCLUDED.actualizado_por,
+                               updated_at=CURRENT_TIMESTAMP
+                        """,
+                        (int(contacto_id), texto, crm_service.nombre_usuario_sesion(request)),
+                    )
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), mensaje="Nombre visible actualizado")
     finally:
         conn.release()
 
