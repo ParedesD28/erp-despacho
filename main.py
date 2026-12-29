@@ -2287,6 +2287,7 @@ def crm_acuerdo(
     dia_pago: int = Form(...),
     mes_inicio: str = Form(...),
     observaciones: str = Form(""),
+    meses_pago: list[str] = Form([]),
 ):
     conn = db.get_connection()
     try:
@@ -2302,6 +2303,7 @@ def crm_acuerdo(
                     dia_pago=dia_pago,
                     mes_inicio=mes_inicio,
                     observaciones=observaciones,
+                    meses_pago=meses_pago,
                 )
         return _redirect(
             "/crm",

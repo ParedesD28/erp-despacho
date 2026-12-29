@@ -72,6 +72,10 @@ class CrmEtiquetasTests(unittest.TestCase):
 
 
 class CrmCuotasTests(unittest.TestCase):
+    def test_genera_fechas_desde_meses_seleccionados(self):
+        fechas = crm_service.fechas_cuotas_meses(["2027-03", "2027-01", "2027-02"], 4)
+        self.assertEqual(fechas, [date(2027, 1, 4), date(2027, 2, 4), date(2027, 3, 4)])
+
     def test_genera_meses_y_respeta_fin_de_mes(self):
         fechas = crm_service.fechas_cuotas_mensuales("2027-01", 31, 3)
         self.assertEqual(
@@ -122,12 +126,18 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
 
     def test_ficha_reemplaza_promesa_por_boton_de_acuerdo(self):
         html = (ROOT / "templates" / "crm_cuenta.html").read_text(encoding="utf-8")
-        self.assertIn("🤝 Acuerdo de pago", html)
-        self.assertIn('action="/crm/acuerdo"', html)
-        self.assertIn('name="valor_acordado"', html)
-        self.assertIn('name="numero_cuotas"', html)
-        self.assertIn('name="dia_pago"', html)
-        self.assertIn('name="mes_inicio"', html)
+        modal = (ROOT / "templates" / "partials" / "modal_acuerdo_pago.html").read_text(encoding="utf-8")
+        venc = (ROOT / "templates" / "vencimientos.html").read_text(encoding="utf-8")
+        self.assertIn("Acuerdo de pago", html)
+        self.assertIn('partials/modal_acuerdo_pago.html', html)
+        self.assertIn('partials/modal_acuerdo_pago.html', venc)
+        self.assertIn("Registrar acuerdo de pago", modal)
+        self.assertIn('action="{{ acuerdo_action }}"', modal)
+        self.assertIn('name="valor_acordado"', modal)
+        self.assertIn('name="numero_cuotas"', modal)
+        self.assertIn('name="dia_pago"', modal)
+        self.assertIn('name="meses_pago"', (ROOT / "static" / "js" / "acuerdo_pago_modal.js").read_text(encoding="utf-8"))
+        self.assertIn("Vista previa de las cuotas", modal)
         self.assertNotIn("Promesa de pago", html)
         self.assertIn("No contactar", html)
         self.assertIn("Acuerdo por verificar", html)
@@ -135,8 +145,8 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn("Descargar PDF", html)
         self.assertIn("Auxiliar asignado", html)
         self.assertIn("Cancelar", html)
-        self.assertIn("ya tiene un acuerdo vigente", html)
-        self.assertIn("mes_inicio_default", html)
+        self.assertIn("ya tiene un acuerdo vigente", modal)
+        self.assertIn("Registrar acuerdo de pago", html)
 
     def test_rutas_crm_siguen_protegidas(self):
         auxiliar = permisos.permisos_de_perfil(permisos.PERFIL_AUXILIAR)

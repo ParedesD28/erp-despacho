@@ -393,6 +393,7 @@ def _crear_router_agenda() -> APIRouter:
                 contactos=contactos,
                 json_eventos=json.dumps(eventos, ensure_ascii=False, default=str),
                 contactos_json=json.dumps(contactos, ensure_ascii=False, default=str),
+                mes_inicio_default=date.today().strftime("%Y-%m"),
             )
         finally:
             conn.release()
@@ -401,7 +402,7 @@ def _crear_router_agenda() -> APIRouter:
     def agenda_guardar_acuerdo(
         request: Request,
         identificacion_deudor: str = Form(""),
-        fecha_compromiso: str = Form(...),
+        fecha_compromiso: str = Form(""),
         valor_acordado: float = Form(0.0),
         nombre_deudor: str = Form(""),
         telefono: str = Form(""),
@@ -411,6 +412,8 @@ def _crear_router_agenda() -> APIRouter:
         frecuencia: str = Form("MENSUAL"),
         radicado_interno: str | None = Form(None),
         obligacion_id: int | None = Form(None),
+        dia_pago: int | None = Form(None),
+        meses_pago: list[str] = Form([]),
     ):
         ident = str(identificacion_deudor or "").strip().split(" - ", 1)[0]
         if not ident:
@@ -421,6 +424,11 @@ def _crear_router_agenda() -> APIRouter:
                 destino,
                 error="Seleccione una persona del directorio de Contactos.",
             )
+        if not meses_pago and not str(fecha_compromiso or "").strip():
+            destino = "/vencimientos"
+            if radicado_interno:
+                destino = f"/expediente/{str(radicado_interno).strip()}"
+            return main._redirect(destino, error="Indique la fecha de la primera cuota.")
         ensure_schema()
         conn = None
         try:
@@ -455,7 +463,16 @@ def _crear_router_agenda() -> APIRouter:
                     total = round(float(valor_acordado or 0), 2)
                     if total <= 0:
                         raise ValueError("El valor del acuerdo debe ser mayor que cero")
-                    primera = date.fromisoformat(str(fecha_compromiso))
+                    fechas_elegidas = []
+                    if meses_pago:
+                        import crm_service
+                        fechas_elegidas = crm_service.fechas_cuotas_meses(meses_pago, int(dia_pago or 1))
+                        n = len(fechas_elegidas)
+                        primera = fechas_elegidas[0]
+                    else:
+                        if not str(fecha_compromiso or "").strip():
+                            raise ValueError("Indique la fecha de la primera cuota.")
+                        primera = date.fromisoformat(str(fecha_compromiso))
                     abogado_id = str(getattr(request.state, "user_id", "") or "") or None
                     if radicado_interno and not obligacion_id and _table_exists(cur, "proceso_obligaciones"):
                         cur.execute(
@@ -540,7 +557,9 @@ def _crear_router_agenda() -> APIRouter:
                         valor_cuota = cuota_base if numero < n else round(total - acumulado, 2)
                         if numero < n:
                             acumulado += valor_cuota
-                        if frecuencia == "SEMANAL":
+                        if fechas_elegidas:
+                            fecha_cuota = fechas_elegidas[numero - 1]
+                        elif frecuencia == "SEMANAL":
                             fecha_cuota = primera + timedelta(days=7 * (numero - 1))
                         elif frecuencia == "QUINCENAL":
                             fecha_cuota = primera + timedelta(days=15 * (numero - 1))

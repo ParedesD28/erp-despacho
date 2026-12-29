@@ -205,6 +205,31 @@ def fechas_cuotas_mensuales(mes_inicio: str, dia_pago: int, numero_cuotas: int) 
     return [_sumar_meses(primera, i) for i in range(n)]
 
 
+def fechas_cuotas_meses(meses_pago: list[str], dia_pago: int) -> list[date]:
+    dia = int(dia_pago)
+    if dia < 1 or dia > 31:
+        raise ValueError("El día de pago debe estar entre 1 y 31.")
+    vistos = []
+    for raw in meses_pago or []:
+        texto = str(raw or "").strip()
+        if not re.fullmatch(r"\d{4}-\d{2}", texto):
+            raise ValueError("Hay un mes de pago no válido.")
+        if texto not in vistos:
+            vistos.append(texto)
+    if not vistos:
+        raise ValueError("Seleccione los meses de pago.")
+    if len(vistos) > 120:
+        raise ValueError("El número de cuotas debe estar entre 1 y 120.")
+    vistos.sort()
+    fechas = []
+    for texto in vistos:
+        anio, mes = (int(x) for x in texto.split("-"))
+        if mes < 1 or mes > 12:
+            raise ValueError("Hay un mes de pago no válido.")
+        fechas.append(date(anio, mes, min(dia, monthrange(anio, mes)[1])))
+    return fechas
+
+
 def _table_exists(cur, name: str) -> bool:
     return expedientes_service._table_exists(cur, name)
 
@@ -1049,6 +1074,7 @@ def registrar_acuerdo(
     dia_pago: int,
     mes_inicio: str,
     observaciones: str = "",
+    meses_pago: list[str] | None = None,
 ) -> dict:
     cuenta = cargar_cuenta(cur, radicado)
     if not cuenta:
@@ -1074,7 +1100,12 @@ def registrar_acuerdo(
     total = round(float(valor_acordado or 0), 2)
     if total <= 0:
         raise ValueError("El valor del acuerdo debe ser mayor que cero.")
-    fechas = fechas_cuotas_mensuales(mes_inicio, dia_pago, numero_cuotas)
+    if meses_pago:
+        fechas = fechas_cuotas_meses(meses_pago, dia_pago)
+        if int(numero_cuotas or 0) != len(fechas):
+            raise ValueError("El número de cuotas debe coincidir con los meses seleccionados.")
+    else:
+        fechas = fechas_cuotas_mensuales(mes_inicio, dia_pago, numero_cuotas)
     n = len(fechas)
     primera = fechas[0]
 
