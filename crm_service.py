@@ -1062,7 +1062,7 @@ def registrar_acuerdo(
             INSERT INTO gestiones_crm
                 (radicado_interno, inmueble_id, obligacion_id, identificacion_deudor,
                  tipo_contacto, resumen, promesa_pago_fecha, usuario, estado)
-            VALUES (%s,%s,%s,%s,'Acuerdo Manual',%s,%s,%s,'ACTIVO')
+            VALUES (%s,%s,%s,%s,'Acuerdo Manual',%s,NULL,%s,'ACTIVO')
             """,
             (
                 cuenta.get("radicado_interno"),
@@ -1070,7 +1070,6 @@ def registrar_acuerdo(
                 cuenta.get("obligacion_id"),
                 ident_real,
                 resumen,
-                primera,
                 usuario,
             ),
         )
