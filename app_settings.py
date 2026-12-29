@@ -126,7 +126,7 @@ def _table_exists(cur) -> bool:
         """
         SELECT 1
         FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name = 'app_settings'
+        WHERE table_schema = current_schema() AND table_name = 'app_settings'
         LIMIT 1
         """
     )

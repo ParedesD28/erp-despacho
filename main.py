@@ -93,6 +93,45 @@ import tareas_router
 app = FastAPI(title="Gestión Judicial ERP", version="2.0.0")
 templates = Jinja2Templates(directory="templates")
 
+
+@app.middleware("http")
+async def _banner_modo_pruebas(request, call_next):
+    response = await call_next(request)
+    import modo_pruebas
+
+    if not modo_pruebas.activo():
+        return response
+    content_type = response.headers.get("content-type", "")
+    if "text/html" not in content_type:
+        return response
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk if isinstance(chunk, bytes) else chunk.encode("utf-8")
+    html = body.decode("utf-8", errors="replace")
+    if "banner-modo-pruebas" not in html:
+        marca = html.lower().find("<body")
+        if marca >= 0:
+            cierre = html.find(">", marca)
+            if cierre >= 0:
+                banner = (
+                    '<div id="banner-modo-pruebas" style="position:fixed;top:0;left:0;right:0;z-index:90;'
+                    "background:#b45309;color:#fff;text-align:center;font:700 13px/1.4 sans-serif;"
+                    'padding:8px 12px;">'
+                    + modo_pruebas.BANNER_TEXTO
+                    + '</div><style>body{padding-top:36px !important;}</style>'
+                )
+                html = html[: cierre + 1] + banner + html[cierre + 1 :]
+    from starlette.responses import Response
+
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(
+        content=html,
+        status_code=response.status_code,
+        headers=headers,
+        media_type=content_type.split(";")[0],
+    )
+
 import fechas_display
 
 fechas_display.instalar(
@@ -1613,7 +1652,7 @@ class HistorialInactivacionNoDisponible(RuntimeError):
 
 
 def _exigir_tabla_proceso_inactivaciones(cur) -> None:
-    cur.execute("SELECT to_regclass('public.proceso_inactivaciones') IS NOT NULL AS existe")
+    cur.execute("SELECT to_regclass('proceso_inactivaciones') IS NOT NULL AS existe")
     row = cur.fetchone()
     existe = first_value(row, "existe")
     if not existe:
@@ -1828,7 +1867,7 @@ def _ensure_crm_and_vencimientos_schema():
                     """
                     SELECT column_name
                     FROM information_schema.columns
-                    WHERE table_schema='public' AND table_name=%s
+                    WHERE table_schema=current_schema() AND table_name=%s
                     """,
                     (table,),
                 )

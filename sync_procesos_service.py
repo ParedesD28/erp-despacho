@@ -118,7 +118,7 @@ def _table_exists(cur, table: str) -> bool:
         """
         SELECT 1
         FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name = %s
+        WHERE table_schema = current_schema() AND table_name = %s
         LIMIT 1
         """,
         (table,),
@@ -131,7 +131,7 @@ def _cols(cur, table: str) -> set[str]:
         """
         SELECT column_name
         FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = %s
+        WHERE table_schema = current_schema() AND table_name = %s
         """,
         (table,),
     )
@@ -424,6 +424,22 @@ async def sincronizar_un_expediente(
     drive=None,
 ) -> dict:
     """Sincroniza un expediente. Retorna métricas; no propaga excepciones de negocio HTTP."""
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        modo_pruebas.simular(
+            "rama.sincronizar_expediente",
+            str(expediente.get("radicado_interno") or ""),
+        )
+        return {
+            "ok": True,
+            "modo_pruebas": True,
+            "radicado_interno": str(expediente.get("radicado_interno") or ""),
+            "nuevas": 0,
+            "alertas": 0,
+            "docs_ok": 0,
+            "docs_fail": 0,
+        }
     radicado_interno = str(expediente.get("radicado_interno") or "").strip()
     radicado_rama = normalizar_radicado_rama(expediente.get("radicado_rama"))
     nuevas = 0
@@ -526,6 +542,11 @@ async def sincronizar_expedientes_activos(db_session=None) -> dict:
     `db.get_connection()` / psycopg2, no SQLAlchemy Session.
     """
     _ = db_session
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        modo_pruebas.simular("rama.sincronizar_activos", "cron o sync masiva omitida")
+        return {"ok": True, "modo_pruebas": True, "expedientes": 0, "nuevas": 0}
     from external_legal_client import LegalAPIClient
 
     started = datetime.utcnow().isoformat() + "Z"

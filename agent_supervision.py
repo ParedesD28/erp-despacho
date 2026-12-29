@@ -67,6 +67,11 @@ def _proxy(method, path, *, json=None, params=None):
         }, 503
     if origen == "heredada":
         m2m_keys.note_legacy_use(m2m_keys.PURPOSE_SUPERVISION)
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        modo_pruebas.simular("whatsapp.supervision", f"{method} {path}")
+        return {"status": "ok", "modo_pruebas": True, "simulado": True}, 200
     try:
         response = requests.request(
             method,
@@ -630,6 +635,11 @@ def _disparar_webhook_ia(evento: str, payload: dict) -> None:
     """Webhook opcional (Slack/Zapier/n8n). No bloquea la respuesta al usuario."""
     url = (os.getenv("SUPERVISION_IA_WEBHOOK_URL") or "").strip()
     if not url:
+        return
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        modo_pruebas.simular("whatsapp.webhook", evento)
         return
     body = {
         "evento": evento,

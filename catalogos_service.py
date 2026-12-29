@@ -123,7 +123,7 @@ def listar_unidades_conjunto(cur, conjunto_id: int) -> list[dict[str, Any]]:
     cur.execute(
         """
         SELECT 1 FROM information_schema.columns
-        WHERE table_schema='public' AND table_name='inmuebles_ph' AND column_name='estado'
+        WHERE table_schema=current_schema() AND table_name='inmuebles_ph' AND column_name='estado'
         """
     )
     estado_sql = ", COALESCE(i.estado, 'ACTIVO') AS estado" if cur.fetchone() else ", 'ACTIVO' AS estado"

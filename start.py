@@ -79,6 +79,13 @@ if __name__ == "__main__":
     # El pool de PostgreSQL sigue siendo perezoso; esta llamada solo instala
     # la capa de acceso, no fuerza una conexión contra Neon.
     db.install_psycopg2_pool()
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        log_msg(
+            "🧪 [MODO PRUEBAS]",
+            f"Esquema {modo_pruebas.esquema()}; public no se usa para escrituras",
+        )
 
     # Bloquea el despliegue (Render conserva la versión anterior) si hay
     # migraciones pendientes o rotas. Ver MIGRATIONS_MODE en migrate.py.

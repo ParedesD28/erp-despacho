@@ -44,7 +44,7 @@ def _columns(cur, table: str) -> set[str]:
         """
         SELECT column_name
         FROM information_schema.columns
-        WHERE table_schema='public' AND table_name=%s
+        WHERE table_schema=current_schema() AND table_name=%s
         """,
         (table,),
     )
@@ -60,7 +60,7 @@ def _table_exists(cur, table: str) -> bool:
     cur.execute(
         """
         SELECT 1 AS ok FROM information_schema.tables
-        WHERE table_schema='public' AND table_name=%s
+        WHERE table_schema=current_schema() AND table_name=%s
         LIMIT 1
         """,
         (table,),

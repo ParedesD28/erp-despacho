@@ -71,7 +71,20 @@ def _connect(dsn: str | None = None):
     dsn = dsn or os.getenv("DATABASE_URL")
     if not dsn:
         raise MigrationError("DATABASE_URL no está configurada")
-    return psycopg2.connect(dsn, connect_timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "15")))
+    conn = psycopg2.connect(dsn, connect_timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "15")))
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        schema = modo_pruebas.esquema()
+        with conn.cursor() as cur:
+            cur.execute("SELECT set_config('search_path', %s, false)", (schema,))
+            cur.execute("SELECT current_schema()")
+            actual = cur.fetchone()[0]
+        conn.commit()
+        if actual != schema:
+            conn.close()
+            raise MigrationError(f"Modo pruebas: no se pudo fijar el esquema {schema}")
+    return conn
 
 
 def _ensure_tracker(conn, *, commit: bool = True) -> None:
@@ -95,17 +108,26 @@ def _applied(conn) -> dict[str, str | None]:
         return {row[0]: row[1] for row in cur.fetchall()}
 
 
+def _schema_actual() -> str:
+    import db
+
+    return db.esquema_catalogo()
+
+
 def _is_empty_db(conn) -> bool:
+    schema = _schema_actual()
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT to_regclass('public.procesos') IS NULL AND to_regclass('public.contactos') IS NULL"
+            "SELECT to_regclass(%s) IS NULL AND to_regclass(%s) IS NULL",
+            (f"{schema}.procesos", f"{schema}.contactos"),
         )
         return bool(cur.fetchone()[0])
 
 
 def _tracker_exists(conn) -> bool:
+    schema = _schema_actual()
     with conn.cursor() as cur:
-        cur.execute("SELECT to_regclass('public.schema_migrations') IS NOT NULL")
+        cur.execute("SELECT to_regclass(%s) IS NOT NULL", (f"{schema}.schema_migrations",))
         return bool(cur.fetchone()[0])
 
 
@@ -143,7 +165,7 @@ def status(conn=None, migrations: list[Migration] | None = None) -> dict:
             with conn.cursor() as cur:
                 cur.execute(
                     "SELECT column_name FROM information_schema.columns "
-                    "WHERE table_schema='public' AND table_name='schema_migrations'"
+                    "WHERE table_schema=current_schema() AND table_name='schema_migrations'"
                 )
                 cols = {r[0] for r in cur.fetchall()}
                 if "checksum" in cols:
@@ -202,7 +224,10 @@ def _apply_baseline(conn, *, dry_run: bool) -> None:
     try:
         with conn.cursor() as cur:
             cur.execute(BASELINE_FILE.read_text(encoding="utf-8"))
-            cur.execute("SELECT pg_catalog.set_config('search_path', 'public', false)")
+            cur.execute(
+                "SELECT pg_catalog.set_config('search_path', %s, false)",
+                (_schema_actual(),),
+            )
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -239,6 +264,13 @@ def apply_pending(
         try:
             migrations = migrations if migrations is not None else discover()
             empty = _is_empty_db(conn)
+            import modo_pruebas
+
+            if modo_pruebas.activo() and empty:
+                raise MigrationError(
+                    "Modo pruebas: el esquema de pruebas está vacío. "
+                    "Ejecute scripts/crear_esquema_pruebas.py; no se aplica el baseline sobre public."
+                )
             if empty and not (_tracker_exists(conn) and BASELINE_VERSION in _applied_safe(conn)):
                 log(f"[MIGRATE] BD vacía: aplicando baseline {BASELINE_VERSION}")
                 _apply_baseline(conn, dry_run=dry_run)

@@ -80,7 +80,7 @@ def _columns(cur, table: str) -> set[str]:
         """
         SELECT column_name
         FROM information_schema.columns
-        WHERE table_schema='public' AND table_name=%s
+        WHERE table_schema=current_schema() AND table_name=%s
         """,
         (table,),
     )
@@ -120,7 +120,7 @@ def verify() -> None:
                     """
                     SELECT 1
                     FROM pg_indexes
-                    WHERE schemaname='public' AND indexname=%s
+                    WHERE schemaname=current_schema() AND indexname=%s
                     LIMIT 1
                     """,
                     (index_name,),

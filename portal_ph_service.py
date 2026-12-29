@@ -15,7 +15,7 @@ def _table_exists(cur, table: str) -> bool:
         """
         SELECT 1
         FROM information_schema.tables
-        WHERE table_schema='public' AND table_name=%s
+        WHERE table_schema=current_schema() AND table_name=%s
         LIMIT 1
         """,
         (table,),

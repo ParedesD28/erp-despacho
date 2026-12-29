@@ -85,7 +85,7 @@ def _ensure_sms_schema() -> None:
                     """
                     SELECT column_name
                     FROM information_schema.columns
-                    WHERE table_schema='public' AND table_name=%s
+                    WHERE table_schema=current_schema() AND table_name=%s
                     """,
                     (table,),
                 )
@@ -324,7 +324,7 @@ def _columnas_existentes_crm(cur) -> Set[str]:
         """
         SELECT column_name
         FROM information_schema.columns
-        WHERE table_name='gestiones_crm' AND table_schema='public';
+        WHERE table_name='gestiones_crm' AND table_schema=current_schema();
         """
     )
     return names_set(cur.fetchall(), "column_name")
@@ -1158,6 +1158,11 @@ def api_obtener_pendientes(
 ):
     """El Worker Android reclama mensajes exclusivos y recibe processing_token."""
     _autenticar_bearer(authorization)
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        modo_pruebas.simular("sms.pendientes", "no se entregan mensajes al worker Android")
+        return JSONResponse({"status": "ok", "mensajes": [], "modo_pruebas": True})
     es_habil, motivo = validar_horario_ley_2300()
     if not es_habil:
         return JSONResponse(

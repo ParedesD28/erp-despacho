@@ -61,6 +61,20 @@ async def cron_sync_rama(request: Request, background_tasks: BackgroundTasks):
     if denied is not None:
         return denied
 
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        modo_pruebas.simular("cron.sync-rama", "no se consulta la Rama ni se escriben actuaciones")
+        return JSONResponse(
+            {
+                "accepted": True,
+                "job": "sync-rama",
+                "modo_pruebas": True,
+                "message": "Sincronización simulada; no se consultó la Rama Judicial",
+            },
+            status_code=202,
+        )
+
     background_tasks.add_task(_run_sync_background)
     log_msg("📥 [SYNC RAMA CRON]", "Job aceptado (202)")
     return JSONResponse(

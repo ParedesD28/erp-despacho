@@ -623,6 +623,33 @@ class PooledConnection:
 # ADQUISICIÓN
 # =============================================================================
 
+def esquema_catalogo() -> str:
+    """Esquema cuyas tablas ve esta conexión: public, o DB_SCHEMA en modo pruebas."""
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        return modo_pruebas.esquema()
+    return "public"
+
+
+def _fijar_esquema_pruebas(conn) -> None:
+    import modo_pruebas
+
+    if not modo_pruebas.activo():
+        return
+    schema = modo_pruebas.esquema()
+    with conn.cursor() as cur:
+        cur.execute("SELECT set_config('search_path', %s, false)", (schema,))
+        cur.execute("SELECT current_schema(), current_setting('search_path')")
+        actual, path = cur.fetchone()
+    conn.commit()
+    path_parts = [p.strip().strip('"') for p in str(path or "").split(",") if p.strip()]
+    if actual != schema or "public" in path_parts or path_parts != [schema]:
+        raise RuntimeError(
+            f"Modo pruebas: search_path quedó en {path!r} (schema {actual!r}); se exige solo {schema}"
+        )
+
+
 def get_connection() -> PooledConnection:
 
     inicio = time.monotonic()
@@ -728,6 +755,7 @@ def get_connection() -> PooledConnection:
         try:
 
             if _is_valid_connection(raw):
+                _fijar_esquema_pruebas(raw)
 
                 _log(
                     "✅ [DB]",
