@@ -9,7 +9,7 @@
             <span class="mx-1">/</span> {{ cuenta.etiqueta }}
         </div>
         <form method="GET" action="/crm" class="flex-1 max-w-xl">
-            <input type="search" name="q" placeholder="Buscar por cédula, nombre, unidad, conjunto o radicado"
+            <input type="search" name="q" placeholder="Buscar por cédula, nombre, unidad, conjunto, acreedor, obligación o radicado"
                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
         </form>
     </div>
@@ -17,7 +17,7 @@
     <header class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
         <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div>
-                <p class="text-xs font-bold text-blue-600">{{ cuenta.conjunto_nombre or 'Sin conjunto' }}</p>
+                <p class="text-xs font-bold text-blue-600">{% if cuenta.conjunto_nombre %}{{ cuenta.conjunto_nombre }}{% elif cuenta.acreedor_nombre %}{{ cuenta.acreedor_nombre }}{% if cuenta.tipo_obligacion_nombre %} · {{ cuenta.tipo_obligacion_nombre }}{% endif %}{% if cuenta.numero_obligacion %} {{ cuenta.numero_obligacion }}{% endif %}{% else %}{{ cuenta.tipo_obligacion_nombre or 'Cuenta de cobro' }}{% endif %}</p>
                 <h1 class="text-2xl font-black text-slate-900 mt-1 break-words">{{ cuenta.etiqueta }}</h1>
                 <p class="text-sm text-slate-600 mt-1">{{ cuenta.deudor_nombre or 'Sin deudor' }} · C.C. {{ cuenta.deudor_identificacion or '—' }}</p>
                 <p class="text-xs text-slate-500 mt-1">Auxiliar asignado: <span class="font-bold text-slate-800">{{ cuenta.auxiliar_nombre or 'Sin asignar' }}</span></p>

@@ -28,6 +28,10 @@ MARCADORES = (
     "cedula",
     "conjunto",
     "unidad",
+    "acreedor",
+    "concepto",
+    "tipo_obligacion",
+    "numero_obligacion",
     "radicado",
     "radicado_interno",
     "radicado_rama",
@@ -86,6 +90,15 @@ def contexto_acuerdo(cuenta: dict) -> dict:
         "cedula": str(cuenta.get("deudor_identificacion") or acuerdo.get("identificacion_deudor") or "").split("|")[0].strip(),
         "conjunto": cuenta.get("conjunto_nombre") or "",
         "unidad": cuenta.get("torre_apto") or "",
+        "acreedor": cuenta.get("acreedor_nombre") or "",
+        "tipo_obligacion": cuenta.get("tipo_obligacion_nombre") or "",
+        "numero_obligacion": cuenta.get("numero_obligacion") or "",
+        "concepto": " · ".join(
+            x for x in (
+                str(cuenta.get("tipo_obligacion_nombre") or "").strip(),
+                str(cuenta.get("numero_obligacion") or "").strip(),
+            ) if x
+        ),
         "radicado": radicado_rama or radicado_interno,
         "radicado_interno": radicado_interno,
         "radicado_rama": radicado_rama,
@@ -136,15 +149,23 @@ def render_pdf(contexto: dict) -> io.BytesIO:
         Paragraph(f"<b>Fecha del acuerdo:</b> {contexto.get('fecha_acuerdo') or '—'}", cuerpo),
         Paragraph(f"<b>Deudor:</b> {contexto.get('deudor') or '—'}", cuerpo),
         Paragraph(f"<b>Cédula:</b> {contexto.get('cedula') or '—'}", cuerpo),
-        Paragraph(f"<b>Conjunto:</b> {contexto.get('conjunto') or '—'}", cuerpo),
-        Paragraph(f"<b>Unidad:</b> {contexto.get('unidad') or '—'}", cuerpo),
+        Paragraph(f"<b>Acreedor:</b> {contexto.get('acreedor') or '—'}", cuerpo),
+        Paragraph(f"<b>Concepto:</b> {contexto.get('concepto') or '—'}", cuerpo),
         Paragraph(f"<b>Radicado:</b> {contexto.get('radicado') or '—'}", cuerpo),
+    ]
+    if contexto.get("conjunto"):
+        story.append(Paragraph(f"<b>Conjunto:</b> {contexto.get('conjunto')}", cuerpo))
+    if contexto.get("unidad"):
+        story.append(Paragraph(f"<b>Unidad:</b> {contexto.get('unidad')}", cuerpo))
+    story.extend(
+        [
         Paragraph(f"<b>Valor del acuerdo:</b> {contexto.get('valor_acuerdo') or '—'}", cuerpo),
         Paragraph(f"<b>Número de cuotas:</b> {contexto.get('numero_cuotas') or '—'}", cuerpo),
         Paragraph(f"<b>Día de pago:</b> {contexto.get('dia_pago') or '—'}", cuerpo),
         Spacer(1, 8),
         Paragraph("<b>Cuotas</b>", cuerpo),
-    ]
+        ]
+    )
     data = [["Cuota", "Fecha", "Valor"]]
     for cuota in contexto.get("cuotas") or []:
         data.append([str(cuota.get("numero") or ""), cuota.get("fecha") or "", cuota.get("valor") or ""])

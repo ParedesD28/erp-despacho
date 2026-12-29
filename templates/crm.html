@@ -5,7 +5,7 @@
         <div>
             <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Gestión de cartera</p>
             <h1 class="text-2xl font-bold text-slate-900">CRM</h1>
-            <p class="text-sm text-slate-500 mt-1">Cuentas de propiedad horizontal · {{ hoy|fecha }}</p>
+            <p class="text-sm text-slate-500 mt-1">Cuentas de cartera · {{ hoy|fecha }}</p>
         </div>
         <a href="/acuerdos" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs">
             <i data-lucide="handshake" class="w-4 h-4"></i>
@@ -16,13 +16,13 @@
     <form method="GET" action="/crm" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 lg:grid-cols-12 gap-3">
         <div class="lg:col-span-6">
             <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Buscar cuenta</label>
-            <input type="search" name="q" value="{{ q or '' }}" placeholder="Cédula, nombre, unidad (torre-apto.), conjunto o radicado"
+            <input type="search" name="q" value="{{ q or '' }}" placeholder="Cédula, nombre, unidad, conjunto, acreedor, obligación o radicado"
                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
         </div>
         <div class="lg:col-span-3">
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Conjunto</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Conjunto, si aplica</label>
             <select name="conjunto_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">
-                <option value="">Todos los conjuntos</option>
+                <option value="">Todos</option>
                 {% for c in conjuntos %}
                 <option value="{{ c.id }}" {% if conjunto_id and conjunto_id|int == c.id|int %}selected{% endif %}>{{ c.nombre }}</option>
                 {% endfor %}

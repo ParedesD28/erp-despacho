@@ -49,6 +49,21 @@ class CrmEtiquetasTests(unittest.TestCase):
         self.assertIn("2-304", etiqueta)
         self.assertIn("EXP-0921", etiqueta)
 
+    def test_cuenta_sin_inmueble_usa_acreedor_y_obligacion(self):
+        etiqueta = crm_service.etiqueta_cuenta(
+            "Ana Ejemplo Ríos",
+            acreedor="Comercial Andina S.A.S.",
+            tipo_obligacion="Pagaré",
+            numero_obligacion="45821",
+            radicado="EXP-0200",
+        )
+        self.assertEqual(
+            etiqueta,
+            "Ana Ejemplo Ríos (Comercial Andina S.A.S. · Pagaré 45821 · EXP-0200)",
+        )
+        self.assertNotIn("conjunto", etiqueta.casefold())
+        self.assertNotIn("Sin conjunto", etiqueta)
+
     def test_automatizaciones_se_rotulan_sistema(self):
         self.assertEqual(crm_service.rotulo_usuario("SISTEMA_SMS"), "Sistema")
         self.assertEqual(crm_service.rotulo_usuario("Bot Claude"), "Sistema")
@@ -96,7 +111,10 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         html = (ROOT / "templates" / "crm.html").read_text(encoding="utf-8")
         self.assertIn('name="q"', html)
         self.assertIn("Cédula, nombre, unidad", html)
-        self.assertIn("Todos los conjuntos", html)
+        self.assertIn("acreedor, obligación o radicado", html)
+        self.assertNotIn("Cuentas de propiedad horizontal", html)
+        self.assertIn(">Todos</option>", html)
+        self.assertIn("Conjunto, si aplica", html)
         self.assertNotIn("Seleccione un conjunto...", html)
         self.assertIn("c.etiqueta", html)
         self.assertIn("Mis cuentas", html)
@@ -155,7 +173,7 @@ class AcuerdoExportTests(unittest.TestCase):
 
     def test_marcadores_documentados_existen_en_plantilla(self):
         texto = (ROOT / "templates" / "docs" / "acuerdo_pago_marcadores.txt").read_text(encoding="utf-8")
-        for clave in ("deudor", "cedula", "conjunto", "unidad", "radicado", "valor_acuerdo", "numero_cuotas", "dia_pago", "fecha_acuerdo"):
+        for clave in ("deudor", "cedula", "acreedor", "concepto", "conjunto", "unidad", "radicado", "valor_acuerdo", "numero_cuotas", "dia_pago", "fecha_acuerdo"):
             self.assertIn(clave, texto)
         self.assertTrue((ROOT / "templates" / "docs" / "acuerdo_pago.docx").is_file())
 
@@ -174,6 +192,37 @@ class AcuerdoExportTests(unittest.TestCase):
         self.assertIn("Carlos Marino Fuentes Bermúdez", texto)
         self.assertIn("EXP-0033", texto)
         self.assertNotIn("{{ deudor }}", texto)
+
+    def test_exporta_acuerdo_sin_inmueble_con_acreedor_y_concepto(self):
+        cuenta = self._cuenta()
+        cuenta.update(
+            {
+                "deudor_nombre": "Ana Ejemplo Ríos",
+                "deudor_identificacion": "52111222",
+                "conjunto_nombre": "",
+                "torre_apto": "",
+                "acreedor_nombre": "Comercial Andina S.A.S.",
+                "tipo_obligacion_nombre": "Pagaré",
+                "numero_obligacion": "45821",
+                "radicado_interno": "EXP-0200",
+            }
+        )
+        contexto = acuerdo_export.contexto_acuerdo(cuenta)
+        self.assertEqual(contexto["acreedor"], "Comercial Andina S.A.S.")
+        self.assertEqual(contexto["concepto"], "Pagaré · 45821")
+        self.assertEqual(contexto["conjunto"], "")
+        self.assertEqual(contexto["unidad"], "")
+        docx = acuerdo_export.render_docx(contexto)
+        pdf = acuerdo_export.render_pdf(contexto)
+        self.assertTrue(pdf.getvalue().startswith(b"%PDF"))
+        from docx import Document
+        docx.seek(0)
+        texto = "\n".join(p.text for p in Document(docx).paragraphs)
+        self.assertIn("Comercial Andina S.A.S.", texto)
+        self.assertIn("Pagaré · 45821", texto)
+        self.assertNotIn("Conjunto:", texto)
+        self.assertNotIn("Unidad:", texto)
+        self.assertNotIn("{{ acreedor }}", texto)
 
 
 if __name__ == "__main__":

@@ -113,6 +113,9 @@ def nomenclatura_cuenta(
     conjunto: Any = None,
     torre_apto: Any = None,
     radicado: Any = None,
+    acreedor: Any = None,
+    tipo_obligacion: Any = None,
+    numero_obligacion: Any = None,
 ) -> str:
     partes = []
     corto = conjunto_corto(conjunto)
@@ -123,6 +126,18 @@ def nomenclatura_cuenta(
         partes.append(corto)
     elif unidad:
         partes.append(unidad)
+    else:
+        acreedor_n = " ".join(str(acreedor or "").split())
+        if acreedor_n:
+            partes.append(acreedor_n)
+        tipo = " ".join(str(tipo_obligacion or "").split())
+        numero = " ".join(str(numero_obligacion or "").split())
+        if tipo and numero:
+            partes.append(f"{tipo} {numero}")
+        elif tipo:
+            partes.append(tipo)
+        elif numero:
+            partes.append(numero)
     rid = str(radicado or "").strip()
     if rid:
         partes.append(rid)
@@ -135,12 +150,34 @@ def etiqueta_cuenta(
     conjunto: Any = None,
     torre_apto: Any = None,
     radicado: Any = None,
+    acreedor: Any = None,
+    tipo_obligacion: Any = None,
+    numero_obligacion: Any = None,
 ) -> str:
     deudor = " ".join(str(nombre or "").split()) or "Sin nombre"
-    nomen = nomenclatura_cuenta(conjunto=conjunto, torre_apto=torre_apto, radicado=radicado)
+    nomen = nomenclatura_cuenta(
+        conjunto=conjunto,
+        torre_apto=torre_apto,
+        radicado=radicado,
+        acreedor=acreedor,
+        tipo_obligacion=tipo_obligacion,
+        numero_obligacion=numero_obligacion,
+    )
     if nomen:
         return f"{deudor} ({nomen})"
     return deudor
+
+
+def _etiqueta_de_fila(fila: dict) -> str:
+    return etiqueta_cuenta(
+        fila.get("deudor_nombre"),
+        conjunto=fila.get("conjunto_nombre"),
+        torre_apto=fila.get("torre_apto"),
+        radicado=fila.get("radicado_interno"),
+        acreedor=fila.get("acreedor_nombre"),
+        tipo_obligacion=fila.get("tipo_obligacion_nombre") or fila.get("tipo_obligacion"),
+        numero_obligacion=fila.get("numero_obligacion"),
+    )
 
 
 def _sumar_meses(fecha: date, meses: int) -> date:
@@ -383,8 +420,25 @@ def _saldo_lista(cur, obligacion_id: Optional[int], inmueble_id: Optional[int]) 
     return None
 
 
-def _mora_dias(cur, inmueble_id: Optional[int], hoy: date) -> int:
+def _fecha_simple(valor: Any) -> Optional[date]:
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    texto = str(valor or "").strip()[:10]
+    if not texto:
+        return None
+    try:
+        return date.fromisoformat(texto)
+    except ValueError:
+        return None
+
+
+def _mora_dias(cur, inmueble_id: Optional[int], hoy: date, fecha_exigibilidad: Any = None) -> int:
     if not inmueble_id or not _table_exists(cur, "expensas_ph"):
+        inicio = _fecha_simple(fecha_exigibilidad)
+        if inicio and inicio < hoy:
+            return (hoy - inicio).days
         return 0
     cur.execute(
         """
@@ -476,12 +530,16 @@ def _sql_cuentas_base(cur=None) -> str:
             p.naturaleza,
             p.estado,
             p.inmueble_id,
-            COALESCE(tit.nombre, dem.nombres, '') AS deudor_nombre,
-            COALESCE(tit.identificacion, dem.identificaciones, '') AS deudor_identificacion,
+            COALESCE(tit.nombre, deu.nombre, dem.nombres, '') AS deudor_nombre,
+            COALESCE(tit.identificacion, deu.identificacion, dem.identificaciones, '') AS deudor_identificacion,
             pob.obligacion_id,
             i.conjunto_id,
             COALESCE(cr.nombre, i.conjunto_residencial, '') AS conjunto_nombre,
             i.torre_apto,
+            COALESCE(acr.nombre, demte.nombre, '') AS acreedor_nombre,
+            COALESCE(tob.nombre, o.tipo_titulo, '') AS tipo_obligacion_nombre,
+            COALESCE(o.numero_documento, '') AS numero_obligacion,
+            o.fecha_exigibilidad,
             {asignacion_select}
         FROM procesos p
         LEFT JOIN inmuebles_ph i ON i.id=p.inmueble_id
@@ -494,6 +552,27 @@ def _sql_cuentas_base(cur=None) -> str:
             ORDER BY po.es_principal DESC, po.id
             LIMIT 1
         ) pob ON TRUE
+        LEFT JOIN obligaciones o ON o.id=pob.obligacion_id
+        LEFT JOIN tipos_obligacion tob ON tob.id=o.tipo_obligacion_id
+        LEFT JOIN contactos acr ON acr.id=o.acreedor_contacto_id
+        LEFT JOIN LATERAL (
+            SELECT c.nombre, c.identificacion
+            FROM obligacion_partes op
+            JOIN contactos c ON c.id=op.contacto_id
+            WHERE op.obligacion_id=pob.obligacion_id
+              AND op.rol='DEUDOR'
+            ORDER BY op.es_principal DESC, c.nombre
+            LIMIT 1
+        ) deu ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT c.nombre
+            FROM proceso_partes pp
+            JOIN contactos c ON c.id=pp.contacto_id
+            WHERE pp.radicado_interno=p.radicado_interno
+              AND UPPER(pp.rol)='DEMANDANTE'
+            ORDER BY pp.es_principal DESC, c.nombre
+            LIMIT 1
+        ) demte ON TRUE
         LEFT JOIN LATERAL (
             SELECT c.nombre, c.identificacion
             FROM inmueble_propietarios ip
@@ -526,6 +605,9 @@ def _coincide_busqueda(cuenta: dict, q: str) -> bool:
         cuenta.get("deudor_identificacion"),
         cuenta.get("torre_apto"),
         cuenta.get("conjunto_nombre"),
+        cuenta.get("acreedor_nombre"),
+        cuenta.get("tipo_obligacion_nombre"),
+        cuenta.get("numero_obligacion"),
         cuenta.get("radicado_interno"),
         cuenta.get("radicado_rama"),
         cuenta.get("etiqueta"),
@@ -568,12 +650,7 @@ def listar_cuentas(
                 continue
         nombre = str(fila.get("deudor_nombre") or "").split("|")[0].strip()
         fila["deudor_nombre"] = nombre
-        fila["etiqueta"] = etiqueta_cuenta(
-            nombre,
-            conjunto=fila.get("conjunto_nombre"),
-            torre_apto=fila.get("torre_apto"),
-            radicado=fila.get("radicado_interno"),
-        )
+        fila["etiqueta"] = _etiqueta_de_fila(fila)
         if not _coincide_busqueda(fila, q):
             continue
 
@@ -600,7 +677,7 @@ def listar_cuentas(
         fila.update(
             {
                 "saldo": saldo,
-                "mora_dias": _mora_dias(cur, inmueble_id, hoy),
+                "mora_dias": _mora_dias(cur, inmueble_id, hoy, fila.get("fecha_exigibilidad")),
                 "estado_cuenta": estado_info,
                 "ultima_gestion": ultima,
                 "no_contactar": banderas["no_contactar"],
@@ -671,6 +748,19 @@ def _propietarios(cur, cuenta: dict) -> list[dict]:
             ORDER BY ip.es_principal DESC, c.nombre ASC
             """,
             (int(inmueble_id),),
+        )
+        propietarios = [dict(r) for r in cur.fetchall()]
+    if not propietarios and cuenta.get("obligacion_id"):
+        cur.execute(
+            """
+            SELECT c.id, c.identificacion, c.nombre, c.telefono, c.email, op.es_principal
+            FROM obligacion_partes op
+            JOIN contactos c ON c.id=op.contacto_id
+            WHERE op.obligacion_id=%s
+              AND op.rol='DEUDOR'
+            ORDER BY op.es_principal DESC, c.nombre ASC
+            """,
+            (int(cuenta["obligacion_id"]),),
         )
         propietarios = [dict(r) for r in cur.fetchall()]
     if not propietarios and cuenta.get("radicado_interno"):
@@ -822,22 +912,12 @@ def cargar_cuenta(cur, radicado: str) -> Optional[dict]:
     cuenta = dict(row)
     nombre = str(cuenta.get("deudor_nombre") or "").split("|")[0].strip()
     cuenta["deudor_nombre"] = nombre
-    cuenta["etiqueta"] = etiqueta_cuenta(
-        nombre,
-        conjunto=cuenta.get("conjunto_nombre"),
-        torre_apto=cuenta.get("torre_apto"),
-        radicado=cuenta.get("radicado_interno"),
-    )
+    cuenta["etiqueta"] = _etiqueta_de_fila(cuenta)
     propietarios = _propietarios(cur, cuenta)
     if propietarios and not cuenta.get("deudor_nombre"):
         cuenta["deudor_nombre"] = propietarios[0].get("nombre") or ""
         cuenta["deudor_identificacion"] = propietarios[0].get("identificacion") or ""
-        cuenta["etiqueta"] = etiqueta_cuenta(
-            cuenta["deudor_nombre"],
-            conjunto=cuenta.get("conjunto_nombre"),
-            torre_apto=cuenta.get("torre_apto"),
-            radicado=cuenta.get("radicado_interno"),
-        )
+        cuenta["etiqueta"] = _etiqueta_de_fila(cuenta)
     hoy = hoy_colombia()
     ultima = _ultima_gestion(cur, rid, cuenta.get("obligacion_id"), cuenta.get("inmueble_id"))
     acuerdo = _acuerdo_cuenta(
@@ -878,7 +958,12 @@ def cargar_cuenta(cur, radicado: str) -> Optional[dict]:
             "propietarios": propietarios,
             "historial": _historial(cur, cuenta),
             "saldo": saldo,
-            "mora_dias": _mora_dias(cur, cuenta.get("inmueble_id"), hoy),
+            "mora_dias": _mora_dias(
+                cur,
+                cuenta.get("inmueble_id"),
+                hoy,
+                cuenta.get("fecha_exigibilidad"),
+            ),
             "estado_cuenta": estado_info,
             "banderas": _banderas(cur, rid),
             "acuerdo": acuerdo,

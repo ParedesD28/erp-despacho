@@ -12,8 +12,12 @@ Marcadores simples
 ------------------
 {{ deudor }}             Nombre del deudor
 {{ cedula }}             Cédula o identificación
-{{ conjunto }}           Nombre del conjunto
-{{ unidad }}             Torre / apartamento / nomenclatura
+{{ acreedor }}           Nombre del acreedor o cliente
+{{ concepto }}           Tipo y número de la obligación, si existen
+{{ tipo_obligacion }}    Tipo de obligación (pagaré, factura, cuotas, etc.)
+{{ numero_obligacion }}  Número o referencia de la obligación
+{{ conjunto }}           Nombre del conjunto, vacío si no aplica
+{{ unidad }}             Torre / apartamento, vacío si no aplica
 {{ radicado }}           Radicado Rama si existe; si no, radicado interno
 {{ radicado_interno }}   Radicado interno del ERP (EXP-...)
 {{ radicado_rama }}      Radicado judicial, vacío si no hay
