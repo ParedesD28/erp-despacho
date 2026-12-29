@@ -436,7 +436,7 @@ async def registrar_acuerdo_bot(request: Request):
                           WHERE po.obligacion_id=%s
                           ORDER BY po.es_principal DESC,po.id
                           LIMIT 1),
-                        %s,%s,%s,'WhatsApp IA - Acuerdo',%s,%s,'Bot Claude','ACTIVO'
+                        %s,%s,%s,'WhatsApp IA - Acuerdo',%s,%s,'Sistema','ACTIVO'
                     )
                     """,
                     (

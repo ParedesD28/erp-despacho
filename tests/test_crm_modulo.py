@@ -1,0 +1,177 @@
+"""CRM: nombres, búsqueda, estados, cuotas y rótulos de usuario."""
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+os.environ.setdefault(
+    "ERP_SESSION_SECRET",
+    "ci-dummy-secret-not-used-in-production-000000",
+)
+
+import acuerdo_export
+import crm_service
+import permisos
+
+
+class CrmEtiquetasTests(unittest.TestCase):
+    def test_nombre_con_nomenclatura_entre_parentesis(self):
+        etiqueta = crm_service.etiqueta_cuenta(
+            "Carlos Marino Fuentes Bermúdez",
+            conjunto="Mirador",
+            torre_apto="2-33",
+            radicado="EXP-0033",
+        )
+        self.assertEqual(
+            etiqueta,
+            "Carlos Marino Fuentes Bermúdez (Mirador 2-33 · EXP-0033)",
+        )
+
+    def test_conjunto_largo_se_acorta_sin_perder_unidad(self):
+        corto = crm_service.conjunto_corto(
+            "UNIDAD RESIDENCIAL LOS ALCÁZARES PROPIEDAD HORIZONTAL"
+        )
+        self.assertIn("ALC", corto.upper())
+        etiqueta = crm_service.etiqueta_cuenta(
+            "Marta Ejemplo Villamil",
+            conjunto="UNIDAD RESIDENCIAL LOS ALCÁZARES PROPIEDAD HORIZONTAL",
+            torre_apto="2-304",
+            radicado="EXP-0921",
+        )
+        self.assertTrue(etiqueta.startswith("Marta Ejemplo Villamil ("))
+        self.assertIn("2-304", etiqueta)
+        self.assertIn("EXP-0921", etiqueta)
+
+    def test_automatizaciones_se_rotulan_sistema(self):
+        self.assertEqual(crm_service.rotulo_usuario("SISTEMA_SMS"), "Sistema")
+        self.assertEqual(crm_service.rotulo_usuario("Bot Claude"), "Sistema")
+        self.assertEqual(crm_service.rotulo_usuario("ERP"), "Sistema")
+        self.assertEqual(crm_service.rotulo_usuario("Laura Ejemplo"), "Laura Ejemplo")
+
+
+class CrmCuotasTests(unittest.TestCase):
+    def test_genera_meses_y_respeta_fin_de_mes(self):
+        fechas = crm_service.fechas_cuotas_mensuales("2027-01", 31, 3)
+        self.assertEqual(
+            fechas,
+            [date(2027, 1, 31), date(2027, 2, 28), date(2027, 3, 31)],
+        )
+
+    def test_estado_acuerdo_vigente_e_incumplido(self):
+        vigente = crm_service.clasificar_estado(
+            saldo=1000,
+            tiene_gestiones=True,
+            acuerdo={"estado": "PENDIENTE"},
+            cuotas=[{"numero_cuota": 1, "fecha_vencimiento": date(2027, 1, 15), "estado": "PENDIENTE"}],
+            hoy=date(2026, 12, 29),
+        )
+        self.assertEqual(vigente["codigo"], "acuerdo_vigente")
+        incumplido = crm_service.clasificar_estado(
+            saldo=1000,
+            tiene_gestiones=True,
+            acuerdo={"estado": "PENDIENTE"},
+            cuotas=[{"numero_cuota": 1, "fecha_vencimiento": date(2026, 12, 1), "estado": "PENDIENTE"}],
+            hoy=date(2026, 12, 29),
+        )
+        self.assertEqual(incumplido["codigo"], "acuerdo_incumplido")
+        pagada = crm_service.clasificar_estado(
+            saldo=0,
+            tiene_gestiones=False,
+            acuerdo=None,
+            cuotas=[],
+            hoy=date(2026, 12, 29),
+        )
+        self.assertEqual(pagada["codigo"], "pagada")
+
+
+class CrmPlantillasYPermisosTests(unittest.TestCase):
+    def test_listado_busca_sin_exigir_conjunto(self):
+        html = (ROOT / "templates" / "crm.html").read_text(encoding="utf-8")
+        self.assertIn('name="q"', html)
+        self.assertIn("Cédula, nombre, unidad", html)
+        self.assertIn("Todos los conjuntos", html)
+        self.assertNotIn("Seleccione un conjunto...", html)
+        self.assertIn("c.etiqueta", html)
+        self.assertIn("Mis cuentas", html)
+        self.assertIn("Asignar selección", html)
+
+    def test_ficha_reemplaza_promesa_por_boton_de_acuerdo(self):
+        html = (ROOT / "templates" / "crm_cuenta.html").read_text(encoding="utf-8")
+        self.assertIn("🤝 Acuerdo de pago", html)
+        self.assertIn('action="/crm/acuerdo"', html)
+        self.assertIn('name="valor_acordado"', html)
+        self.assertIn('name="numero_cuotas"', html)
+        self.assertIn('name="dia_pago"', html)
+        self.assertIn('name="mes_inicio"', html)
+        self.assertNotIn("Promesa de pago", html)
+        self.assertIn("No contactar", html)
+        self.assertIn("Acuerdo por verificar", html)
+        self.assertIn("Descargar Word", html)
+        self.assertIn("Descargar PDF", html)
+        self.assertIn("Auxiliar asignado", html)
+
+    def test_rutas_crm_siguen_protegidas(self):
+        auxiliar = permisos.permisos_de_perfil(permisos.PERFIL_AUXILIAR)
+        self.assertFalse(permisos.denegar_acceso(auxiliar, "POST", "/crm/acuerdo"))
+        self.assertFalse(permisos.denegar_acceso(auxiliar, "POST", "/crm/banderas"))
+        consulta = permisos.permisos_de_perfil(permisos.PERFIL_CONSULTA)
+        self.assertTrue(permisos.denegar_acceso(consulta, "POST", "/crm/acuerdo"))
+        self.assertTrue(crm_service.puede_asignar_cartera("ADMIN"))
+        self.assertTrue(crm_service.puede_asignar_cartera("ABOGADO"))
+        self.assertFalse(crm_service.puede_asignar_cartera("AUXILIAR_COBRO"))
+
+
+class AcuerdoExportTests(unittest.TestCase):
+    def _cuenta(self):
+        return {
+            "deudor_nombre": "Carlos Marino Fuentes Bermúdez",
+            "deudor_identificacion": "1098765432",
+            "conjunto_nombre": "Mirador",
+            "torre_apto": "2-33",
+            "radicado_interno": "EXP-0033",
+            "radicado_rama": "",
+            "acuerdo": {
+                "id": 7,
+                "valor_acordado": 1700000,
+                "numero_cuotas": 2,
+                "fecha_compromiso": date(2027, 1, 15),
+                "created_at": date(2026, 12, 29),
+            },
+            "cuotas": [
+                {"numero_cuota": 1, "fecha_vencimiento": date(2027, 1, 15), "valor_cuota": 850000, "anulado": False},
+                {"numero_cuota": 2, "fecha_vencimiento": date(2027, 2, 15), "valor_cuota": 850000, "anulado": False},
+            ],
+        }
+
+    def test_marcadores_documentados_existen_en_plantilla(self):
+        texto = (ROOT / "templates" / "docs" / "acuerdo_pago_marcadores.txt").read_text(encoding="utf-8")
+        for clave in ("deudor", "cedula", "conjunto", "unidad", "radicado", "valor_acuerdo", "numero_cuotas", "dia_pago", "fecha_acuerdo"):
+            self.assertIn(clave, texto)
+        self.assertTrue((ROOT / "templates" / "docs" / "acuerdo_pago.docx").is_file())
+
+    def test_exporta_word_y_pdf_con_datos_del_acuerdo(self):
+        contexto = acuerdo_export.contexto_acuerdo(self._cuenta())
+        self.assertEqual(contexto["deudor"], "Carlos Marino Fuentes Bermúdez")
+        self.assertEqual(contexto["dia_pago"], 15)
+        self.assertEqual(len(contexto["cuotas"]), 2)
+        docx = acuerdo_export.render_docx(contexto)
+        pdf = acuerdo_export.render_pdf(contexto)
+        self.assertGreater(len(docx.getvalue()), 1000)
+        self.assertTrue(pdf.getvalue().startswith(b"%PDF"))
+        from docx import Document
+        docx.seek(0)
+        texto = "\n".join(p.text for p in Document(docx).paragraphs)
+        self.assertIn("Carlos Marino Fuentes Bermúdez", texto)
+        self.assertIn("EXP-0033", texto)
+        self.assertNotIn("{{ deudor }}", texto)
+
+
+if __name__ == "__main__":
+    unittest.main()

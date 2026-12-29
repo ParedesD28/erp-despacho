@@ -36,6 +36,10 @@ REQUIRED_COLUMNS = {
         "id", "sha256", "conjunto_id", "periodo_anio", "periodo_mes", "detalle",
     },
     "gestiones_crm": {"id", "obligacion_id", "radicado_interno"},
+    "crm_cuenta_banderas": {
+        "radicado_interno", "no_contactar", "acuerdo_por_verificar",
+    },
+    "crm_cuenta_asignacion": {"radicado_interno", "auxiliar_id"},
     "acuerdos_pago": {"id", "obligacion_id"},
     "acuerdos_pago_cuotas": {
         "id", "acuerdo_id", "numero_cuota", "fecha_vencimiento",

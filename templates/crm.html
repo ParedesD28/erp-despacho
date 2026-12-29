@@ -1,180 +1,184 @@
 {% extends "base.html" %}
-
 {% block contenido %}
 <div class="p-6 md:p-8 space-y-6 h-full overflow-y-auto bg-slate-50/50">
-                <header>
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Gestión de cartera</p>
-                <h1 class="text-2xl font-bold text-slate-900">CRM</h1>
-                <p class="text-sm text-slate-500 mt-1">Seleccione un solo conjunto residencial. El ERP identifica automáticamente su persona jurídica y carga sus cuentas.</p>
-            </div>
-            <a href="/acuerdos" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs">
-                <i data-lucide="handshake" class="w-4 h-4"></i>
-                Ver acuerdos
-            </a>
+    <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Gestión de cartera</p>
+            <h1 class="text-2xl font-bold text-slate-900">CRM</h1>
+            <p class="text-sm text-slate-500 mt-1">Cuentas de propiedad horizontal · {{ hoy|fecha }}</p>
         </div>
+        <a href="/acuerdos" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs">
+            <i data-lucide="handshake" class="w-4 h-4"></i>
+            Ver acuerdos
+        </a>
     </header>
 
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <aside class="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-6 sticky top-0">
-            <h2 class="font-bold text-slate-900 mb-1">1. Seleccionar conjunto</h2>
-            <p class="text-xs text-slate-500 mb-4">Seleccione el conjunto desde el catálogo maestro.</p>
+    <form method="GET" action="/crm" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div class="lg:col-span-6">
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Buscar cuenta</label>
+            <input type="search" name="q" value="{{ q or '' }}" placeholder="Cédula, nombre, unidad (torre-apto.), conjunto o radicado"
+                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+        </div>
+        <div class="lg:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Conjunto</label>
+            <select name="conjunto_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">
+                <option value="">Todos los conjuntos</option>
+                {% for c in conjuntos %}
+                <option value="{{ c.id }}" {% if conjunto_id and conjunto_id|int == c.id|int %}selected{% endif %}>{{ c.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="lg:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Etapa</label>
+            <select name="etapa" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">
+                <option value="">Todas las etapas</option>
+                <option value="PREJURIDICO" {% if etapa == 'PREJURIDICO' %}selected{% endif %}>Prejurídico</option>
+                <option value="JURIDICO" {% if etapa == 'JURIDICO' %}selected{% endif %}>Jurídico</option>
+            </select>
+        </div>
+        <div class="lg:col-span-1 flex items-end">
+            <input type="hidden" name="estado" value="{{ estado or 'hoy' }}">
+            <input type="hidden" name="vista" value="{{ vista or 'todas' }}">
+            <button class="w-full rounded-lg bg-slate-900 text-white text-sm font-bold py-2.5">Buscar</button>
+        </div>
+    </form>
 
-            <form method="GET" action="/crm" class="space-y-4">
-                <label for="conjunto_id" class="block text-xs font-bold text-slate-600 uppercase tracking-wide">Conjunto residencial</label>
-                <select id="conjunto_id" name="conjunto_id" onchange="this.form.submit()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" required>
-                    <option value="">Seleccione un conjunto...</option>
-                    {% for c in conjuntos %}
-                    <option value="{{ c.id }}" {% if conjunto_id and conjunto_id|int == c.id|int %}selected{% endif %}>
-                        {{ c.nombre }}{% if c.nit %} · NIT {{ c.nit }}{% endif %}
-                    </option>
+    <div class="flex flex-wrap gap-2">
+        <a href="/crm?vista=mias&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+           class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'mias' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Mis cuentas</a>
+        <a href="/crm?vista=todas&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+           class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'todas' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Todas</a>
+        <a href="/crm?vista=sin_asignar&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+           class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'sin_asignar' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Sin asignar</a>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+        {% for codigo, titulo in estados_cuenta %}
+        <a href="/crm?estado={{ codigo }}&vista={{ vista or 'todas' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+           class="min-w-[7.5rem] rounded-xl border px-3 py-2 {% if estado == codigo %}bg-white border-blue-300 shadow-sm{% else %}bg-white/70 border-slate-200{% endif %}">
+            <div class="text-lg font-black text-slate-900">{{ conteos.get(codigo, 0) }}</div>
+            <div class="text-[11px] font-bold {% if estado == codigo %}text-blue-700{% else %}text-slate-500{% endif %}">{{ titulo }}</div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold text-slate-900">{% if estado == 'hoy' %}Por gestionar hoy{% else %}Cuentas{% endif %}</h2>
+                <p class="text-xs text-slate-500 mt-1">{{ cuentas|length }} cuenta(s) en esta vista</p>
+            </div>
+        </div>
+        {% if puede_asignar %}
+        <form id="crm-asignar-seleccion" method="POST" action="/crm/asignar" class="px-5 py-3 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-end gap-3">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Asignar a auxiliar</label>
+                <select name="auxiliar_id" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Quitar asignación</option>
+                    {% for a in auxiliares %}
+                    <option value="{{ a.id }}">{{ a.nombre }}</option>
                     {% endfor %}
                 </select>
-            </form>
-
-            {% if acreedor_seleccionado %}
-            <div class="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4">
-                <div class="text-[10px] uppercase tracking-wider font-bold text-blue-600">Persona jurídica acreedora</div>
-                <div class="mt-1 font-bold text-slate-900">{{ acreedor_seleccionado.nombre }}</div>
-                <div class="mt-1 text-xs font-mono text-slate-500">{{ acreedor_seleccionado.identificacion }}</div>
             </div>
+            <button name="alcance" value="seleccion" class="rounded-lg bg-slate-900 text-white text-xs font-bold px-3 py-2">Asignar selección</button>
+            {% if conjunto_id %}
+            <input type="hidden" name="conjunto_id" value="{{ conjunto_id }}">
+            <button name="alcance" value="conjunto" class="rounded-lg border border-slate-300 text-xs font-bold px-3 py-2">Asignar todo el conjunto</button>
             {% endif %}
-        </aside>
-
-        <main class="xl:col-span-8 space-y-6">
-            {% if acreedor_seleccionado and cuentas %}
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-                <h2 class="font-bold text-slate-900 mb-1">2. Seleccionar cuenta</h2>
-                <p class="text-xs text-slate-500 mb-4">Seleccione el expediente que desea gestionar.</p>
-                <form method="GET" action="/crm" class="flex flex-col md:flex-row gap-3">
-                    <input type="hidden" name="conjunto_id" value="{{ conjunto_id }}">
-                    <select name="radicado_interno" onchange="this.form.submit()" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" required>
-                        <option value="">Seleccione una cuenta...</option>
-                        {% for c in cuentas %}
-                        <option value="{{ c.radicado_interno }}" {% if cuenta_actual and cuenta_actual.radicado_interno == c.radicado_interno %}selected{% endif %}>
-                            {{ c.radicado_interno }} · {{ c.demandado or 'Sin demandado' }}{% if c.inmueble_id %} · {{ c.torre_apto or '' }}{% endif %}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </form>
-            </section>
-            {% elif acreedor_seleccionado %}
-            <section class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-sm text-amber-800">No hay procesos asociados a este conjunto.</section>
-            {% endif %}
-
-            {% if cuenta_actual %}
-            <section class="bg-slate-900 rounded-xl shadow-sm p-6 text-white">
-                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                    <div>
-                        <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Cuenta seleccionada</div>
-                        <h2 class="text-xl font-black mt-1">{{ cuenta_actual.radicado_interno }}</h2>
-                        <p class="text-sm text-slate-300 mt-1">{{ cuenta_actual.demandado or 'Sin demandado' }}</p>
-                    </div>
-                    <div class="text-left md:text-right">
-                        <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Naturaleza</div>
-                        <div class="text-sm font-semibold mt-1">{{ cuenta_actual.naturaleza or 'Sin definir' }}</div>
-                    </div>
-                </div>
-                {% if cuenta_actual.inmueble_id %}
-                <div class="mt-4 rounded-lg bg-slate-800/80 border border-slate-700 p-4">
-                    <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Inmueble</div>
-                    <div class="text-sm font-bold mt-1">{{ cuenta_actual.conjunto_residencial or 'Sin conjunto' }} · {{ cuenta_actual.torre_apto or 'Sin nomenclatura' }}</div>
-                </div>
-                {% endif %}
-            </section>
-
-            {% if cuenta_actual.inmueble_id %}
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-                <div class="flex items-center justify-between gap-3 mb-4">
-                    <h2 class="font-bold text-slate-900">Titulares del inmueble</h2>
-                    <a href="/liquidador?inmueble_id={{ cuenta_actual.inmueble_id }}" target="_blank" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Ver liquidación</a>
-                </div>
-                {% if propietarios %}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {% for p in propietarios %}
-                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                        <div class="flex items-center gap-2">
-                            <div class="font-bold text-sm text-slate-800">{{ p.nombre }}</div>
-                            {% if p.es_principal %}<span class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">Principal</span>{% endif %}
-                        </div>
-                        <div class="mt-1 text-xs font-mono text-slate-500">{{ p.identificacion }}</div>
-                        <div class="mt-1 text-xs text-slate-500">{{ p.telefono or 'Sin teléfono' }} · {{ p.email or 'Sin correo' }}</div>
-                    </div>
+        </form>
+        {% endif %}
+        {% if cuentas %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <tr>
+                        {% if puede_asignar %}<th class="px-4 py-3"></th>{% endif %}
+                        <th class="text-left font-bold px-4 py-3">Deudor</th>
+                        <th class="text-right font-bold px-4 py-3">Saldo</th>
+                        <th class="text-right font-bold px-4 py-3">Mora (días)</th>
+                        <th class="text-left font-bold px-4 py-3">Etapa</th>
+                        <th class="text-left font-bold px-4 py-3">Estado de la cuenta</th>
+                        <th class="text-left font-bold px-4 py-3">Auxiliar</th>
+                        <th class="text-left font-bold px-4 py-3">Última gestión</th>
+                        <th class="px-4 py-3"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in cuentas %}
+                    <tr class="hover:bg-slate-50/80">
+                        {% if puede_asignar %}
+                        <td class="px-4 py-3"><input form="crm-asignar-seleccion" type="checkbox" name="radicado_interno" value="{{ c.radicado_interno }}"></td>
+                        {% endif %}
+                        <td class="px-4 py-3">
+                            <a href="/crm?radicado_interno={{ c.radicado_interno }}" class="font-bold text-slate-900 hover:text-blue-700">{{ c.etiqueta }}</a>
+                            <div class="text-xs text-slate-500 mt-0.5">C.C. {{ c.deudor_identificacion or '—' }}</div>
+                            {% if c.no_contactar %}<span class="inline-flex mt-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">No contactar</span>{% endif %}
+                            {% if c.acuerdo_por_verificar %}<span class="inline-flex mt-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Acuerdo por verificar</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right font-semibold">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
+                        <td class="px-4 py-3 text-right">{{ c.mora_dias or 0 }}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-800">{% if c.tipo_cartera == 'JURIDICO' %}Jurídico{% else %}Prejurídico{% endif %}</div>
+                            <div class="text-xs text-slate-500">{{ c.radicado_interno }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            {% set tono = c.estado_cuenta.tono %}
+                            <span class="inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold
+                                {% if tono == 'rose' %}bg-rose-50 text-rose-800 border-rose-200
+                                {% elif tono == 'emerald' %}bg-emerald-50 text-emerald-800 border-emerald-200
+                                {% elif tono == 'blue' %}bg-blue-50 text-blue-800 border-blue-200
+                                {% else %}bg-slate-100 text-slate-700 border-slate-200{% endif %}">
+                                {{ c.estado_cuenta.etiqueta }}
+                            </span>
+                            <div class="text-xs text-slate-500 mt-1">{{ c.estado_cuenta.detalle }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-slate-700">{{ c.auxiliar_nombre or 'Sin asignar' }}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600">
+                            {% if c.ultima_gestion %}
+                            <div>{{ c.ultima_gestion.fecha|fecha }}</div>
+                            <div>{{ c.ultima_gestion.tipo_contacto or 'Gestión' }} · {{ c.ultima_gestion.usuario_visible }}</div>
+                            {% else %}
+                            <div>—</div>
+                            <div>Sin gestiones registradas</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="/crm?radicado_interno={{ c.radicado_interno }}" class="text-blue-700 font-bold text-xs">Abrir ›</a>
+                        </td>
+                    </tr>
                     {% endfor %}
-                </div>
-                {% else %}<div class="text-sm text-slate-500">No hay titulares vinculados.</div>{% endif %}
-            </section>
-            {% endif %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-6 text-sm text-slate-500">No hay cuentas que coincidan con esta búsqueda.</div>
+        {% endif %}
+    </section>
 
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-                <h2 class="font-bold text-emerald-700 mb-4">Registrar gestión</h2>
-                {% if cuenta_actual %}
-                <form method="POST" action="/crm/guardar" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <input type="hidden" name="radicado_interno" value="{{ cuenta_actual.radicado_interno }}">
-                    {% if conjunto_id %}<input type="hidden" name="conjunto_id" value="{{ conjunto_id }}">{% endif %}
-                    {% if cuenta_actual.inmueble_id %}<input type="hidden" name="inmueble_id" value="{{ cuenta_actual.inmueble_id }}">{% endif %}
-                    {% if cuenta_actual.obligacion_id %}<input type="hidden" name="obligacion_id" value="{{ cuenta_actual.obligacion_id }}">{% endif %}
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Contacto atendido</label>
-                        {% if propietarios %}
-                        <select name="identificacion_deudor" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">
-                            {% for p in propietarios %}<option value="{{ p.identificacion }}">{{ p.nombre }} · {{ p.identificacion }}</option>{% endfor %}
-                        </select>
-                        {% else %}<input type="text" name="identificacion_deudor" placeholder="Cédula / NIT" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{% endif %}
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tipo de contacto</label>
-                        <select name="tipo_contacto" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">
-                            <option value="Llamada Telefónica">Llamada Telefónica</option>
-                            <option value="Mensaje de WhatsApp">Mensaje de WhatsApp</option>
-                            <option value="Correo Electrónico">Correo Electrónico</option>
-                            <option value="Visita Presencial">Visita Presencial</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Promesa de pago</label>
-                        <input type="date" name="promesa_pago_fecha" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    </div>
-
-                    <div class="md:col-span-3">
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Resumen</label>
-                        <textarea name="resumen" required rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800" placeholder="Describa la gestión realizada..."></textarea>
-                    </div>
-
-                    <div class="md:col-span-3 flex justify-end">
-                        <button class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white">Guardar gestión</button>
-                    </div>
-                </form>
-                {% else %}
-                <div class="rounded-lg bg-slate-50 border border-slate-200 p-5 text-sm text-slate-500">Seleccione un conjunto y después una cuenta para registrar una gestión.</div>
-                {% endif %}
-            </section>
-
-            {% if cuenta_actual %}
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-                <h2 class="font-bold text-slate-900 mb-4">Historial</h2>
-                {% if historial %}
-                <div class="space-y-3">
-                    {% for h in historial %}
-                    <div class="rounded-lg border border-slate-200 p-4">
-                        <div class="flex flex-col md:flex-row md:justify-between gap-2">
-                            <div class="font-semibold text-sm text-slate-800">{{ h.tipo or 'Gestión' }}</div>
-                            <div class="text-xs text-slate-400">{{ h.fecha|fecha }}</div>
-                        </div>
-                        <div class="text-xs text-slate-500 mt-1">{{ h.deudor_nombre or '' }}</div>
-                        <div class="text-sm text-slate-700 mt-2 whitespace-pre-line">{{ h.resumen or '' }}</div>
-                    </div>
+    {% if estado == 'hoy' and otras %}
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+            <h2 class="font-bold text-slate-900">Cuentas en otras pestañas</h2>
+            <p class="text-xs text-slate-500 mt-1">Ejemplos de cuentas que aparecen en las otras pestañas, no en «Por gestionar hoy».</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in otras %}
+                    <tr>
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-900">{{ c.etiqueta }}</div>
+                            <div class="text-xs text-slate-500">C.C. {{ c.deudor_identificacion or '—' }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-right">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
+                        <td class="px-4 py-3">{{ c.estado_cuenta.etiqueta }}</td>
+                        <td class="px-4 py-3 text-right"><a href="/crm?radicado_interno={{ c.radicado_interno }}" class="text-blue-700 font-bold text-xs">Abrir ›</a></td>
+                    </tr>
                     {% endfor %}
-                </div>
-                {% else %}<div class="text-sm text-slate-500">No hay gestiones registradas para esta cuenta.</div>{% endif %}
-            </section>
-            {% endif %}
-            {% endif %}
-        </main>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

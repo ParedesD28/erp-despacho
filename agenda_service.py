@@ -556,10 +556,11 @@ def _crear_router_agenda() -> APIRouter:
                         cur.execute("""
                             INSERT INTO gestiones_crm
                                 (radicado_interno,inmueble_id,obligacion_id,identificacion_deudor,tipo_contacto,resumen,promesa_pago_fecha,usuario,estado)
-                            VALUES (%s,%s,%s,%s,'Acuerdo Manual',%s,%s,'Abogado ERP','ACTIVO')
+                            VALUES (%s,%s,%s,%s,'Acuerdo Manual',%s,%s,%s,'ACTIVO')
                         """, (radicado_interno,inmueble_id,obligacion_id,ident,
                               f"[ACUERDO DE PAGO #{acuerdo_id}] {n} cuota(s) {frecuencia} por ${total:,.0f}.",
-                              primera))
+                              primera,
+                              str(getattr(request.state, "user_nombre", "") or "").strip() or "Usuario"))
                     _audit(cur, request, "CREAR_ACUERDO", "ACUERDO_PAGO", acuerdo_id,
                            radicado_interno, ident, nombre_real, inmueble_id,
                            f"Total ${total:,.2f}; {n} cuota(s); {frecuencia}; primera {primera}")

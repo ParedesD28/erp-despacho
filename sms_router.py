@@ -427,9 +427,9 @@ def _registrar_en_crm_idempotente(
     elif "saldo" in cols:
         data["saldo"] = saldo
     if "usuario" in cols:
-        data["usuario"] = "SISTEMA_SMS"
+        data["usuario"] = "Sistema"
     elif "creado_por" in cols:
-        data["creado_por"] = "SISTEMA_SMS"
+        data["creado_por"] = "Sistema"
     if "fecha_gestion" in cols:
         data["fecha_gestion"] = datetime.now(TZ_COLOMBIA)
     elif "fecha" in cols:

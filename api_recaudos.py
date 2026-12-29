@@ -293,7 +293,7 @@ async def reportar_abono_agente(request: Request):
                     INSERT INTO gestiones_crm (
                         radicado_interno,inmueble_id,obligacion_id,identificacion_deudor,
                         tipo_contacto,resumen,usuario,estado
-                    ) VALUES (%s,%s,%s,%s,'WhatsApp IA - Comprobante',%s,'Bot Vision','ACTIVO')
+                    ) VALUES (%s,%s,%s,%s,'WhatsApp IA - Comprobante',%s,'Sistema','ACTIVO')
                     """,
                     (
                         radicado,inmueble_id,obligacion_id,inm["identificacion"],

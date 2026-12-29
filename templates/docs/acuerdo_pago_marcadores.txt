@@ -1,0 +1,41 @@
+Plantilla Word del acuerdo de pago
+=================================
+
+Archivo reemplazable:
+  templates/docs/acuerdo_pago.docx
+
+El PDF se genera con los mismos datos (no usa LibreOffice). Si cambia el
+texto legal, reemplace el .docx conservando exactamente estos marcadores
+docxtpl / Jinja.
+
+Marcadores simples
+------------------
+{{ deudor }}             Nombre del deudor
+{{ cedula }}             Cédula o identificación
+{{ conjunto }}           Nombre del conjunto
+{{ unidad }}             Torre / apartamento / nomenclatura
+{{ radicado }}           Radicado Rama si existe; si no, radicado interno
+{{ radicado_interno }}   Radicado interno del ERP (EXP-...)
+{{ radicado_rama }}      Radicado judicial, vacío si no hay
+{{ valor_acuerdo }}      Valor total, formato $ 1.700.000
+{{ numero_cuotas }}      Cantidad de cuotas
+{{ dia_pago }}           Día del mes pactado
+{{ fecha_acuerdo }}      Fecha del acuerdo, dd-mm-aaaa
+{{ firma_deudor }}       Nombre para la línea de firma del deudor
+{{ firma_acreedor }}     Texto de la línea de firma del acreedor
+
+Tabla de cuotas
+---------------
+En una fila de tabla Word:
+
+  {%tr for cuota in cuotas %}
+  {{ cuota.numero }}    {{ cuota.fecha }}    {{ cuota.valor }}
+  {%tr endfor %}
+
+Cada cuota trae:
+  cuota.numero   número de cuota
+  cuota.fecha    vencimiento dd-mm-aaaa
+  cuota.valor    valor de la cuota, formato $ 850.000
+
+No cambie los nombres de los marcadores. Sí puede cambiar títulos,
+párrafos legales y el orden del documento.

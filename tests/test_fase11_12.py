@@ -125,8 +125,8 @@ class Fase11ContractsTests(unittest.TestCase):
         self.assertEqual(expedientes_service._row_value(("tipo_cartera",), 0), "tipo_cartera")
 
     def test_crm_fuente_devuelve_nombre_demandado(self):
-        source = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn("AS demandado,", source)
+        source = (ROOT / "crm_service.py").read_text(encoding="utf-8")
+        self.assertIn("AS deudor_nombre", source)
         self.assertIn("STRING_AGG(DISTINCT c.nombre, ' | ' ORDER BY c.nombre)", source)
 
     def test_bootstrap_no_requiere_modulos_legacy_eliminados(self):
