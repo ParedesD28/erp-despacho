@@ -116,6 +116,9 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn("Descargar Word", html)
         self.assertIn("Descargar PDF", html)
         self.assertIn("Auxiliar asignado", html)
+        self.assertIn("Cancelar", html)
+        self.assertIn("ya tiene un acuerdo vigente", html)
+        self.assertIn("mes_inicio_default", html)
 
     def test_rutas_crm_siguen_protegidas(self):
         auxiliar = permisos.permisos_de_perfil(permisos.PERFIL_AUXILIAR)

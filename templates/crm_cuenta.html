@@ -18,7 +18,7 @@
         <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div>
                 <p class="text-xs font-bold text-blue-600">{{ cuenta.conjunto_nombre or 'Sin conjunto' }}</p>
-                <h1 class="text-2xl font-black text-slate-900 mt-1">{{ cuenta.etiqueta }}</h1>
+                <h1 class="text-2xl font-black text-slate-900 mt-1 break-words">{{ cuenta.etiqueta }}</h1>
                 <p class="text-sm text-slate-600 mt-1">{{ cuenta.deudor_nombre or 'Sin deudor' }} · C.C. {{ cuenta.deudor_identificacion or '—' }}</p>
                 <p class="text-xs text-slate-500 mt-1">Auxiliar asignado: <span class="font-bold text-slate-800">{{ cuenta.auxiliar_nombre or 'Sin asignar' }}</span></p>
                 {% if puede_asignar %}
@@ -275,6 +275,14 @@
             <h3 class="font-black text-lg">Acuerdo de pago</h3>
             <button type="button" onclick="cerrarAcuerdo()">✕</button>
         </div>
+        {% if cuenta.estado_cuenta.codigo == 'acuerdo_vigente' %}
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+            Esta cuenta ya tiene un acuerdo vigente. No se puede crear otro hasta que se cumpla o se marque como incumplido.
+        </div>
+        <div class="mt-4 flex justify-end">
+            <button type="button" onclick="cerrarAcuerdo()" class="rounded-lg border px-4 py-2 text-sm font-bold">Cerrar</button>
+        </div>
+        {% else %}
         <form method="POST" action="/crm/acuerdo" class="space-y-3">
             <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
             <div>
@@ -289,7 +297,7 @@
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Valor sobre el cual se realiza el acuerdo</label>
-                <input type="number" step="0.01" min="1" name="valor_acordado" required class="w-full border rounded-xl p-3" placeholder="Valor total" value="{{ cuenta.saldo or '' }}">
+                <input type="number" step="1" min="1" name="valor_acordado" required class="w-full border rounded-xl p-3" placeholder="Valor total" value="{% if cuenta.saldo %}{{ cuenta.saldo|int }}{% endif %}">
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -302,12 +310,16 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Mes inicial</label>
-                    <input type="month" name="mes_inicio" required class="w-full border rounded-xl p-3">
+                    <input type="month" name="mes_inicio" required value="{{ mes_inicio_default }}" class="w-full border rounded-xl p-3">
                 </div>
             </div>
             <textarea name="observaciones" rows="3" class="w-full border rounded-xl p-3" placeholder="Observaciones"></textarea>
-            <button class="w-full bg-emerald-600 text-white rounded-xl py-3 font-black">Guardar acuerdo y generar cuotas</button>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="cerrarAcuerdo()" class="rounded-lg border px-4 py-2 text-sm font-bold">Cancelar</button>
+                <button class="rounded-lg bg-emerald-600 text-white px-4 py-2 text-sm font-black">Guardar acuerdo y generar cuotas</button>
+            </div>
         </form>
+        {% endif %}
     </div>
 </div>
 

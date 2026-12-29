@@ -1982,6 +1982,7 @@ def crm(
                             "puede_asignar": crm_service.puede_asignar_cartera(
                                 getattr(request.state, "perfil_codigo", None)
                             ),
+                            "mes_inicio_default": crm_service.hoy_colombia().strftime("%Y-%m"),
                         },
                     )
 
