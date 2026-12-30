@@ -1425,7 +1425,7 @@ def _historial(cur, cuenta: dict) -> list[dict]:
             SELECT id, tipo_contacto AS tipo,
                    identificacion_deudor AS deudor_nombre,
                    resumen, promesa_pago_fecha AS promesa,
-                   usuario, fecha
+                   usuario, fecha, canal, resultado_contacto, resultado_gestion, promesa_valor
             FROM gestiones_crm
             WHERE ({' OR '.join(condiciones)})
               AND COALESCE(anulado, FALSE)=FALSE
@@ -1434,7 +1434,13 @@ def _historial(cur, cuenta: dict) -> list[dict]:
             """,
             params,
         )
-        historial = [dict(r) | {"tabla_origen": "gestiones_crm"} for r in cur.fetchall()]
+        import crm_tipificacion
+
+        historial = []
+        for r in cur.fetchall():
+            fila = dict(r) | {"tabla_origen": "gestiones_crm"}
+            fila["tipificacion"] = crm_tipificacion.etiqueta_fila(fila)
+            historial.append(fila)
 
     if _table_exists(cur, "gestiones_cartera"):
         ids_deudores = [

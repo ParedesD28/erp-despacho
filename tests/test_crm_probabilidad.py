@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import crm_probabilidad_service as P
+import crm_tipificacion as T
 from historial_predictivo_carga import filas_desde_facturas, unidad_de_factura
 
 TABLA = "historial_pagos_predictivo"
@@ -202,6 +203,72 @@ class CrmProbabilidadTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as ctx:
                     carga.ruta_manifiesto("")
                 self.assertIn("CARGA_INICIAL_PREDICTIVO", str(ctx.exception))
+
+
+    def test_sin_cruce_no_cambia_el_puntaje_base(self):
+        pagos = [(P._ym(2026, 11), 50000)]
+        base = P.calcular(corte_anio=2026, corte_mes=12, expensas=_cuotas(), pagos=pagos)
+        igual = P.calcular(corte_anio=2026, corte_mes=12, expensas=_cuotas(), pagos=pagos, cruce={})
+        self.assertEqual(base["puntaje"], igual["puntaje"])
+        self.assertEqual(igual["componentes"]["contactabilidad"], 0)
+        self.assertEqual(igual["componentes"]["cautelares"], 0)
+
+    def test_numero_errado_resta_y_promesa_cumplida_suma(self):
+        pagos = [(P._ym(2026, 11), 50000)]
+        base = P.calcular(corte_anio=2026, corte_mes=12, expensas=_cuotas(), pagos=pagos)
+        errado = P.calcular(
+            corte_anio=2026, corte_mes=12, expensas=_cuotas(), pagos=pagos,
+            cruce={"resultado_contacto": "NUMERO_ERRADO"},
+        )
+        cumplida = P.calcular(
+            corte_anio=2026, corte_mes=12, expensas=_cuotas(), pagos=pagos,
+            cruce={"promesa_estado": "CUMPLIDA"},
+        )
+        self.assertEqual(errado["puntaje"], max(0, base["puntaje"] - 4))
+        self.assertEqual(cumplida["puntaje"], min(100, base["puntaje"] + 5))
+        self.assertIn("El número de contacto está errado o no existe", errado["razones"])
+
+    def test_promesa_se_cumple_con_abonos_posteriores(self):
+        gestiones = [{
+            "resultado_gestion": "PROMESA_PAGO",
+            "promesa_pago_fecha": date(2026, 11, 20),
+            "promesa_valor": 80000,
+            "fecha": date(2026, 10, 5),
+        }]
+        self.assertEqual(
+            P.estado_promesa(gestiones, [(P._ym(2026, 11), 80000)], date(2026, 12, 1)),
+            "CUMPLIDA",
+        )
+        self.assertEqual(
+            P.estado_promesa(gestiones, [(P._ym(2026, 11), 10000)], date(2026, 12, 1)),
+            "INCUMPLIDA",
+        )
+
+
+class CrmTipificacionTests(unittest.TestCase):
+    def test_promesa_rechaza_fecha_pasada_y_anio_equivocado(self):
+        hoy = date(2026, 12, 30)
+        with self.assertRaises(ValueError):
+            T.validar_promesa(date(2026, 12, 1), 100000, hoy)
+        with self.assertRaises(ValueError):
+            T.validar_promesa(date(2028, 1, 15), 100000, hoy)
+        fecha, valor = T.validar_promesa(date(2027, 1, 15), 100000, hoy)
+        self.assertEqual(fecha, date(2027, 1, 15))
+        self.assertEqual(valor, 100000)
+
+    def test_gestion_vieja_queda_sin_tipificar(self):
+        self.assertEqual(T.etiqueta_fila({}), "Sin tipificar")
+
+    def test_promesa_exige_fecha_y_valor(self):
+        with self.assertRaises(ValueError):
+            T.normalizar(
+                canal="LLAMADA",
+                resultado_contacto="CONTACTADO_TITULAR",
+                resultado_gestion="PROMESA_PAGO",
+                promesa_fecha=None,
+                promesa_valor=None,
+                hoy=date(2026, 12, 30),
+            )
 
 
 if __name__ == "__main__":

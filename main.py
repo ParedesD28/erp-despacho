@@ -1903,6 +1903,7 @@ def _ensure_crm_and_vencimientos_schema():
                     "radicado_interno", "inmueble_id", "obligacion_id",
                     "identificacion_deudor", "resumen", "fecha", "usuario",
                     "anulado", "estado",
+                    "canal", "resultado_contacto", "resultado_gestion", "promesa_valor",
                 },
                 "vencimientos": {
                     "radicado_interno", "titulo", "fecha_vencimiento",
@@ -2080,6 +2081,9 @@ def crm(
                             "request": request,
                             "cuenta": cuenta,
                             "tipos_contacto": crm_service.TIPOS_CONTACTO,
+                            "canales_gestion": __import__("crm_tipificacion").CANALES,
+                            "resultados_contacto": __import__("crm_tipificacion").RESULTADOS_CONTACTO,
+                            "resultados_gestion": __import__("crm_tipificacion").RESULTADOS_GESTION,
                             "auxiliares": crm_service.listar_auxiliares(cur),
                             "puede_asignar": crm_service.puede_asignar_cartera(
                                 getattr(request.state, "perfil_codigo", None)
@@ -2247,16 +2251,29 @@ def crm_guardar(
     conjunto_id: int | None = Form(None),
     inmueble_id: int | None = Form(None),
     obligacion_id: int | None = Form(None),
-    tipo_contacto: str = Form(...),
+    tipo_contacto: str = Form(""),
     resumen: str = Form(...),
-    promesa_pago_fecha: date | None = Form(None),
+    promesa_pago_fecha: str | None = Form(None),
     identificacion_deudor: str | None = Form(None),
+    canal: str = Form(""),
+    resultado_contacto: str = Form(""),
+    resultado_gestion: str = Form(""),
+    promesa_valor: str | None = Form(None),
 ):
-    # La fecha suelta de promesa ya no se pide: los acuerdos van a acuerdos_pago.
-    # El parámetro se acepta solo para no romper envíos antiguos y no se guarda.
-    _ = promesa_pago_fecha
+    import crm_tipificacion
+
     conn = db.get_connection()
     try:
+        tipificacion = crm_tipificacion.normalizar(
+            canal=canal,
+            resultado_contacto=resultado_contacto,
+            resultado_gestion=resultado_gestion,
+            promesa_fecha=promesa_pago_fecha or None,
+            promesa_valor=promesa_valor,
+            hoy=crm_service.hoy_colombia(),
+            tipo_contacto=tipo_contacto,
+        )
+        tipo_contacto = tipificacion["tipo_contacto"]
         with conn:
             # RealDictCursor obligatorio: abajo se lee por nombre de columna.
             # Con cursor por defecto fetchone() es tupla → TypeError al indexar
@@ -2358,9 +2375,13 @@ def crm_guardar(
                             resumen,
                             promesa_pago_fecha,
                             identificacion_deudor,
-                            usuario
+                            usuario,
+                            canal,
+                            resultado_contacto,
+                            resultado_gestion,
+                            promesa_valor
                         )
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                     """,
                     (
                         radicado,
@@ -2368,9 +2389,13 @@ def crm_guardar(
                         int(obligacion_id) if obligacion_id else None,
                         tipo_contacto.strip(),
                         resumen.strip(),
-                        None,
+                        tipificacion["promesa_pago_fecha"],
                         ident,
                         usuario,
+                        tipificacion["canal"],
+                        tipificacion["resultado_contacto"],
+                        tipificacion["resultado_gestion"],
+                        tipificacion["promesa_valor"],
                     ),
                 )
 

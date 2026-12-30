@@ -15,7 +15,7 @@ import json
 import unicodedata
 from calendar import monthrange
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Iterable, Optional
 
 from psycopg2.extras import RealDictCursor
@@ -207,6 +207,7 @@ def calcular(
     resultado_gestion: Optional[str] = None,
     tipo_cartera: Optional[str] = None,
     etapa_actual: Optional[str] = None,
+    cruce: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Puntaje de una cuenta con corte al último día del mes indicado.
 
@@ -337,7 +338,9 @@ def calcular(
     else:
         comp["etapa"] = 3
 
-    puntaje = sum(comp.values())
+    _aplicar_cruce(comp, razones, cruce or {})
+
+    puntaje = max(0, min(100, sum(comp.values())))
     nivel = nivel_de(puntaje)
     pos = sorted([r for r in razones if r[2] == "+"], key=lambda r: -r[0])
     neg = sorted([r for r in razones if r[2] == "-"], key=lambda r: -r[0])
@@ -351,7 +354,101 @@ def calcular(
     for r in sel + pos + neg:
         if r[1] not in textos:
             textos.append(r[1])
-    return {"puntaje": puntaje, "nivel": nivel, "razones": textos[:3], "componentes": comp}
+    comp["version"] = 2
+    return {"puntaje": puntaje, "nivel": nivel, "razones": textos[:4], "componentes": comp}
+
+
+def _aplicar_cruce(comp: dict[str, int], razones: list[tuple[int, str, str]], cruce: dict[str, Any]) -> None:
+    """Ajustes del cruce con el ERP. Sin dato, el ajuste es 0: no castiga."""
+    contacto = str(cruce.get("resultado_contacto") or "")
+    gestion = str(cruce.get("resultado_gestion") or "")
+    if contacto == "CONTACTADO_TITULAR":
+        comp["contactabilidad"] = 4
+        razones.append((4, "En la última gestión se contactó al titular", "+"))
+    elif contacto == "CONTACTADO_TERCERO":
+        comp["contactabilidad"] = 2
+        razones.append((2, "En la última gestión se contactó a un tercero", "+"))
+    elif contacto == "NUMERO_ERRADO":
+        comp["contactabilidad"] = -4
+        razones.append((4, "El número de contacto está errado o no existe", "-"))
+    elif contacto in ("NO_CONTESTA", "BUZON"):
+        comp["contactabilidad"] = -1
+        razones.append((1, "En la última gestión no hubo contacto efectivo", "-"))
+    elif contacto == "MENSAJE_LEIDO":
+        comp["contactabilidad"] = 0
+    else:
+        comp["contactabilidad"] = 0
+
+    promesa = str(cruce.get("promesa_estado") or "")
+    if promesa == "CUMPLIDA":
+        comp["promesa"] = 5
+        razones.append((5, "Cumplió la promesa de pago con abonos posteriores", "+"))
+    elif promesa == "INCUMPLIDA":
+        comp["promesa"] = -5
+        razones.append((5, "La promesa de pago venció sin el abono prometido", "-"))
+    elif promesa == "VIGENTE":
+        comp["promesa"] = 2
+        razones.append((2, "Tiene una promesa de pago vigente", "+"))
+    else:
+        comp["promesa"] = 0
+
+    if gestion == "PAGO_O_SOPORTE":
+        comp["resultado_tipificado"] = 3
+        razones.append((3, "En la gestión dijo que pagó o envió soporte", "+"))
+    elif gestion == "SOLICITA_ACUERDO":
+        comp["resultado_tipificado"] = 2
+        razones.append((2, "En la gestión solicitó un acuerdo", "+"))
+    elif gestion == "SE_NIEGA":
+        comp["resultado_tipificado"] = -3
+        razones.append((3, "En la gestión se negó o discutió la deuda", "-"))
+    elif gestion == "FALLECIDO":
+        comp["resultado_tipificado"] = -3
+        razones.append((3, "Se informó que el deudor falleció", "-"))
+    elif gestion == "VENDIO_INMUEBLE":
+        comp["resultado_tipificado"] = -2
+        razones.append((2, "Se informó que vendió el inmueble", "-"))
+    elif gestion == "DIFICIL_ECONOMIA":
+        comp["resultado_tipificado"] = -1
+    elif gestion == "INMUEBLE_ARRENDADO":
+        comp["resultado_tipificado"] = -1
+        razones.append((1, "El inmueble está arrendado: quien debe sería el arrendatario", "-"))
+    else:
+        comp["resultado_tipificado"] = 0
+
+    etapa = str(cruce.get("etapa_actual") or "")
+    notificado = bool(cruce.get("notificado"))
+    demanda = bool(cruce.get("demanda_presentada"))
+    mandamiento = bool(cruce.get("mandamiento"))
+    estado_rama = str(cruce.get("estado_rama") or "").upper()
+    ajuste_proc = 0
+    if notificado or etapa.startswith("5"):
+        ajuste_proc += 2
+        razones.append((2, "El deudor ya figura notificado en el proceso", "+"))
+    if mandamiento:
+        ajuste_proc += 1
+        razones.append((1, "Hay mandamiento de pago en el proceso", "+"))
+    elif demanda or etapa.startswith("1"):
+        ajuste_proc -= 1
+    if estado_rama == "ASIGNADO":
+        ajuste_proc += 0
+    comp["proceso"] = ajuste_proc
+
+    medidas = str(cruce.get("medidas") or "").upper()
+    if any(k in medidas for k in ("PRACTIC", "DECRET", "INSCRIT", "SECUESTRO")):
+        comp["cautelares"] = 3
+        razones.append((3, "Hay embargo o medida cautelar practicada", "+"))
+    elif any(k in medidas for k in ("EMBARGO", "CAUTELAR", "SOLICIT")):
+        comp["cautelares"] = 1
+        razones.append((1, "Se pidieron medidas cautelares", "+"))
+    else:
+        comp["cautelares"] = 0
+
+    unidad = str(cruce.get("unidad") or "").upper()
+    if any(k in unidad for k in ("PARQ", "GARAJE", "GJE")):
+        comp["inmueble"] = 1
+        razones.append((1, "La unidad figura como parqueadero o garaje", "+"))
+    else:
+        comp["inmueble"] = 0
 
 
 def _table_exists(cur, name: str) -> bool:
@@ -374,8 +471,8 @@ def _cuentas_crm(cur) -> list[dict[str, Any]]:
 
     cur.execute(crm_service._sql_cuentas_base(cur) + " ORDER BY p.radicado_interno")
     filas = [dict(r) for r in cur.fetchall()]
-    cur.execute("SELECT radicado_interno, etapa_actual FROM procesos")
-    etapas = {str(r["radicado_interno"]): r["etapa_actual"] for r in cur.fetchall()}
+    cur.execute("SELECT radicado_interno, etapa_actual, estado_rama, medidas_cautelares FROM procesos")
+    etapas = {str(r["radicado_interno"]): dict(r) for r in cur.fetchall()}
     vistos = set()
     salida = []
     for f in filas:
@@ -383,9 +480,62 @@ def _cuentas_crm(cur) -> list[dict[str, Any]]:
         if not oid or int(oid) in vistos:
             continue
         vistos.add(int(oid))
-        f["etapa_actual"] = etapas.get(str(f["radicado_interno"]))
+        info = etapas.get(str(f["radicado_interno"])) or {}
+        f["etapa_actual"] = info.get("etapa_actual")
+        f["estado_rama"] = info.get("estado_rama")
+        f["medidas_cautelares"] = info.get("medidas_cautelares")
         salida.append(f)
     return salida
+
+
+def _fecha_gestion(valor: Any) -> Optional[date]:
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    return None
+
+
+def estado_promesa(
+    gestiones: Iterable[dict[str, Any]],
+    pagos: Iterable[tuple[int, float]],
+    hoy: date,
+) -> Optional[str]:
+    """Cumplida, incumplida o vigente, según abonos cargados después de la promesa."""
+    promesas = []
+    for g in gestiones:
+        if g.get("anulado") or str(g.get("estado") or "") == "ANULADO":
+            continue
+        if str(g.get("resultado_gestion") or "") != "PROMESA_PAGO":
+            continue
+        fecha_p = g.get("promesa_pago_fecha")
+        if isinstance(fecha_p, datetime):
+            fecha_p = fecha_p.date()
+        if not fecha_p:
+            continue
+        promesas.append((fecha_p, _num(g.get("promesa_valor")), _fecha_gestion(g.get("fecha"))))
+    if not promesas:
+        return None
+    fecha_p, valor, desde = max(promesas, key=lambda x: x[0])
+    pagado = 0.0
+    desde_ym = _ym(desde.year, desde.month) if desde else 0
+    hasta_ym = _ym(fecha_p.year, fecha_p.month)
+    for k, v in pagos:
+        if desde_ym < k <= max(hasta_ym, _ym(hoy.year, hoy.month)):
+            pagado += float(v)
+    if valor > 0 and pagado + 0.01 >= valor:
+        return "CUMPLIDA"
+    if hoy > fecha_p:
+        return "INCUMPLIDA"
+    return "VIGENTE"
+
+
+def _texto_actuaciones(filas: Iterable[dict[str, Any]]) -> str:
+    partes = []
+    for a in filas:
+        partes.append(str(a.get("tipo_actuacion") or ""))
+        partes.append(str(a.get("descripcion") or ""))
+    return " ".join(partes).upper()
 
 
 def calcular_cuentas(cur, anio: int, mes: int, *, hasta_gestion: Optional[date] = None) -> list[dict[str, Any]]:
@@ -432,7 +582,7 @@ def calcular_cuentas(cur, anio: int, mes: int, *, hasta_gestion: Optional[date] 
     if _table_exists(cur, "gestiones_crm"):
         cur.execute(
             """
-            SELECT radicado_interno, obligacion_id, inmueble_id, tipo_contacto, resumen, estado, anulado, fecha
+            SELECT *
             FROM gestiones_crm
             WHERE fecha < %s
             """,
@@ -475,6 +625,17 @@ def calcular_cuentas(cur, anio: int, mes: int, *, hasta_gestion: Optional[date] 
             for c in cur.fetchall():
                 cuotas_ac[int(c["acuerdo_id"])].append(dict(c))
 
+    actuaciones: dict[str, list] = defaultdict(list)
+    if _table_exists(cur, "actuaciones_proceso"):
+        cur.execute(
+            """
+            SELECT radicado_interno, tipo_actuacion, descripcion
+            FROM actuaciones_proceso
+            """
+        )
+        for r in cur.fetchall():
+            actuaciones[str(r["radicado_interno"])].append(dict(r))
+
     salida = []
     for c in cuentas:
         oid = int(c["obligacion_id"])
@@ -489,15 +650,47 @@ def calcular_cuentas(cur, anio: int, mes: int, *, hasta_gestion: Optional[date] 
         pagos, fuente = pagos_desde_historial(hist, abonos_erp, (anio, mes))
         acuerdo = acuerdos.get(oid) or (acuerdos_inm.get(int(c["inmueble_id"])) if c.get("inmueble_id") else None)
         ac = evaluar_acuerdo(acuerdo, cuotas_ac.get(int(acuerdo["id"]), []) if acuerdo else [], hoy)
+        gs = gestiones.get(rad, [])
+        tipificadas = [g for g in gs if g.get("resultado_contacto") or g.get("resultado_gestion")]
+        def _orden(g):
+            f = g.get("fecha")
+            if isinstance(f, datetime):
+                return f
+            if isinstance(f, date):
+                return datetime.combine(f, datetime.min.time())
+            return datetime.min
+
+        ultima_tip = max(tipificadas, key=_orden) if tipificadas else {}
+        texto_act = _texto_actuaciones(actuaciones.get(rad, []))
+        medidas = " ".join(
+            [
+                str(c.get("medidas_cautelares") or ""),
+                texto_act,
+            ]
+        )
+        etapa = str(c.get("etapa_actual") or "")
+        cruce = {
+            "resultado_contacto": ultima_tip.get("resultado_contacto"),
+            "resultado_gestion": ultima_tip.get("resultado_gestion"),
+            "promesa_estado": estado_promesa(gs, pagos, hoy if isinstance(hoy, date) else date(anio, mes, 1)),
+            "etapa_actual": etapa,
+            "estado_rama": c.get("estado_rama"),
+            "notificado": etapa.startswith("5") or "NOTIFIC" in texto_act,
+            "demanda_presentada": etapa.startswith("1") or "DEMANDA" in texto_act or "RADICACION" in texto_act,
+            "mandamiento": "MANDAMIENTO" in texto_act or etapa.startswith("3"),
+            "medidas": medidas,
+            "unidad": c.get("torre_apto"),
+        }
         res = calcular(
             corte_anio=anio,
             corte_mes=mes,
             expensas=ex,
             pagos=pagos,
             acuerdo=ac,
-            resultado_gestion=resultado_gestiones(gestiones.get(rad, [])),
+            resultado_gestion=resultado_gestiones(gs),
             tipo_cartera=c.get("tipo_cartera"),
             etapa_actual=c.get("etapa_actual"),
+            cruce=cruce,
         )
         salida.append({
             "obligacion_id": oid,
@@ -526,9 +719,17 @@ def recalcular_mes(anio: Optional[int] = None, mes: Optional[int] = None, *, for
                 if not (_table_exists(cur, TABLA_PUNTAJES) and _table_exists(cur, TABLA_HISTORIAL)):
                     return 0
                 if not forzar:
-                    cur.execute(f"SELECT COUNT(*) AS n FROM {TABLA_PUNTAJES} WHERE anio=%s AND mes=%s", (anio, mes))
-                    if int(cur.fetchone()["n"]) > 0:
-                        return 0
+                    cur.execute(
+                        f"SELECT componentes FROM {TABLA_PUNTAJES} WHERE anio=%s AND mes=%s LIMIT 1",
+                        (anio, mes),
+                    )
+                    previa = cur.fetchone()
+                    if previa:
+                        comp_prev = previa.get("componentes") if isinstance(previa, dict) else None
+                        if isinstance(comp_prev, str):
+                            comp_prev = json.loads(comp_prev)
+                        if isinstance(comp_prev, dict) and int(comp_prev.get("version") or 0) >= 2:
+                            return 0
                 resultados = calcular_cuentas(cur, anio, mes)
                 for r in resultados:
                     cur.execute(
