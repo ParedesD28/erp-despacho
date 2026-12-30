@@ -218,7 +218,7 @@ class AcuerdoExportTests(unittest.TestCase):
         ):
             self.assertIn(clave, texto)
         self.assertTrue((ROOT / "templates" / "docs" / "acuerdo_pago.docx").is_file())
-        self.assertEqual((ROOT / "templates" / "docs" / "acuerdo_pago.docx").stat().st_size, 67712)
+        self.assertEqual((ROOT / "templates" / "docs" / "acuerdo_pago.docx").stat().st_size, 68834)
 
     def _texto_docx(self, docx):
         from docx import Document
