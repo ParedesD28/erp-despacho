@@ -181,15 +181,21 @@ def _obtener_tasa_cache(anio, mes):
     conn = db.get_connection()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            # Las tasas antiguas se guardan por vigencia trimestral: mayo usa la fila de abril.
+            fecha = date(int(anio), int(mes), 1)
             cur.execute("""
                 SELECT tasa_efectiva_anual, tasa_usura_ea, vigencia_desde,
                        vigencia_hasta, validado_sfc
                   FROM historico_tasas
-                 WHERE anio=%s AND mes=%s
-                   AND COALESCE(modalidad, %s)=%s
+                 WHERE COALESCE(modalidad, %s)=%s
                    AND COALESCE(validado_sfc,FALSE)=TRUE
+                   AND (
+                        (anio=%s AND mes=%s)
+                        OR (vigencia_desde <= %s AND vigencia_hasta >= %s)
+                   )
+                 ORDER BY CASE WHEN anio=%s AND mes=%s THEN 0 ELSE 1 END, vigencia_desde DESC
                  LIMIT 1
-            """, (int(anio), int(mes), TASA_MODALIDAD, TASA_MODALIDAD))
+            """, (TASA_MODALIDAD, TASA_MODALIDAD, int(anio), int(mes), fecha, fecha, int(anio), int(mes)))
             fila = cur.fetchone()
             if not fila:
                 return None

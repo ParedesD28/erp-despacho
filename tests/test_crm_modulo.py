@@ -326,6 +326,8 @@ class CrmSaldosListaTests(unittest.TestCase):
         self.assertIn("def huellas_liquidacion", fuente)
         self.assertIn("_persistir_liquidaciones", fuente)
         self.assertIn("huellas = huellas_liquidacion(cur, ids)", fuente)
+        self.assertIn("saldos_mes = saldos_en_cache(cur, obligaciones)", fuente)
+        self.assertNotIn("saldos_mes = saldos_guardados(cur, obligaciones)", fuente)
 
     def test_huella_agrupada_coincide_con_la_fila_guardada(self):
         dsn = os.environ.get("DATABASE_URL") or os.environ.get("TEST_DATABASE_URL")

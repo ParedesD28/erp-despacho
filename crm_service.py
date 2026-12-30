@@ -617,6 +617,26 @@ def huella_liquidacion(cur, obligacion_id: int) -> str:
     return huellas_liquidacion(cur, [int(obligacion_id)]).get(int(obligacion_id), "")
 
 
+def saldos_en_cache(cur, obligacion_ids: list[int]) -> dict[int, Optional[float]]:
+    """Saldo ya guardado del mes. La lista no recalcula ni consulta el liquidador."""
+    ids = [int(x) for x in obligacion_ids if x]
+    if not ids or not _table_exists(cur, "crm_liquidacion_mes"):
+        return {}
+    hoy = hoy_colombia()
+    cur.execute(
+        """
+        SELECT obligacion_id, saldo
+        FROM crm_liquidacion_mes
+        WHERE anio=%s AND mes=%s AND obligacion_id = ANY(%s)
+        """,
+        (hoy.year, hoy.month, ids),
+    )
+    return {
+        int(row["obligacion_id"]): None if row["saldo"] is None else float(row["saldo"])
+        for row in cur.fetchall()
+    }
+
+
 def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float]]:
     """Lee la liquidación del mes. Solo recalcula las cuentas sin fila vigente y guarda esa fila."""
     ids = [int(x) for x in obligacion_ids if x]
@@ -1118,7 +1138,7 @@ def listar_cuentas(
         for r in cur.fetchall():
             cuotas_map.setdefault(int(r["acuerdo_id"]), []).append(dict(r))
 
-    saldos_mes = saldos_guardados(cur, obligaciones)
+    saldos_mes = saldos_en_cache(cur, obligaciones)
     visibles_nombre = {}
     ids_contacto = [int(f["deudor_contacto_id"]) for f in candidatas if f.get("deudor_contacto_id")]
     if ids_contacto and _table_exists(cur, "crm_nombre_visible"):
