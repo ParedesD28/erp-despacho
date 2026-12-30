@@ -22,6 +22,7 @@ from docxtpl import DocxTemplate
 import fechas_display
 
 ROOT = Path(__file__).resolve().parent
+_PDF_LOCK = threading.Lock()
 PLANTILLA_DOCX = ROOT / "templates" / "docs" / "acuerdo_pago.docx"
 LINEA_VACIA = "________"
 _INSTALL_LOCK = threading.Lock()
@@ -328,6 +329,12 @@ def asegurar_libreoffice_portable() -> None:
 
 
 def render_pdf(contexto: dict) -> io.BytesIO:
+    # Una conversión a la vez: LibreOffice y la app comparten los 512 MB del plan gratuito.
+    with _PDF_LOCK:
+        return _render_pdf_bloqueado(contexto)
+
+
+def _render_pdf_bloqueado(contexto: dict) -> io.BytesIO:
     docx_buf = render_docx(contexto)
     soffice = _soffice()
     with tempfile.TemporaryDirectory(prefix="acuerdo-pdf-") as tmp:
@@ -363,4 +370,4 @@ def render_pdf(contexto: dict) -> io.BytesIO:
 def nombre_archivo(contexto: dict, extension: str) -> str:
     rid = str(contexto.get("radicado_interno") or "acuerdo").replace("/", "-")
     aid = contexto.get("acuerdo_id") or "x"
-    return f"posible_acuerdo_{rid}_{aid}.{extension.lstrip('.')}"
+    return f"acuerdo_de_pago_{rid}_{aid}.{extension.lstrip('.')}"

@@ -43,8 +43,8 @@ ESTADOS_CUENTA = (
     ("hoy", "Por gestionar hoy"),
     ("sin_gestionar", "Sin gestionar"),
     ("en_gestion", "En gestión"),
-    ("acuerdo_vigente", "Posible acuerdo vigente"),
-    ("acuerdo_incumplido", "Posible acuerdo incumplido"),
+    ("acuerdo_vigente", "Acuerdo vigente"),
+    ("acuerdo_incumplido", "Acuerdo incumplido"),
     ("pagada", "Pagada / Al día"),
     ("todas", "Todas"),
 )
@@ -353,6 +353,8 @@ def guardar_banderas(
     acuerdo_por_verificar: bool,
     usuario: str,
 ) -> None:
+    if no_contactar and acuerdo_por_verificar:
+        raise ValueError("No contactar y posible acuerdo no pueden estar marcados a la vez.")
     if not _table_exists(cur, "crm_cuenta_banderas"):
         raise ValueError("Falta la tabla de banderas del CRM. Aplique la migración pendiente.")
     cur.execute(
@@ -368,6 +370,37 @@ def guardar_banderas(
         """,
         (radicado, bool(no_contactar), bool(acuerdo_por_verificar), usuario),
     )
+
+
+def limpiar_banderas_por_acuerdo(
+    cur,
+    *,
+    radicado: Optional[str] = None,
+    obligacion_id: Optional[int] = None,
+    usuario: str = "",
+) -> None:
+    """Al crear un acuerdo de pago se quitan No contactar y Posible acuerdo."""
+    if not _table_exists(cur, "crm_cuenta_banderas"):
+        return
+    radicados = []
+    if radicado:
+        radicados.append(str(radicado).strip())
+    elif obligacion_id and _table_exists(cur, "proceso_obligaciones"):
+        cur.execute(
+            "SELECT DISTINCT radicado_interno FROM proceso_obligaciones WHERE obligacion_id=%s",
+            (int(obligacion_id),),
+        )
+        radicados = [str(r["radicado_interno"]) for r in cur.fetchall() if r.get("radicado_interno")]
+    for item in radicados:
+        if not item:
+            continue
+        guardar_banderas(
+            cur,
+            radicado=item,
+            no_contactar=False,
+            acuerdo_por_verificar=False,
+            usuario=usuario or "sistema",
+        )
 
 
 def _acuerdo_cuenta(cur, *, obligacion_id: Optional[int], inmueble_id: Optional[int], identificacion: str) -> Optional[dict]:
@@ -469,7 +502,7 @@ def clasificar_estado(
             detalle = f"Cuota {vencida.get('numero_cuota')} venció el {fecha}"
         return {
             "codigo": "acuerdo_incumplido",
-            "etiqueta": "Posible acuerdo incumplido",
+            "etiqueta": "Acuerdo incumplido",
             "detalle": detalle,
             "tono": "rose",
         }
@@ -482,12 +515,12 @@ def clasificar_estado(
                 continue
             proxima = cuota
             break
-        detalle = "Posible acuerdo vigente"
+        detalle = "Acuerdo vigente"
         if proxima:
             detalle = f"Próxima cuota: {proxima.get('fecha_vencimiento')}"
         return {
             "codigo": "acuerdo_vigente",
-            "etiqueta": "Posible acuerdo vigente",
+            "etiqueta": "Acuerdo vigente",
             "detalle": detalle,
             "tono": "emerald",
         }
@@ -570,15 +603,50 @@ def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float
     faltan = []
     for row in cur.fetchall():
         oid = int(row["obligacion_id"])
-        if str(row["huella"] or "") != huella_liquidacion(cur, oid):
+        huella_actual = huella_liquidacion(cur, oid)
+        saldo = None if row["saldo"] is None else float(row["saldo"])
+        # Un saldo vacío con movimientos se vuelve a calcular: la lista no debe quedar en blanco.
+        if str(row["huella"] or "") != huella_actual or (saldo is None and _tiene_movimientos(huella_actual)):
             faltan.append(oid)
             continue
-        guardados[oid] = None if row["saldo"] is None else float(row["saldo"])
+        guardados[oid] = saldo
     presentes = set(guardados) | set(faltan)
     faltan.extend(oid for oid in ids if oid not in presentes)
-    if faltan:
-        programar_liquidacion(faltan)
+    for oid in faltan:
+        guardados[oid] = _guardar_liquidacion(cur, oid)
     return guardados
+
+
+def _tiene_movimientos(huella: str) -> bool:
+    for parte in str(huella or "").split("|"):
+        if parte.startswith(("e:", "m:", "r:")):
+            numeros = [p for p in parte.split(":")[1:] if p not in {"", "0", "0.0"}]
+            if numeros:
+                return True
+    return False
+
+
+def _guardar_liquidacion(cur, obligacion_id: int) -> Optional[float]:
+    corte = ultimo_dia_mes()
+    hoy = hoy_colombia()
+    try:
+        info = obligacion_saldo_service.calcular_saldo_obligacion(int(obligacion_id), fecha_corte=corte)
+        saldo = None if info.get("saldo_total") is None else float(info["saldo_total"])
+    except Exception:
+        saldo = None
+    huella = huella_liquidacion(cur, int(obligacion_id))
+    if not _table_exists(cur, "crm_liquidacion_mes"):
+        return saldo
+    cur.execute(
+        """
+        INSERT INTO crm_liquidacion_mes (obligacion_id, anio, mes, saldo, huella, calculado_en)
+        VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+        ON CONFLICT (obligacion_id, anio, mes) DO UPDATE
+           SET saldo=EXCLUDED.saldo, huella=EXCLUDED.huella, calculado_en=CURRENT_TIMESTAMP
+        """,
+        (int(obligacion_id), hoy.year, hoy.month, saldo, huella),
+    )
+    return saldo
 
 
 _LIQUIDACION_EN_CURSO = False
@@ -616,25 +684,43 @@ def reconstruir_liquidaciones(obligacion_ids: Optional[list[int]] = None) -> int
                 else:
                     cur.execute("SELECT id FROM obligaciones")
                     ids = [int(r["id"]) for r in cur.fetchall()]
-                corte = ultimo_dia_mes()
-                hoy = hoy_colombia()
                 for oid in ids:
-                    try:
-                        info = obligacion_saldo_service.calcular_saldo_obligacion(oid, fecha_corte=corte)
-                        saldo = None if info.get("saldo_total") is None else float(info["saldo_total"])
-                    except Exception:
-                        saldo = None
-                    huella = huella_liquidacion(cur, oid)
-                    cur.execute(
-                        """
-                        INSERT INTO crm_liquidacion_mes (obligacion_id, anio, mes, saldo, huella, calculado_en)
-                        VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
-                        ON CONFLICT (obligacion_id, anio, mes) DO UPDATE
-                           SET saldo=EXCLUDED.saldo, huella=EXCLUDED.huella, calculado_en=CURRENT_TIMESTAMP
-                        """,
-                        (oid, hoy.year, hoy.month, saldo, huella),
-                    )
+                    _guardar_liquidacion(cur, oid)
                     hechos += 1
+                    # Un lote corto evita acumular liquidaciones en memoria.
+                    if hechos % 5 == 0:
+                        conn.commit()
+        return hechos
+    finally:
+        conn.release()
+
+
+def backfill_liquidaciones_pendientes() -> int:
+    """Completa en segundo plano las cuentas que aún no tienen saldo del mes."""
+    conn = db.get_connection()
+    hechos = 0
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _table_exists(cur, "crm_liquidacion_mes"):
+                return 0
+            hoy = hoy_colombia()
+            cur.execute(
+                """
+                SELECT o.id
+                FROM obligaciones o
+                LEFT JOIN crm_liquidacion_mes c
+                  ON c.obligacion_id=o.id AND c.anio=%s AND c.mes=%s
+                WHERE c.obligacion_id IS NULL OR c.saldo IS NULL
+                ORDER BY o.id
+                """,
+                (hoy.year, hoy.month),
+            )
+            ids = [int(r["id"]) for r in cur.fetchall()]
+        for oid in ids:
+            with conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    _guardar_liquidacion(cur, oid)
+            hechos += 1
         return hechos
     finally:
         conn.release()
@@ -1541,6 +1627,12 @@ def registrar_acuerdo(
                 usuario,
             ),
         )
+    limpiar_banderas_por_acuerdo(
+        cur,
+        radicado=cuenta.get("radicado_interno"),
+        obligacion_id=cuenta.get("obligacion_id"),
+        usuario=usuario,
+    )
     return {"acuerdo_id": acuerdo_id, "primera": primera, "cuotas": n, "valor": total}
 
 

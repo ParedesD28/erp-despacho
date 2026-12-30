@@ -152,10 +152,11 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         html = (ROOT / "templates" / "crm_cuenta.html").read_text(encoding="utf-8")
         modal = (ROOT / "templates" / "partials" / "modal_acuerdo_pago.html").read_text(encoding="utf-8")
         venc = (ROOT / "templates" / "vencimientos.html").read_text(encoding="utf-8")
-        self.assertIn("Posible acuerdo", html)
+        self.assertIn("Acuerdo de pago", html)
         self.assertIn('partials/modal_acuerdo_pago.html', html)
         self.assertIn('partials/modal_acuerdo_pago.html', venc)
-        self.assertIn("Posible acuerdo", modal)
+        self.assertIn("Acuerdo de pago", modal)
+        self.assertIn("Nuevo Acuerdo", venc)
         self.assertIn('action="{{ acuerdo_action }}"', modal)
         self.assertIn('name="valor_acordado"', modal)
         self.assertIn('name="numero_cuotas"', modal)
@@ -166,14 +167,15 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn("Vista previa de las cuotas", modal)
         self.assertNotIn("Promesa de pago", html)
         self.assertIn("No contactar", html)
-        self.assertIn("Acuerdo por verificar", html)
+        self.assertIn("Posible acuerdo", html)
+        self.assertIn("Ninguno", html)
         self.assertIn("Descargar Word", html)
         self.assertIn("Descargar PDF", html)
         self.assertIn("Encargado", html)
         self.assertNotIn("Auxiliar", html)
         self.assertIn("Cancelar", html)
         self.assertIn("ya tiene un acuerdo vigente", modal)
-        self.assertIn("Posible acuerdo", html)
+        self.assertIn("Acuerdo de pago", html)
 
     def test_rutas_crm_siguen_protegidas(self):
         auxiliar = permisos.permisos_de_perfil(permisos.PERFIL_AUXILIAR)
@@ -228,7 +230,7 @@ class AcuerdoExportTests(unittest.TestCase):
         ):
             self.assertIn(clave, texto)
         self.assertTrue((ROOT / "templates" / "docs" / "acuerdo_pago.docx").is_file())
-        self.assertEqual((ROOT / "templates" / "docs" / "acuerdo_pago.docx").stat().st_size, 68834)
+        self.assertEqual((ROOT / "templates" / "docs" / "acuerdo_pago.docx").stat().st_size, 68423)
 
     def _texto_docx(self, docx):
         from docx import Document

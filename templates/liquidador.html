@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block contenido %}
+<div class="p-4 md:p-6 pb-28">
 <!-- 1. IDENTIFICACIÓN AUTOMÁTICA DEL INMUEBLE -->
 <input type="hidden" name="inmueble_id" value="{{ parametros.inmueble_id }}">
 <input type="hidden" name="obligacion_id" id="obligacion_id_liq" value="{{ parametros.obligacion_id or '' }}">
@@ -198,7 +199,7 @@
             </div>
 
             <!-- BOTONES DE EXPORTACIÓN Y GUARDADO -->
-            <div class="mt-6 flex flex-wrap justify-end gap-3">
+            <div class="sticky bottom-0 z-20 mt-6 -mx-2 flex flex-wrap justify-end gap-3 border-t border-slate-200 bg-white/95 px-2 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_16px_rgba(15,23,42,0.06)]">
                 <button type="submit" formaction="/liquidador/exportar/pdf" formtarget="_blank" class="bg-slate-800 text-white px-6 py-2 rounded-md hover:bg-slate-900 font-bold shadow-md flex items-center gap-2 transition-all">
                     <i data-lucide="file-text" class="w-5 h-5"></i>
                     Generar PDF
@@ -227,6 +228,7 @@
     </div>
     {% endif %}
 
+</div>
 </div>
 
 <script>

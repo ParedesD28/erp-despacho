@@ -2403,16 +2403,23 @@ def crm_banderas(
     radicado_interno: str = Form(...),
     no_contactar: str | None = Form(None),
     acuerdo_por_verificar: str | None = Form(None),
+    aviso: str | None = Form(None),
 ):
     conn = db.get_connection()
     try:
         with conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if aviso is not None:
+                    marca_no = str(aviso).strip() == "no_contactar"
+                    marca_posible = str(aviso).strip() == "posible_acuerdo"
+                else:
+                    marca_no = bool(no_contactar)
+                    marca_posible = bool(acuerdo_por_verificar)
                 crm_service.guardar_banderas(
                     cur,
                     radicado=str(radicado_interno).strip(),
-                    no_contactar=bool(no_contactar),
-                    acuerdo_por_verificar=bool(acuerdo_por_verificar),
+                    no_contactar=marca_no,
+                    acuerdo_por_verificar=marca_posible,
                     usuario=crm_service.nombre_usuario_sesion(request),
                 )
         return _redirect(
@@ -2762,7 +2769,7 @@ def crm_prueba_acuerdo_pdf():
     return StreamingResponse(
         buf,
         media_type="application/pdf",
-        headers={"Content-Disposition": 'inline; filename="posible_acuerdo_prueba.pdf"'},
+        headers={"Content-Disposition": 'inline; filename="acuerdo_de_pago_prueba.pdf"'},
     )
 
 

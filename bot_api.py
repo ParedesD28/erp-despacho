@@ -423,6 +423,12 @@ async def registrar_acuerdo_bot(request: Request):
                     ),
                 )
                 acuerdo_id = int(cur.fetchone()["id"])
+                import crm_service
+                crm_service.limpiar_banderas_por_acuerdo(
+                    cur,
+                    obligacion_id=int(obligacion_id) if obligacion_id else None,
+                    usuario="Sistema",
+                )
 
                 cur.execute(
                     """

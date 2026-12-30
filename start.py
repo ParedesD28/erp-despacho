@@ -138,5 +138,20 @@ if __name__ == "__main__":
         name="libreoffice-portable",
     ).start()
 
+    def _rellenar_saldos() -> None:
+        try:
+            import crm_service
+
+            hechos = crm_service.backfill_liquidaciones_pendientes()
+            log_msg("💧 [CRM]", f"Saldos del mes completados: {hechos}")
+        except Exception as exc:
+            log_msg("⚠️ [CRM]", f"No se pudieron completar los saldos: {exc}")
+
+    threading.Thread(
+        target=_rellenar_saldos,
+        daemon=True,
+        name="crm-saldos",
+    ).start()
+
     log_msg("🚀 [ARRANQUE]", f"Iniciando ERP en puerto {port}...")
     uvicorn.run("main:app", host="0.0.0.0", port=port)

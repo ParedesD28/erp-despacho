@@ -118,7 +118,7 @@
                             {% if c.ubicacion %}<div class="text-sm text-slate-600 mt-0.5">{{ c.ubicacion }}</div>{% endif %}
                             <div class="text-xs text-slate-500 mt-0.5">C.C. {{ c.deudor_identificacion or '—' }}</div>
                             {% if c.no_contactar %}<span class="inline-flex mt-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">No contactar</span>{% endif %}
-                            {% if c.acuerdo_por_verificar %}<span class="inline-flex mt-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Acuerdo por verificar</span>{% endif %}
+                            {% if c.acuerdo_por_verificar %}<span class="inline-flex mt-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Posible acuerdo</span>{% endif %}
                         </td>
                         <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
                         <td class="px-4 py-3">

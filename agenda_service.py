@@ -595,6 +595,13 @@ def _crear_router_agenda() -> APIRouter:
                               f"[ACUERDO DE PAGO #{acuerdo_id}] {n} cuota(s) {frecuencia} por ${total:,.0f}.",
                               primera,
                               str(getattr(request.state, "user_nombre", "") or "").strip() or "Usuario"))
+                    import crm_service
+                    crm_service.limpiar_banderas_por_acuerdo(
+                        cur,
+                        radicado=str(radicado_interno).strip() if radicado_interno else None,
+                        obligacion_id=int(obligacion_id) if obligacion_id else None,
+                        usuario=str(getattr(request.state, "user_nombre", "") or "").strip() or "Usuario",
+                    )
                     _audit(cur, request, "CREAR_ACUERDO", "ACUERDO_PAGO", acuerdo_id,
                            radicado_interno, ident, nombre_real, inmueble_id,
                            f"Total ${total:,.2f}; {n} cuota(s); {frecuencia}; primera {primera}")

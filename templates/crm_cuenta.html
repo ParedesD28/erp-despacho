@@ -47,9 +47,9 @@
                 <span class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">No contactar</span>
                 {% endif %}
                 {% if cuenta.banderas.acuerdo_por_verificar %}
-                <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">Acuerdo por verificar</span>
+                <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">Posible acuerdo</span>
                 {% endif %}
-                <button type="button" onclick="abrirAcuerdo()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Posible acuerdo</button>
+                <button type="button" onclick="abrirAcuerdo()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Acuerdo de pago</button>
                 <button type="button" onclick="abrirGestion()" class="px-3 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs">+ Registrar gestión</button>
             </div>
         </div>
@@ -69,7 +69,7 @@
                 {% if cuenta.radicado_rama %}<div class="text-xs text-slate-500">{{ cuenta.radicado_rama }}</div>{% endif %}
             </div>
             <div class="rounded-lg border border-slate-200 p-3">
-                <div class="text-[10px] uppercase font-bold text-slate-400">Posible acuerdo</div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Acuerdo de pago</div>
                 {% if cuenta.proxima_cuota %}
                 <div class="text-sm font-black mt-1">Próxima cuota: {{ cuenta.proxima_cuota.fecha_vencimiento|fecha }}</div>
                 <div class="text-xs text-slate-500">Cuota {{ cuenta.proxima_cuota.numero_cuota }} de {{ cuenta.acuerdo.numero_cuotas }} · $ {{ '{:,.0f}'.format(cuenta.proxima_cuota.valor_cuota or 0).replace(',', '.') }}</div>
@@ -84,7 +84,7 @@
         {% if cuenta.banderas.no_contactar %}
         <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">No contactar. El encargado no debe gestionar esta cuenta hasta quitar la marca.</div>
         {% elif cuenta.banderas.acuerdo_por_verificar %}
-        <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Acuerdo por verificar. Confirme el acuerdo antes de seguir cobrando.</div>
+        <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Posible acuerdo. Confirme el acuerdo antes de seguir cobrando.</div>
         {% elif cuenta.estado_cuenta.codigo == 'acuerdo_vigente' %}
         <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">No requiere gestión de cobro. El deudor está cumpliendo el acuerdo de pago.</div>
         {% elif cuenta.estado_cuenta.codigo == 'pagada' %}
@@ -93,8 +93,9 @@
 
         <form method="POST" action="/crm/banderas" class="mt-4 flex flex-wrap items-center gap-4 text-sm">
             <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="no_contactar" value="1" {% if cuenta.banderas.no_contactar %}checked{% endif %}> No contactar</label>
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="acuerdo_por_verificar" value="1" {% if cuenta.banderas.acuerdo_por_verificar %}checked{% endif %}> Acuerdo por verificar</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="aviso" value="" {% if not cuenta.banderas.no_contactar and not cuenta.banderas.acuerdo_por_verificar %}checked{% endif %}> Ninguno</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="aviso" value="no_contactar" {% if cuenta.banderas.no_contactar %}checked{% endif %}> No contactar</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="aviso" value="posible_acuerdo" {% if cuenta.banderas.acuerdo_por_verificar %}checked{% endif %}> Posible acuerdo</label>
             <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold">Guardar avisos</button>
         </form>
     </header>
@@ -149,8 +150,9 @@
             {% if cuenta.acuerdo %}
             <div class="mt-6">
                 <div class="flex items-center justify-between mb-3">
-                    <h2 class="font-bold text-slate-900">Posible acuerdo</h2>
-                    <span class="text-xs font-bold text-emerald-700">{{ cuenta.acuerdo.estado }}</span>
+                    <h2 class="font-bold text-slate-900">Acuerdo de pago</h2>
+                    {% set estado_acuerdo = (cuenta.acuerdo.estado or '')|upper %}
+                    <span class="text-xs font-bold {% if estado_acuerdo == 'INCUMPLIDO' %}text-rose-700{% elif estado_acuerdo in ['CUMPLIDO', 'CUMPLIO', 'PAGADO', 'AL DIA', 'AL DÍA'] %}text-emerald-700{% else %}text-slate-600{% endif %}">{{ cuenta.acuerdo.estado }}</span>
                 </div>
                 <div class="grid grid-cols-3 gap-3 text-sm mb-3">
                     <div><div class="text-[10px] uppercase font-bold text-slate-400">Valor acordado</div><div class="font-black">$ {{ '{:,.0f}'.format(cuenta.acuerdo.valor_acordado or 0).replace(',', '.') }}</div></div>
@@ -210,7 +212,7 @@
                 <h2 class="font-bold text-slate-900 mb-3">Registrar gestión</h2>
                 <p class="text-xs text-slate-500 mb-3">Se guardará a nombre de: <span class="font-bold text-slate-800">{{ usuario_sesion }}</span></p>
                 <button type="button" onclick="abrirGestion()" class="w-full rounded-xl bg-blue-600 text-white font-bold py-2.5 text-sm">Abrir formulario de gestión</button>
-                <button type="button" onclick="abrirAcuerdo()" class="mt-2 w-full px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Posible acuerdo</button>
+                <button type="button" onclick="abrirAcuerdo()" class="mt-2 w-full px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Acuerdo de pago</button>
             </div>
 
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
@@ -293,7 +295,7 @@
                     <textarea name="resumen" required rows="4" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" placeholder="Describa la gestión realizada..."></textarea>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <button type="button" onclick="cerrarGestion(); abrirAcuerdoPago();" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold">Posible acuerdo</button>
+                    <button type="button" onclick="cerrarGestion(); abrirAcuerdoPago();" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold">Acuerdo de pago</button>
                     <span class="text-xs text-slate-400">Definir el valor, las cuotas y los meses de pago</span>
                 </div>
                 <div class="flex items-center justify-between pt-1">
