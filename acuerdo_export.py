@@ -259,15 +259,64 @@ def render_docx(contexto: dict, plantilla: Optional[Path] = None) -> io.BytesIO:
     return buf
 
 
+def _candidatos_soffice() -> list[Path]:
+    candidatos: list[Path] = []
+    env = str(os.getenv("SOFFICE_BIN") or "").strip()
+    if env:
+        candidatos.append(Path(env))
+    candidatos.extend(
+        [
+            ROOT / ".libreoffice" / "opt" / "libreoffice25.8" / "program" / "soffice",
+            Path("/tmp/libreoffice-portable/opt/libreoffice25.8/program/soffice"),
+        ]
+    )
+    return candidatos
+
+
 def _soffice() -> str:
+    for candidato in _candidatos_soffice():
+        if candidato.is_file() and os.access(candidato, os.X_OK):
+            return str(candidato)
     for nombre in ("soffice", "libreoffice"):
         ruta = shutil.which(nombre)
         if ruta:
             return ruta
+    asegurar_libreoffice_portable()
+    for candidato in _candidatos_soffice():
+        if candidato.is_file() and os.access(candidato, os.X_OK):
+            return str(candidato)
     raise RuntimeError(
         "No está LibreOffice para convertir el acuerdo a PDF. "
         "Instale LibreOffice en el servidor."
     )
+
+
+def asegurar_libreoffice_portable() -> None:
+    """Descarga LibreOffice portable si el servidor no lo trae instalado."""
+    if any(p.is_file() and os.access(p, os.X_OK) for p in _candidatos_soffice()):
+        return
+    if shutil.which("soffice") or shutil.which("libreoffice"):
+        return
+    script = ROOT / "scripts" / "instalar_libreoffice_portable.sh"
+    if not script.is_file():
+        return
+    destinos = [ROOT / ".libreoffice", Path("/tmp/libreoffice-portable")]
+    ultimo = ""
+    for destino in destinos:
+        env = os.environ.copy()
+        env["LIBREOFFICE_PORTABLE_DIR"] = str(destino)
+        proc = subprocess.run(
+            ["bash", str(script)],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            env=env,
+        )
+        if proc.returncode == 0:
+            return
+        ultimo = (proc.stderr or proc.stdout or "").strip()
+    if ultimo:
+        print(f"[ACUERDO] No se pudo instalar LibreOffice portable: {ultimo}", flush=True)
 
 
 def render_pdf(contexto: dict) -> io.BytesIO:

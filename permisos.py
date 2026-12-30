@@ -196,6 +196,7 @@ PUBLIC_EXACT_PATHS: frozenset[str] = frozenset(
         "/",
         "/login",
         "/health",
+        "/crm/pruebas/acuerdo-pdf",
         "/landing",
         "/politica-de-datos",
         "/diagnostico-cartera",

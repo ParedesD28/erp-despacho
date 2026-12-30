@@ -1,4 +1,5 @@
 .env
+.libreoffice/
 private_pdfs/*
 !private_pdfs/.gitkeep
 static/pdfs/*__pycache__/

@@ -208,6 +208,16 @@ class AcuerdoExportTests(unittest.TestCase):
             ],
         }
 
+    def test_instalador_portable_y_ruta_de_prueba_existen(self):
+        script = (ROOT / "scripts" / "instalar_libreoffice_portable.sh").read_text(encoding="utf-8")
+        self.assertIn("25.8.7", script)
+        self.assertIn("deb/x86_64", script)
+        self.assertIn("dpkg-deb -x", script)
+        main_py = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn("/crm/pruebas/acuerdo-pdf", main_py)
+        self.assertIn("modo_pruebas.activo()", main_py)
+        self.assertIn("/crm/pruebas/acuerdo-pdf", (ROOT / "permisos.py").read_text(encoding="utf-8"))
+
     def test_marcadores_documentados_existen_en_plantilla(self):
         texto = (ROOT / "templates" / "docs" / "acuerdo_pago_marcadores.txt").read_text(encoding="utf-8")
         for clave in (

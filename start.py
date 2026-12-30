@@ -123,5 +123,20 @@ if __name__ == "__main__":
     )
     hilo_mantenimiento.start()
 
+    def _preparar_libreoffice() -> None:
+        try:
+            import acuerdo_export
+
+            acuerdo_export.asegurar_libreoffice_portable()
+            log_msg("📄 [ACUERDO]", "LibreOffice listo para el PDF del posible acuerdo")
+        except Exception as exc:
+            log_msg("⚠️ [ACUERDO]", f"No se pudo preparar LibreOffice: {exc}")
+
+    threading.Thread(
+        target=_preparar_libreoffice,
+        daemon=True,
+        name="libreoffice-portable",
+    ).start()
+
     log_msg("🚀 [ARRANQUE]", f"Iniciando ERP en puerto {port}...")
     uvicorn.run("main:app", host="0.0.0.0", port=port)

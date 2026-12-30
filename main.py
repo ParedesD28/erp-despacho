@@ -2724,6 +2724,48 @@ def crm_acuerdo_docx(request: Request, acuerdo_id: int, radicado_interno: str | 
     return _crm_exportar_acuerdo(acuerdo_id, radicado_interno, "docx")
 
 
+@app.get("/crm/pruebas/acuerdo-pdf")
+def crm_prueba_acuerdo_pdf():
+    """Genera un PDF de muestra con la misma conversión del posible acuerdo.
+
+    Solo existe en modo pruebas, para comprobar LibreOffice en Render.
+    """
+    import modo_pruebas
+
+    if not modo_pruebas.activo():
+        raise HTTPException(status_code=404, detail="No encontrado")
+    contexto = acuerdo_export.contexto_acuerdo(
+        {
+            "deudor_nombre": "Prueba Acuerdo",
+            "deudor_identificacion": "1000000000",
+            "conjunto_nombre": "Conjunto de prueba",
+            "torre_apto": "1-01",
+            "radicado_interno": "EXP-PRUEBA",
+            "radicado_rama": "",
+            "acuerdo": {
+                "id": 0,
+                "valor_acordado": 100000,
+                "numero_cuotas": 1,
+                "created_at": crm_service.hoy_colombia(),
+            },
+            "cuotas": [
+                {
+                    "numero_cuota": 1,
+                    "fecha_vencimiento": crm_service.hoy_colombia(),
+                    "valor_cuota": 100000,
+                    "anulado": False,
+                }
+            ],
+        }
+    )
+    buf = acuerdo_export.render_pdf(contexto)
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="posible_acuerdo_prueba.pdf"'},
+    )
+
+
 @app.get("/crm/acuerdo/{acuerdo_id}/pdf")
 def crm_acuerdo_pdf(request: Request, acuerdo_id: int, radicado_interno: str | None = None):
     return _crm_exportar_acuerdo(acuerdo_id, radicado_interno, "pdf")
