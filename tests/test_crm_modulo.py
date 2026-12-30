@@ -147,6 +147,8 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn("c.ubicacion", html)
         self.assertIn("Mis cuentas", html)
         self.assertIn("Asignar selección", html)
+        self.assertIn("Ver liquidación", html)
+        self.assertIn("/liquidador?inmueble_id=", html)
 
     def test_ficha_reemplaza_promesa_por_boton_de_acuerdo(self):
         html = (ROOT / "templates" / "crm_cuenta.html").read_text(encoding="utf-8")
@@ -176,6 +178,11 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertIn("Cancelar", html)
         self.assertIn("ya tiene un acuerdo vigente", modal)
         self.assertIn("Acuerdo de pago", html)
+        self.assertIn("Ver liquidación", html)
+        self.assertIn("/liquidador?inmueble_id=", html)
+        pdf = (ROOT / "templates" / "liquidacion_pdf.html").read_text(encoding="utf-8")
+        self.assertIn("FECHA DE GENERACIÓN", pdf)
+        self.assertNotIn("FECHA DE CORTE", pdf)
 
     def test_rutas_crm_siguen_protegidas(self):
         auxiliar = permisos.permisos_de_perfil(permisos.PERFIL_AUXILIAR)

@@ -145,7 +145,10 @@
                             <div>Sin gestiones registradas</div>
                             {% endif %}
                         </td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            {% if c.inmueble_id %}
+                            <a href="/liquidador?inmueble_id={{ c.inmueble_id }}" target="_blank" class="mr-2 text-blue-700 font-bold text-xs">Ver liquidación</a>
+                            {% endif %}
                             <a href="/crm?radicado_interno={{ c.radicado_interno }}" class="text-blue-700 font-bold text-xs">Abrir ›</a>
                         </td>
                     </tr>
@@ -176,7 +179,12 @@
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">{% if c.saldo is not none %}$ {{ '{:,.0f}'.format(c.saldo).replace(',', '.') }}{% else %}—{% endif %}</td>
                         <td class="px-4 py-3">{{ c.estado_cuenta.etiqueta }}</td>
-                        <td class="px-4 py-3 text-right"><a href="/crm?radicado_interno={{ c.radicado_interno }}" class="text-blue-700 font-bold text-xs">Abrir ›</a></td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            {% if c.inmueble_id %}
+                            <a href="/liquidador?inmueble_id={{ c.inmueble_id }}" target="_blank" class="mr-2 text-blue-700 font-bold text-xs">Ver liquidación</a>
+                            {% endif %}
+                            <a href="/crm?radicado_interno={{ c.radicado_interno }}" class="text-blue-700 font-bold text-xs">Abrir ›</a>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
