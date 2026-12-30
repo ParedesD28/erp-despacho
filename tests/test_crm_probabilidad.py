@@ -146,7 +146,7 @@ class CrmProbabilidadTests(unittest.TestCase):
                 )
                 ultima = claves[-1] if claves else ""
                 lectura = ultima in ("select", "from", "join")
-                if "to_regclass" in texto[max(0, m.start() - 40) : m.start()]:
+                if "to_regclass" in texto[max(0, m.start() - 80) : m.start()]:
                     continue
                 if lectura and rel not in permitidos_lectura:
                     problemas.append(f"{rel}: lee {TABLA}")
@@ -181,6 +181,14 @@ class CrmProbabilidadTests(unittest.TestCase):
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
         self.assertIn("scripts/carga_inicial_predictivo.json", ignore)
         self.assertFalse((ROOT / "scripts" / "carga_inicial_predictivo.json").exists())
+
+    def test_existencia_de_tablas_usa_el_esquema_activo(self):
+        fuente = (ROOT / "crm_probabilidad_service.py").read_text(encoding="utf-8")
+        facturacion = (ROOT / "facturacion_mensual_service.py").read_text(encoding="utf-8")
+        self.assertIn("db.esquema_catalogo()", fuente)
+        self.assertNotIn('f"public.{name}"', fuente)
+        self.assertIn("db.esquema_catalogo()", facturacion)
+        self.assertNotIn("public.historial_pagos_predictivo", facturacion)
 
     def test_carga_lee_manifiesto_por_argumento_o_variable(self):
         carga = _cargar_script()

@@ -770,7 +770,8 @@ def _alimentar_historial_predictivo(
     lote_id: Optional[int],
 ) -> dict:
     """Escribe en historial_pagos_predictivo una fila por factura del PDF. Solo escribe; no lee la tabla."""
-    cur.execute("SELECT to_regclass('public.historial_pagos_predictivo') IS NOT NULL AS ok")
+    esquema = db.esquema_catalogo()
+    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS ok", (f"{esquema}.historial_pagos_predictivo",))
     row = cur.fetchone()
     if not (row["ok"] if isinstance(row, dict) else row[0]):
         return {"guardadas": 0, "motivo": "SIN_TABLA_PREDICTIVO"}

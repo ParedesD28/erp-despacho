@@ -68,14 +68,23 @@
         {% endfor %}
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 text-sm">
+    <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Probabilidad de pago</span>
         {% set base_prob = '/crm?estado=' ~ (estado or 'hoy') ~ '&vista=' ~ (vista or 'todas') ~ ('&q=' ~ q if q else '') ~ ('&conjunto_id=' ~ conjunto_id if conjunto_id else '') ~ ('&etapa=' ~ etapa if etapa else '') %}
-        <a href="{{ base_prob }}" class="rounded-full border px-3 py-1 text-xs font-bold {% if not probabilidad %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-300{% endif %}">Todas</a>
+        <a href="{{ base_prob }}" class="rounded-xl border px-3 py-2 text-xs font-bold {% if not probabilidad %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Todas</a>
         {% for nivel, tono in [('Alta', 'emerald'), ('Media', 'amber'), ('Baja', 'rose'), ('Sin datos', 'slate')] %}
-        <a href="{{ base_prob }}&probabilidad={{ nivel }}" class="rounded-full border px-3 py-1 text-xs font-bold
-            {% if tono == 'emerald' %}bg-emerald-50 text-emerald-800 border-emerald-200{% elif tono == 'amber' %}bg-amber-50 text-amber-800 border-amber-200{% elif tono == 'rose' %}bg-rose-50 text-rose-800 border-rose-200{% else %}bg-slate-100 text-slate-700 border-slate-200{% endif %}
-            {% if probabilidad == nivel %}ring-2 ring-offset-1 ring-blue-500{% endif %}">{{ nivel }}{% if niveles_probabilidad %} · {{ niveles_probabilidad.get(nivel, 0) }}{% endif %}</a>
+        <a href="{{ base_prob }}&probabilidad={{ nivel }}" class="rounded-xl border px-3 py-2 text-xs font-bold
+            {% if probabilidad == nivel %}
+                {% if tono == 'emerald' %}bg-emerald-600 text-white border-emerald-600
+                {% elif tono == 'amber' %}bg-amber-500 text-white border-amber-500
+                {% elif tono == 'rose' %}bg-rose-600 text-white border-rose-600
+                {% else %}bg-slate-700 text-white border-slate-700{% endif %}
+            {% else %}
+                {% if tono == 'emerald' %}bg-emerald-50 text-emerald-800 border-emerald-200
+                {% elif tono == 'amber' %}bg-amber-50 text-amber-800 border-amber-200
+                {% elif tono == 'rose' %}bg-rose-50 text-rose-800 border-rose-200
+                {% else %}bg-white text-slate-700 border-slate-200{% endif %}
+            {% endif %}">{{ nivel }}{% if niveles_probabilidad %} · {{ niveles_probabilidad.get(nivel, 0) }}{% endif %}</a>
         {% endfor %}
     </div>
 

@@ -355,7 +355,9 @@ def calcular(
 
 
 def _table_exists(cur, name: str) -> bool:
-    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS ok", (f"public.{name}",))
+    # En modo pruebas el esquema es DB_SCHEMA, no public.
+    schema = db.esquema_catalogo()
+    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS ok", (f"{schema}.{name}",))
     row = cur.fetchone()
     return bool(row["ok"] if isinstance(row, dict) else row[0])
 
