@@ -35,7 +35,10 @@ REQUIRED_COLUMNS = {
     "lotes_facturacion_ph": {
         "id", "sha256", "conjunto_id", "periodo_anio", "periodo_mes", "detalle",
     },
-    "gestiones_crm": {"id", "obligacion_id", "radicado_interno"},
+    "gestiones_crm": {
+        "id", "obligacion_id", "radicado_interno",
+        "canal", "resultado_contacto", "resultado_gestion", "promesa_valor",
+    },
     "crm_cuenta_banderas": {
         "radicado_interno", "no_contactar", "acuerdo_por_verificar",
     },
