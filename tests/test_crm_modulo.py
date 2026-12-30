@@ -313,5 +313,33 @@ class AcuerdoExportTests(unittest.TestCase):
         self.assertEqual(contexto["deudor_correo"], "ana@ejemplo.com")
 
 
+class CrmSaldosListaTests(unittest.TestCase):
+    def test_lista_agrupa_huellas_y_guarda_la_cache(self):
+        fuente = (ROOT / "crm_service.py").read_text(encoding="utf-8")
+        self.assertIn("def huellas_liquidacion", fuente)
+        self.assertIn("_persistir_liquidaciones", fuente)
+        self.assertIn("huellas = huellas_liquidacion(cur, ids)", fuente)
+
+    def test_huella_agrupada_coincide_con_la_fila_guardada(self):
+        import db
+        from psycopg2.extras import RealDictCursor
+
+        conn = db.get_connection()
+        try:
+            cur = conn.cursor(cursor_factory=RealDictCursor)
+            if not crm_service._table_exists(cur, "crm_liquidacion_mes"):
+                self.skipTest("sin caché de liquidación")
+            cur.execute("SELECT obligacion_id, huella FROM crm_liquidacion_mes")
+            filas = cur.fetchall()
+            if not filas:
+                self.skipTest("sin filas de caché")
+            ids = [int(r["obligacion_id"]) for r in filas]
+            huellas = crm_service.huellas_liquidacion(cur, ids)
+            for fila in filas:
+                self.assertEqual(huellas[int(fila["obligacion_id"])], fila["huella"])
+        finally:
+            conn.release()
+
+
 if __name__ == "__main__":
     unittest.main()

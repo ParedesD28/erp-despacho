@@ -319,8 +319,16 @@ def fechas_cuotas_meses(meses_pago: list[str], dia_pago: int) -> list[date]:
     return fechas
 
 
+_TABLAS_PRESENTES: set[str] = set()
+
+
 def _table_exists(cur, name: str) -> bool:
-    return expedientes_service._table_exists(cur, name)
+    if name in _TABLAS_PRESENTES:
+        return True
+    existe = expedientes_service._table_exists(cur, name)
+    if existe:
+        _TABLAS_PRESENTES.add(name)
+    return existe
 
 
 def _banderas(cur, radicado: str) -> dict:
@@ -548,45 +556,69 @@ def _texto_fila(row) -> str:
     if row is None:
         return ""
     if isinstance(row, dict):
-        return ":".join(str(row[k]) for k in row)
+        return ":".join(str(row[k]) for k in row if k != "oid")
     return ":".join(str(x) for x in row)
 
 
-def huella_liquidacion(cur, obligacion_id: int) -> str:
-    partes = []
+def huellas_liquidacion(cur, obligacion_ids: list[int]) -> dict[int, str]:
+    """Una consulta por tabla, con la misma huella que el cálculo cuenta por cuenta."""
+    ids = [int(x) for x in obligacion_ids if x]
+    partes = {oid: [] for oid in ids}
+    if not ids:
+        return {}
     if _table_exists(cur, "expensas_ph"):
         cur.execute(
             """
-            SELECT COUNT(*) AS n, COALESCE(SUM(valor_capital),0) AS suma,
+            SELECT obligation_id AS oid, COUNT(*) AS n, COALESCE(SUM(valor_capital),0) AS suma,
                    COUNT(*) FILTER (WHERE UPPER(COALESCE(estado,'')) IN ('PAGADO','PAGADA','CANCELADO','CANCELADA')) AS pagadas
             FROM expensas_ph
-            WHERE obligation_id=%s
+            WHERE obligation_id = ANY(%s)
+            GROUP BY obligation_id
             """,
-            (int(obligacion_id),),
+            (ids,),
         )
-        partes.append("e:" + _texto_fila(cur.fetchone()))
+        encontrados = {int(r["oid"]): r for r in cur.fetchall()}
+        for oid in ids:
+            row = encontrados.get(oid)
+            partes[oid].append("e:" + (_texto_fila(row) if row else "0:0:0"))
     if _table_exists(cur, "obligacion_movimientos"):
         cur.execute(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(valor),0) AS suma FROM obligacion_movimientos WHERE obligacion_id=%s",
-            (int(obligacion_id),),
+            """
+            SELECT obligacion_id AS oid, COUNT(*) AS n, COALESCE(SUM(valor),0) AS suma
+            FROM obligacion_movimientos
+            WHERE obligacion_id = ANY(%s)
+            GROUP BY obligacion_id
+            """,
+            (ids,),
         )
-        partes.append("m:" + _texto_fila(cur.fetchone()))
+        encontrados = {int(r["oid"]): r for r in cur.fetchall()}
+        for oid in ids:
+            row = encontrados.get(oid)
+            partes[oid].append("m:" + (_texto_fila(row) if row else "0:0"))
     if _table_exists(cur, "recaudos_contabilidad"):
         cur.execute(
             """
-            SELECT COUNT(*) AS n, COALESCE(SUM(valor_total),0) AS suma,
+            SELECT obligacion_id AS oid, COUNT(*) AS n, COALESCE(SUM(valor_total),0) AS suma,
                    COUNT(*) FILTER (WHERE UPPER(COALESCE(estado_conciliacion,'')) LIKE %s) AS pagados
             FROM recaudos_contabilidad
-            WHERE obligacion_id=%s
+            WHERE obligacion_id = ANY(%s)
+            GROUP BY obligacion_id
             """,
-            ("%PAG%", int(obligacion_id)),
+            ("%PAG%", ids),
         )
-        partes.append("r:" + _texto_fila(cur.fetchone()))
-    return "|".join(partes)
+        encontrados = {int(r["oid"]): r for r in cur.fetchall()}
+        for oid in ids:
+            row = encontrados.get(oid)
+            partes[oid].append("r:" + (_texto_fila(row) if row else "0:0:0"))
+    return {oid: "|".join(items) for oid, items in partes.items()}
+
+
+def huella_liquidacion(cur, obligacion_id: int) -> str:
+    return huellas_liquidacion(cur, [int(obligacion_id)]).get(int(obligacion_id), "")
 
 
 def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float]]:
-    """Lee la liquidación del mes. No recalcula en la carga de la página."""
+    """Lee la liquidación del mes. Solo recalcula las cuentas sin fila vigente y guarda esa fila."""
     ids = [int(x) for x in obligacion_ids if x]
     if not ids or not _table_exists(cur, "crm_liquidacion_mes"):
         return {}
@@ -601,9 +633,10 @@ def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float
     )
     guardados = {}
     faltan = []
+    huellas = huellas_liquidacion(cur, ids)
     for row in cur.fetchall():
         oid = int(row["obligacion_id"])
-        huella_actual = huella_liquidacion(cur, oid)
+        huella_actual = huellas.get(oid, "")
         saldo = None if row["saldo"] is None else float(row["saldo"])
         # Un saldo vacío con movimientos se vuelve a calcular: la lista no debe quedar en blanco.
         if str(row["huella"] or "") != huella_actual or (saldo is None and _tiene_movimientos(huella_actual)):
@@ -612,8 +645,13 @@ def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float
         guardados[oid] = saldo
     presentes = set(guardados) | set(faltan)
     faltan.extend(oid for oid in ids if oid not in presentes)
+    pendientes = []
     for oid in faltan:
-        guardados[oid] = _guardar_liquidacion(cur, oid)
+        saldo = _calcular_saldo_mes(oid)
+        guardados[oid] = saldo
+        pendientes.append((oid, saldo, huellas.get(oid, "")))
+    if pendientes:
+        _persistir_liquidaciones(pendientes)
     return guardados
 
 
@@ -626,17 +664,47 @@ def _tiene_movimientos(huella: str) -> bool:
     return False
 
 
-def _guardar_liquidacion(cur, obligacion_id: int) -> Optional[float]:
-    corte = ultimo_dia_mes()
-    hoy = hoy_colombia()
+def _calcular_saldo_mes(obligacion_id: int) -> Optional[float]:
     try:
-        info = obligacion_saldo_service.calcular_saldo_obligacion(int(obligacion_id), fecha_corte=corte)
-        saldo = None if info.get("saldo_total") is None else float(info["saldo_total"])
+        info = obligacion_saldo_service.calcular_saldo_obligacion(
+            int(obligacion_id), fecha_corte=ultimo_dia_mes()
+        )
+        return None if info.get("saldo_total") is None else float(info["saldo_total"])
     except Exception:
-        saldo = None
+        return None
+
+
+def _persistir_liquidaciones(filas: list[tuple[int, Optional[float], str]]) -> None:
+    """Guarda la caché en su propia transacción. La lectura de /crm no confirma y, al cerrar, deshace lo escrito."""
+    if not filas:
+        return
+    hoy = hoy_colombia()
+    conn = db.get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _table_exists(cur, "crm_liquidacion_mes"):
+                return
+            for obligacion_id, saldo, huella in filas:
+                cur.execute(
+                    """
+                    INSERT INTO crm_liquidacion_mes (obligacion_id, anio, mes, saldo, huella, calculado_en)
+                    VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (obligacion_id, anio, mes) DO UPDATE
+                       SET saldo=EXCLUDED.saldo, huella=EXCLUDED.huella, calculado_en=CURRENT_TIMESTAMP
+                    """,
+                    (int(obligacion_id), hoy.year, hoy.month, saldo, huella),
+                )
+        conn.commit()
+    finally:
+        conn.release()
+
+
+def _guardar_liquidacion(cur, obligacion_id: int) -> Optional[float]:
+    saldo = _calcular_saldo_mes(obligacion_id)
     huella = huella_liquidacion(cur, int(obligacion_id))
     if not _table_exists(cur, "crm_liquidacion_mes"):
         return saldo
+    hoy = hoy_colombia()
     cur.execute(
         """
         INSERT INTO crm_liquidacion_mes (obligacion_id, anio, mes, saldo, huella, calculado_en)
