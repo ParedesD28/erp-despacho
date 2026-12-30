@@ -320,6 +320,7 @@ def fechas_cuotas_meses(meses_pago: list[str], dia_pago: int) -> list[date]:
 
 
 _TABLAS_PRESENTES: set[str] = set()
+_COLUMNAS_PRESENTES: set[str] = set()
 
 
 def _table_exists(cur, name: str) -> bool:
@@ -329,6 +330,36 @@ def _table_exists(cur, name: str) -> bool:
     if existe:
         _TABLAS_PRESENTES.add(name)
     return existe
+
+
+def _column_exists(cur, table: str, column: str) -> bool:
+    clave = f"{table}.{column}"
+    if clave in _COLUMNAS_PRESENTES:
+        return True
+    cur.execute(
+        """
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema=current_schema()
+          AND table_name=%s
+          AND column_name=%s
+        LIMIT 1
+        """,
+        (table, column),
+    )
+    existe = cur.fetchone() is not None
+    if existe:
+        _COLUMNAS_PRESENTES.add(clave)
+    return existe
+
+
+def _clausula_no_excluido_crm(cur=None) -> str:
+    """Oculta procesos marcados. Si la columna aún no existe, no filtra."""
+    if cur is None:
+        return ""
+    if not _column_exists(cur, "procesos", "excluir_crm"):
+        return ""
+    return "AND COALESCE(p.excluir_crm, FALSE) = FALSE"
 
 
 def _banderas(cur, radicado: str) -> dict:
@@ -792,13 +823,25 @@ def backfill_liquidaciones_pendientes() -> int:
             if not _table_exists(cur, "crm_liquidacion_mes"):
                 return 0
             hoy = hoy_colombia()
-            cur.execute(
+            filtro_crm = ""
+            if _column_exists(cur, "procesos", "excluir_crm"):
+                filtro_crm = """
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM proceso_obligaciones po
+                    JOIN procesos p ON p.radicado_interno=po.radicado_interno
+                    WHERE po.obligacion_id=o.id
+                      AND COALESCE(p.excluir_crm, FALSE) = TRUE
+                  )
                 """
+            cur.execute(
+                f"""
                 SELECT o.id
                 FROM obligaciones o
                 LEFT JOIN crm_liquidacion_mes c
                   ON c.obligacion_id=o.id AND c.anio=%s AND c.mes=%s
-                WHERE c.obligacion_id IS NULL OR c.saldo IS NULL
+                WHERE (c.obligacion_id IS NULL OR c.saldo IS NULL)
+                {filtro_crm}
                 ORDER BY o.id
                 """,
                 (hoy.year, hoy.month),
@@ -918,6 +961,7 @@ def listar_conjuntos(cur) -> list[dict]:
 
 def _sql_cuentas_base(cur=None) -> str:
     cobro = clausula_proceso_es_cobro("p")
+    excluir_crm = _clausula_no_excluido_crm(cur)
     asignacion_select = "NULL::integer AS auxiliar_id, NULL::text AS auxiliar_nombre"
     asignacion_join = ""
     if cur is not None and _table_exists(cur, "crm_cuenta_asignacion"):
@@ -1009,6 +1053,7 @@ def _sql_cuentas_base(cur=None) -> str:
         ) dem ON TRUE
         WHERE UPPER(COALESCE(p.estado,'ACTIVO')) <> 'INACTIVO'
           AND {cobro}
+          {excluir_crm}
     """
 
 

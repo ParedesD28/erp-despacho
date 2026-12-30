@@ -13,7 +13,7 @@ REQUIRED_COLUMNS = {
     "procesos": {
         "radicado_interno", "radicado_rama", "estado_rama", "tipo_cartera",
         "tipo_proceso_id", "naturaleza", "juzgado", "inmueble_id",
-        "abogado_id", "pretensiones",
+        "abogado_id", "pretensiones", "excluir_crm",
     },
     "contactos": {"id", "identificacion", "nombre", "telefono"},
     "proceso_partes": {"radicado_interno", "contacto_id", "rol", "es_principal"},
