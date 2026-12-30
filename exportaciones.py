@@ -117,7 +117,7 @@ def generar_pdf_liquidacion(inmueble_id, fecha_corte, resultados, resumen, inm_i
     head = Table(
         [[
             [Paragraph("GESTIÓN JUDICIAL", kicker), Paragraph("ESTADO DE CUENTA Y LIQUIDACIÓN DE CRÉDITO", title), Paragraph("Documento generado por el sistema de liquidación financiera", note)],
-            [P("FECHA DE GENERACIÓN", label), P(generado, value), Spacer(1, 2), P("FECHA DE CORTE", label), P(corte, value)],
+            [P("FECHA DE GENERACIÓN", label), P(generado, value)],
         ]],
         colWidths=[usable - 50 * mm, 50 * mm],
     )

@@ -569,7 +569,7 @@ async def rama_consulta(
 
 
 def _tabla_existe(cur: Any, nombre: str) -> bool:
-    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS ok", (f"public.{nombre}",))
+    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS ok", (nombre,))
     fila = cur.fetchone() or {}
     return bool(fila.get("ok"))
 

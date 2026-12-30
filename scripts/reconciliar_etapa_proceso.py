@@ -93,7 +93,7 @@ def _cargar(cur) -> tuple[list[dict], list[dict]]:
     cur.execute(
         """
         SELECT 1 FROM information_schema.columns
-        WHERE table_schema='public' AND table_name='actuaciones_proceso'
+        WHERE table_schema=current_schema() AND table_name='actuaciones_proceso'
           AND column_name='etapa_asociada'
         LIMIT 1
         """

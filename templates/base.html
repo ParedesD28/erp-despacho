@@ -27,7 +27,7 @@
  {% set ver_sms = 'nav.cobro.sms' in perms %}
  {% set ver_cartas = 'nav.cobro.cartas' in perms %}
  {% set ver_cobro = ver_crm or ver_acuerdos or ver_venc or ver_sup or ver_sms or ver_cartas %}
- {% set cobro_activo = path == '/crm' or path == '/acuerdos' or '/vencimientos' in path or '/supervision-agente' in path or path.startswith('/sms') or '/cartas-cobro' in path %}
+ {% set cobro_activo = path == '/crm' or path.startswith('/crm/') or path == '/acuerdos' or '/vencimientos' in path or '/supervision-agente' in path or path.startswith('/sms') or '/cartas-cobro' in path %}
  {% if 'nav.dashboard' in perms or perms|length == 0 %}
  <a href="/dashboard" class="relative z-30 flex items-center px-3 py-2.5 rounded-lg font-medium transition-colors whitespace-nowrap {% if path in ['/', '/dashboard'] %}bg-blue-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}"><i data-lucide="layout-dashboard" class="w-5 h-5 flex-shrink-0"></i><span class="ml-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">Dashboard</span></a>
  {% endif %}
@@ -49,7 +49,7 @@
   </button>
   <div id="nav-cobro-hijos" class="space-y-1 pl-2 ml-2 border-l border-slate-700 {% if not cobro_activo %}hidden{% endif %}">
    {% if ver_crm or perms|length == 0 %}
-   <a href="/crm" class="relative z-30 flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap {% if path == '/crm' %}bg-blue-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}"><i data-lucide="contact-2" class="w-4 h-4 flex-shrink-0"></i><span class="ml-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">CRM</span></a>
+   <a href="/crm" class="relative z-30 flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap {% if path == '/crm' or path.startswith('/crm/') %}bg-blue-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}"><i data-lucide="contact-2" class="w-4 h-4 flex-shrink-0"></i><span class="ml-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">CRM</span></a>
    {% endif %}
    {% if ver_acuerdos or perms|length == 0 %}
    <a href="/acuerdos" class="relative z-30 flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap {% if path == '/acuerdos' %}bg-blue-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}"><i data-lucide="handshake" class="w-4 h-4 flex-shrink-0"></i><span class="ml-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">Acuerdos</span></a>

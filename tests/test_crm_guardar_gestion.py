@@ -76,14 +76,17 @@ class _FakeConn:
 
 class CrmGuardarGestionTests(unittest.TestCase):
     def test_formulario_crm_envia_contexto_sin_inmueble_vacio(self):
-        html = (ROOT / "templates" / "crm.html").read_text(encoding="utf-8")
+        html = (ROOT / "templates" / "crm_cuenta.html").read_text(encoding="utf-8")
         self.assertIn('action="/crm/guardar"', html)
         self.assertIn('name="radicado_interno"', html)
         self.assertIn('name="conjunto_id"', html)
         self.assertIn('name="obligacion_id"', html)
         # No enviar inmueble_id="" (antes rompía parsers más estrictos).
-        self.assertNotIn("cuenta_actual.inmueble_id or ''", html)
-        self.assertIn("{% if cuenta_actual.inmueble_id %}", html)
+        self.assertNotIn("cuenta.inmueble_id or ''", html)
+        self.assertIn("{% if cuenta.inmueble_id %}", html)
+        self.assertNotIn('name="promesa_pago_fecha"', html)
+        self.assertIn("tipos_contacto", html)
+        self.assertIn("Acuerdo de pago", html)
 
     def test_crm_guardar_usa_realdic_tcursor(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -106,6 +109,8 @@ class CrmGuardarGestionTests(unittest.TestCase):
         )
         conn = _FakeConn(cur)
         request = MagicMock()
+        request.state.user_nombre = "Laura Ejemplo"
+        request.state.user_email = "laura@example.com"
 
         with patch.object(main.db, "get_connection", return_value=conn):
             with patch.object(main, "_redirect", return_value="redir") as redir:
@@ -138,6 +143,9 @@ class CrmGuardarGestionTests(unittest.TestCase):
         self.assertEqual(insert_params[1], 501)
         self.assertEqual(insert_params[2], 77)
         self.assertEqual(insert_params[3], "Llamada Telefónica")
+        self.assertEqual(insert_params[5], None)
+        self.assertEqual(insert_params[7], "Laura Ejemplo")
+        self.assertNotIn("'ERP'", insert_sql)
         redir.assert_called_once()
         kwargs = redir.call_args.kwargs
         self.assertEqual(kwargs.get("mensaje"), "Gestión registrada")

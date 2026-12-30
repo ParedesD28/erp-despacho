@@ -229,6 +229,11 @@ class GoogleDriveClient:
 
     def ensure_subfolder(self, parent_id: str, name: str) -> str:
         """Crea (si no existe) una carpeta hija y retorna su id."""
+        import modo_pruebas
+
+        if modo_pruebas.activo():
+            modo_pruebas.simular("drive.carpeta", name or "")
+            return f"pruebas-folder-{(name or 'sin-nombre')[:40]}"
         name = (name or "").strip() or "sin-nombre"
         cache_key = (parent_id, name)
         if cache_key in self._folder_cache:
@@ -300,6 +305,17 @@ class GoogleDriveClient:
         """
         if not content:
             raise ValueError("contenido PDF vacío")
+
+        import modo_pruebas
+
+        if modo_pruebas.activo():
+            modo_pruebas.simular("drive.upload", f"{radicado}/{filename}")
+            return {
+                "file_id": "pruebas-drive",
+                "webViewLink": "",
+                "name": filename,
+                "backend": "simulado",
+            }
 
         from googleapiclient.http import MediaIoBaseUpload
 

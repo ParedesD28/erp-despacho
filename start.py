@@ -79,11 +79,21 @@ if __name__ == "__main__":
     # El pool de PostgreSQL sigue siendo perezoso; esta llamada solo instala
     # la capa de acceso, no fuerza una conexión contra Neon.
     db.install_psycopg2_pool()
+    import modo_pruebas
+
+    if modo_pruebas.activo():
+        log_msg(
+            "🧪 [MODO PRUEBAS]",
+            f"Esquema {modo_pruebas.esquema()}; public no se usa para escrituras",
+        )
 
     # Bloquea el despliegue (Render conserva la versión anterior) si hay
     # migraciones pendientes o rotas. Ver MIGRATIONS_MODE en migrate.py.
     log_msg("🧱 [MIGRACIONES]", "Verificando migraciones antes del tráfico...")
     try:
+        if modo_pruebas.activo():
+            aplicadas = migrate.apply_pending(log=lambda m: log_msg("🧱 [MIGRACIONES]", m))
+            log_msg("🧱 [MIGRACIONES]", f"Modo pruebas: migraciones aplicadas solo en el esquema de pruebas: {aplicadas or 'ninguna'}")
         migrate.ensure_up_to_date(log=lambda m: log_msg("🧱 [MIGRACIONES]", m))
     except migrate.MigrationError as exc:
         log_msg("❌ [MIGRACIONES]", f"Arranque abortado: {exc}")
@@ -112,6 +122,36 @@ if __name__ == "__main__":
         name="erp-mantenimiento",
     )
     hilo_mantenimiento.start()
+
+    def _preparar_libreoffice() -> None:
+        try:
+            import acuerdo_export
+
+            acuerdo_export.asegurar_libreoffice_portable()
+            log_msg("📄 [ACUERDO]", "LibreOffice listo para el PDF del posible acuerdo")
+        except Exception as exc:
+            log_msg("⚠️ [ACUERDO]", f"No se pudo preparar LibreOffice: {exc}")
+
+    threading.Thread(
+        target=_preparar_libreoffice,
+        daemon=True,
+        name="libreoffice-portable",
+    ).start()
+
+    def _rellenar_saldos() -> None:
+        try:
+            import crm_service
+
+            hechos = crm_service.backfill_liquidaciones_pendientes()
+            log_msg("💧 [CRM]", f"Saldos del mes completados: {hechos}")
+        except Exception as exc:
+            log_msg("⚠️ [CRM]", f"No se pudieron completar los saldos: {exc}")
+
+    threading.Thread(
+        target=_rellenar_saldos,
+        daemon=True,
+        name="crm-saldos",
+    ).start()
 
     log_msg("🚀 [ARRANQUE]", f"Iniciando ERP en puerto {port}...")
     uvicorn.run("main:app", host="0.0.0.0", port=port)

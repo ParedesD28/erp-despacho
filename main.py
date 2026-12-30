@@ -65,6 +65,8 @@ import liquidador
 import exportaciones
 import expedientes_service
 import catalogos_service
+import crm_service
+import acuerdo_export
 import obligaciones_service
 import obligacion_saldo_service
 import radicacion_service
@@ -90,6 +92,45 @@ import tareas_router
 
 app = FastAPI(title="Gestión Judicial ERP", version="2.0.0")
 templates = Jinja2Templates(directory="templates")
+
+
+@app.middleware("http")
+async def _banner_modo_pruebas(request, call_next):
+    response = await call_next(request)
+    import modo_pruebas
+
+    if not modo_pruebas.activo():
+        return response
+    content_type = response.headers.get("content-type", "")
+    if "text/html" not in content_type:
+        return response
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk if isinstance(chunk, bytes) else chunk.encode("utf-8")
+    html = body.decode("utf-8", errors="replace")
+    if "banner-modo-pruebas" not in html:
+        marca = html.lower().find("<body")
+        if marca >= 0:
+            cierre = html.find(">", marca)
+            if cierre >= 0:
+                banner = (
+                    '<div id="banner-modo-pruebas" style="position:fixed;top:0;left:0;right:0;z-index:90;'
+                    "background:#b45309;color:#fff;text-align:center;font:700 13px/1.4 sans-serif;"
+                    'padding:8px 12px;">'
+                    + modo_pruebas.BANNER_TEXTO
+                    + '</div><style>body{padding-top:36px !important;}</style>'
+                )
+                html = html[: cierre + 1] + banner + html[cierre + 1 :]
+    from starlette.responses import Response
+
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(
+        content=html,
+        status_code=response.status_code,
+        headers=headers,
+        media_type=content_type.split(";")[0],
+    )
 
 import fechas_display
 
@@ -1611,7 +1652,7 @@ class HistorialInactivacionNoDisponible(RuntimeError):
 
 
 def _exigir_tabla_proceso_inactivaciones(cur) -> None:
-    cur.execute("SELECT to_regclass('public.proceso_inactivaciones') IS NOT NULL AS existe")
+    cur.execute("SELECT to_regclass('proceso_inactivaciones') IS NOT NULL AS existe")
     row = cur.fetchone()
     existe = first_value(row, "existe")
     if not existe:
@@ -1826,7 +1867,7 @@ def _ensure_crm_and_vencimientos_schema():
                     """
                     SELECT column_name
                     FROM information_schema.columns
-                    WHERE table_schema='public' AND table_name=%s
+                    WHERE table_schema=current_schema() AND table_name=%s
                     """,
                     (table,),
                 )
@@ -1931,249 +1972,124 @@ def _resolver_contexto_crm(
 @app.get("/crm")
 def crm(
     request: Request,
-    conjunto_id: int | None = None,
+    conjunto_id: str | None = None,
     buscar_acreedor: str | None = None,
     acreedor_id: str | None = None,
     radicado_interno: str | None = None,
     inmueble_id: int | None = None,
     buscar_inmueble: int | None = None,
+    q: str | None = None,
+    etapa: str | None = None,
+    estado: str | None = None,
+    vista: str | None = None,
+    pagina: int = 1,
 ):
-    """CRM PH: el punto de entrada visible es el conjunto residencial.
+    """CRM PH: listado de cuentas y ficha de cobro.
 
-    El conjunto se resuelve a su persona jurídica (contacto Cliente) y desde
-    esa relación se cargan las cuentas/procesos. No se pide al usuario buscar
-    manualmente el acreedor.
-
-    Deep-links desde expediente/liquidador pueden pasar `radicado_interno`,
-    `conjunto_id` y/o `inmueble_id` (alias legacy: `buscar_inmueble`) para
-    auto-seleccionar la cuenta al cargar.
+    El buscador encuentra por cédula, nombre, unidad, conjunto o radicado
+    sin exigir elegir primero el conjunto. Deep-links con `radicado_interno`
+    o `inmueble_id` abren la ficha de la cuenta.
     """
     conn = db.get_connection()
     try:
         conjuntos = []
-        cuentas = []
-        acreedor_seleccionado = None
-        cuenta_actual = None
-        propietarios = []
-        historial = []
+        conjunto_id_n = None
+        if conjunto_id not in (None, ""):
+            try:
+                conjunto_id_n = int(conjunto_id)
+            except (TypeError, ValueError):
+                conjunto_id_n = None
 
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            conjuntos = catalogos_service.listar_conjuntos(cur, activos=True)
-
-            conjunto_id, radicado_interno, _ = _resolver_contexto_crm(
+            conjuntos = crm_service.listar_conjuntos(cur)
+            conjunto_id_n, radicado_interno, _ = _resolver_contexto_crm(
                 cur,
-                conjunto_id=conjunto_id,
+                conjunto_id=conjunto_id_n,
                 radicado_interno=radicado_interno,
                 inmueble_id=inmueble_id,
                 buscar_inmueble=buscar_inmueble,
             )
-
-            # Resolver conjunto -> persona jurídica acreedora.
-            if conjunto_id:
-                conjunto = catalogos_service.obtener_conjunto(cur, int(conjunto_id))
-                if conjunto and conjunto.get("contacto_id"):
-                    cur.execute(
-                        """
-                        SELECT identificacion, nombre, telefono, email
-                        FROM contactos
-                        WHERE id=%s AND tipo='Cliente'
-                        LIMIT 1
-                        """,
-                        (conjunto["contacto_id"],),
+            if radicado_interno:
+                cuenta = crm_service.cargar_cuenta(cur, radicado_interno)
+                if cuenta:
+                    perfil_ficha = str(getattr(request.state, "perfil_codigo", "") or "")
+                    if perfil_ficha == permisos.PERFIL_AUXILIAR:
+                        try:
+                            uid = int(getattr(request.state, "user_id", "") or 0)
+                        except (TypeError, ValueError):
+                            uid = 0
+                        if int(cuenta.get("auxiliar_id") or 0) != uid:
+                            return _redirect("/crm", error="Esta cuenta no está asignada a usted")
+                    return render_template(
+                        "crm_cuenta.html",
+                        {
+                            "request": request,
+                            "cuenta": cuenta,
+                            "tipos_contacto": crm_service.TIPOS_CONTACTO,
+                            "auxiliares": crm_service.listar_auxiliares(cur),
+                            "puede_asignar": crm_service.puede_asignar_cartera(
+                                getattr(request.state, "perfil_codigo", None)
+                            ),
+                            "mes_inicio_default": crm_service.mes_inicial_acuerdo(),
+                        },
                     )
-                    row = cur.fetchone()
-                    if row:
-                        acreedor_seleccionado = dict(row)
 
-            # Compatibilidad con enlaces existentes que todavía envían acreedor_id.
-            if not acreedor_seleccionado and acreedor_id:
+            perfil = str(getattr(request.state, "perfil_codigo", "") or "")
+            vista_n = str(vista or "").strip()
+            if perfil == permisos.PERFIL_AUXILIAR:
+                vista_n = "mias"
+            elif not vista_n:
+                vista_n = "todas"
+            auxiliar_sesion = None
+            try:
+                auxiliar_sesion = int(getattr(request.state, "user_id", "") or 0) or None
+            except (TypeError, ValueError):
+                auxiliar_sesion = None
+            listado = crm_service.listar_cuentas(
+                cur,
+                q=str(q or "").strip(),
+                conjunto_id=conjunto_id_n,
+                etapa=str(etapa or "").strip().upper(),
+                estado=str(estado or "hoy").strip() or "hoy",
+                vista=vista_n,
+                auxiliar_id=auxiliar_sesion,
+                pagina=pagina,
+            )
+            auditoria = []
+            if crm_service.puede_asignar_cartera(perfil) and crm_service._table_exists(cur, "crm_asignacion_auditoria"):
                 cur.execute(
                     """
-                    SELECT identificacion, nombre, telefono, email
-                    FROM contactos
-                    WHERE tipo='Cliente' AND identificacion=%s
-                    LIMIT 1
-                    """,
-                    (str(acreedor_id).strip(),),
-                )
-                row = cur.fetchone()
-                if row:
-                    acreedor_seleccionado = dict(row)
-
-            if acreedor_seleccionado:
-                cur.execute(
+                    SELECT radicado_interno, encargado_nombre, asignado_por, asignado_en
+                    FROM crm_asignacion_auditoria
+                    ORDER BY asignado_en DESC
+                    LIMIT 30
                     """
-                    SELECT
-                        p.radicado_interno,
-                        p.radicado_rama,
-                        p.tipo_cartera,
-                        p.naturaleza,
-                        p.estado,
-                        p.pretensiones,
-                        p.inmueble_id,
-                        COALESCE(ppddo.identificaciones, '') AS identificaciones_demandado,
-                        COALESCE(ppddo.nombres, '') AS demandado,
-                        pob.obligacion_id,
-                        i.conjunto_residencial,
-                        i.torre_apto
-                    FROM procesos p
-                    LEFT JOIN inmuebles_ph i ON i.id=p.inmueble_id
-                    LEFT JOIN LATERAL (
-                        SELECT po.obligacion_id
-                        FROM proceso_obligaciones po
-                        WHERE po.radicado_interno=p.radicado_interno
-                        ORDER BY po.es_principal DESC,po.id
-                        LIMIT 1
-                    ) pob ON TRUE
-                    LEFT JOIN LATERAL (
-                        SELECT
-                            STRING_AGG(DISTINCT c.identificacion, '|' ORDER BY c.identificacion) AS identificaciones,
-                            STRING_AGG(DISTINCT c.nombre, ' | ' ORDER BY c.nombre) AS nombres
-                        FROM proceso_partes pp
-                        JOIN contactos c ON c.id=pp.contacto_id
-                        WHERE pp.radicado_interno=p.radicado_interno
-                          AND UPPER(pp.rol)='DEMANDADO'
-                    ) ppddo ON TRUE
-                    WHERE UPPER(COALESCE(p.estado,'ACTIVO')) <> 'INACTIVO'
-                      AND EXISTS (
-                        SELECT 1
-                        FROM proceso_partes pp
-                        JOIN contactos c ON c.id=pp.contacto_id
-                        WHERE pp.radicado_interno=p.radicado_interno
-                          AND UPPER(pp.rol)='DEMANDANTE'
-                          AND c.identificacion=%s
-                    )
-                    ORDER BY p.radicado_interno DESC
-                    """,
-                    (acreedor_seleccionado["identificacion"],),
                 )
-                cuentas = [dict(r) for r in cur.fetchall()]
-
-            if radicado_interno and acreedor_seleccionado:
-                cuenta_actual = next(
-                    (c for c in cuentas if str(c.get("radicado_interno")) == str(radicado_interno)),
-                    None,
-                )
-
-            if cuenta_actual:
-                inmueble_id = cuenta_actual.get("inmueble_id")
-
-                if inmueble_id and expedientes_service._table_exists(cur, "inmueble_propietarios"):
-                    cur.execute(
-                        """
-                        SELECT c.identificacion, c.nombre, c.telefono, c.email, ip.es_principal
-                        FROM inmueble_propietarios ip
-                        JOIN contactos c ON c.id=ip.contacto_id
-                        WHERE ip.inmueble_id=%s
-                        ORDER BY ip.es_principal DESC, c.nombre ASC
-                        """,
-                        (int(inmueble_id),),
-                    )
-                    propietarios = [dict(r) for r in cur.fetchall()]
-
-                # Respaldo: si aún no hay filas en inmueble_propietarios (radicaciones
-                # anteriores al vínculo), mostrar demandados del proceso. No inventa
-                # titulares: usa la misma fuente que el selector de cuenta.
-                if not propietarios and cuenta_actual.get("radicado_interno"):
-                    cur.execute(
-                        """
-                        SELECT c.identificacion, c.nombre, c.telefono, c.email, pp.es_principal
-                        FROM proceso_partes pp
-                        JOIN contactos c ON c.id=pp.contacto_id
-                        WHERE pp.radicado_interno=%s
-                          AND UPPER(pp.rol)='DEMANDADO'
-                        ORDER BY pp.es_principal DESC, c.nombre ASC
-                        """,
-                        (cuenta_actual["radicado_interno"],),
-                    )
-                    propietarios = [dict(r) for r in cur.fetchall()]
-
-                if expedientes_service._table_exists(cur, "gestiones_crm"):
-                    condiciones = ["radicado_interno=%s"]
-                    params = [cuenta_actual["radicado_interno"]]
-                    if cuenta_actual.get("obligacion_id"):
-                        condiciones.append("obligacion_id=%s")
-                        params.append(int(cuenta_actual["obligacion_id"]))
-                    if inmueble_id:
-                        condiciones.append("(radicado_interno IS NULL AND inmueble_id=%s)")
-                        params.append(int(inmueble_id))
-
-                    cur.execute(
-                        f"""
-                        SELECT id, tipo_contacto AS tipo,
-                               identificacion_deudor AS deudor_nombre,
-                               resumen, promesa_pago_fecha AS promesa,
-                               usuario, fecha
-                        FROM gestiones_crm
-                        WHERE ({' OR '.join(condiciones)})
-                          AND COALESCE(anulado,FALSE)=FALSE
-                        ORDER BY fecha DESC
-                        LIMIT 200
-                        """,
-                        params,
-                    )
-                    historial = [dict(r) | {"tabla_origen": "gestiones_crm"} for r in cur.fetchall()]
-
-                if expedientes_service._table_exists(cur, "gestiones_cartera"):
-                    ids_deudores = [
-                        str(x).strip()
-                        for x in str(cuenta_actual.get("identificaciones_demandado") or "").split("|")
-                        if str(x).strip()
-                    ]
-                    if ids_deudores:
-                        cur.execute(
-                            """
-                            SELECT * FROM gestiones_cartera
-                            WHERE REGEXP_REPLACE(
-                                COALESCE(identificacion_deudor::text,''),
-                                '[^0-9]', '', 'g'
-                            ) = ANY(%s)
-                            LIMIT 200
-                            """,
-                            (ids_deudores,),
-                        )
-                        for r in cur.fetchall():
-                            d = dict(r)
-                            if d.get("anulado") is True or str(d.get("estado", "")).upper() == "ANULADO":
-                                continue
-                            gestion_fecha = next(
-                                (
-                                    d.get(name)
-                                    for name in (
-                                        "fecha", "fecha_gestion", "created_at",
-                                        "createdAt", "timestamp", "fecha_registro", "created"
-                                    )
-                                    if d.get(name) is not None
-                                ),
-                                None,
-                            )
-                            g_id = d.get("id") or d.get("id_gestion") or d.get("gestion_id")
-                            historial.append({
-                                "id": g_id,
-                                "tipo": d.get("tipo_contacto") or "WhatsApp IA",
-                                "deudor_nombre": d.get("identificacion_deudor") or "",
-                                "resumen": d.get("resumen", ""),
-                                "promesa": d.get("promesa_pago_fecha"),
-                                "usuario": d.get("usuario", "Bot Claude"),
-                                "fecha": gestion_fecha,
-                                "tabla_origen": "gestiones_cartera",
-                            })
-                        historial.sort(key=lambda x: str(x.get("fecha") or ""), reverse=True)
-
-        return render_template(
-            "crm.html",
-            {
-                "request": request,
-                "conjuntos": conjuntos,
-                "conjunto_id": conjunto_id,
-                "acreedor_seleccionado": acreedor_seleccionado,
-                "cuentas": cuentas,
-                "cuenta_actual": cuenta_actual,
-                "inmueble_actual": cuenta_actual,
-                "propietarios": propietarios,
-                "historial": historial,
-            },
-        )
+                auditoria = [dict(r) for r in cur.fetchall()]
+            return render_template(
+                "crm.html",
+                {
+                    "request": request,
+                    "conjuntos": conjuntos,
+                    "conjunto_id": conjunto_id_n,
+                    "q": str(q or "").strip(),
+                    "etapa": str(etapa or "").strip().upper(),
+                    "estado": str(estado or "hoy").strip() or "hoy",
+                    "vista": vista_n,
+                    "estados_cuenta": crm_service.ESTADOS_CUENTA,
+                    "cuentas": listado["cuentas"],
+                    "otras": listado["otras"],
+                    "conteos": listado["conteos"],
+                    "hoy": listado["hoy"],
+                    "pagina": listado["pagina"],
+                    "paginas": listado["paginas"],
+                    "total_vista": listado["total_vista"],
+                    "auxiliares": crm_service.listar_auxiliares(cur),
+                    "puede_asignar": crm_service.puede_asignar_cartera(perfil),
+                    "es_admin": perfil == permisos.PERFIL_ADMIN,
+                    "auditoria_asignacion": auditoria,
+                },
+            )
     finally:
         conn.release()
 
@@ -2279,6 +2195,9 @@ def crm_guardar(
     promesa_pago_fecha: date | None = Form(None),
     identificacion_deudor: str | None = Form(None),
 ):
+    # La fecha suelta de promesa ya no se pide: los acuerdos van a acuerdos_pago.
+    # El parámetro se acepta solo para no romper envíos antiguos y no se guarda.
+    _ = promesa_pago_fecha
     conn = db.get_connection()
     try:
         with conn:
@@ -2365,6 +2284,12 @@ def crm_guardar(
                         if bloqueo:
                             raise ValueError(bloqueo)
 
+                if radicado:
+                    banderas = crm_service._banderas(cur, radicado)
+                    if banderas.get("no_contactar"):
+                        raise ValueError("Esta cuenta está marcada como no contactar.")
+
+                usuario = crm_service.nombre_usuario_sesion(request)
                 cur.execute(
                     """
                     INSERT INTO gestiones_crm
@@ -2378,7 +2303,7 @@ def crm_guardar(
                             identificacion_deudor,
                             usuario
                         )
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,'ERP')
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                     """,
                     (
                         radicado,
@@ -2386,8 +2311,9 @@ def crm_guardar(
                         int(obligacion_id) if obligacion_id else None,
                         tipo_contacto.strip(),
                         resumen.strip(),
-                        promesa_pago_fecha,
+                        None,
                         ident,
+                        usuario,
                     ),
                 )
 
@@ -2414,6 +2340,502 @@ def crm_guardar(
                 error=error_msg,
             ),
         )
+    finally:
+        conn.release()
+
+
+@app.post("/crm/acuerdo")
+def crm_acuerdo(
+    request: Request,
+    radicado_interno: str = Form(...),
+    identificacion_deudor: str = Form(...),
+    valor_acordado: float = Form(...),
+    numero_cuotas: int = Form(...),
+    dia_pago: int = Form(...),
+    mes_inicio: str = Form(...),
+    observaciones: str = Form(""),
+    meses_pago: list[str] = Form([]),
+    honorarios: str = Form(""),
+    cuenta_pago: str = Form(""),
+):
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                crm_service.registrar_acuerdo(
+                    cur,
+                    request,
+                    radicado=str(radicado_interno).strip(),
+                    identificacion_deudor=identificacion_deudor,
+                    valor_acordado=valor_acordado,
+                    numero_cuotas=numero_cuotas,
+                    dia_pago=dia_pago,
+                    mes_inicio=mes_inicio,
+                    observaciones=observaciones,
+                    meses_pago=meses_pago,
+                    honorarios=honorarios,
+                    cuenta_pago=cuenta_pago,
+                )
+        return _redirect(
+            "/crm",
+            radicado_interno=str(radicado_interno).strip(),
+            mensaje="Acuerdo registrado y cuotas generadas",
+        )
+    except Exception as exc:
+        print(f"[CRM] Error guardando acuerdo: {exc!r}", flush=True)
+        error_msg = (
+            str(exc).strip()
+            if isinstance(exc, ValueError) and str(exc).strip()
+            else "No fue posible guardar el acuerdo"
+        )
+        return _redirect(
+            "/crm",
+            radicado_interno=str(radicado_interno).strip(),
+            error=error_msg,
+        )
+    finally:
+        conn.release()
+
+
+@app.post("/crm/banderas")
+def crm_banderas(
+    request: Request,
+    radicado_interno: str = Form(...),
+    no_contactar: str | None = Form(None),
+    acuerdo_por_verificar: str | None = Form(None),
+    aviso: str | None = Form(None),
+):
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if aviso is not None:
+                    marca_no = str(aviso).strip() == "no_contactar"
+                    marca_posible = str(aviso).strip() == "posible_acuerdo"
+                else:
+                    marca_no = bool(no_contactar)
+                    marca_posible = bool(acuerdo_por_verificar)
+                crm_service.guardar_banderas(
+                    cur,
+                    radicado=str(radicado_interno).strip(),
+                    no_contactar=marca_no,
+                    acuerdo_por_verificar=marca_posible,
+                    usuario=crm_service.nombre_usuario_sesion(request),
+                )
+        return _redirect(
+            "/crm",
+            radicado_interno=str(radicado_interno).strip(),
+            mensaje="Avisos de la cuenta actualizados",
+        )
+    except Exception as exc:
+        print(f"[CRM] Error guardando banderas: {exc!r}", flush=True)
+        error_msg = (
+            str(exc).strip()
+            if isinstance(exc, ValueError) and str(exc).strip()
+            else "No fue posible guardar los avisos"
+        )
+        return _redirect(
+            "/crm",
+            radicado_interno=str(radicado_interno).strip(),
+            error=error_msg,
+        )
+    finally:
+        conn.release()
+
+
+@app.post("/crm/asignar")
+async def crm_asignar(request: Request):
+    if not crm_service.puede_asignar_cartera(getattr(request.state, "perfil_codigo", None)):
+        return _redirect("/crm", error="Solo el administrador puede asignar cuentas")
+    form = await request.form()
+    auxiliar_raw = str(form.get("auxiliar_id") or "").strip()
+    conjunto_raw = str(form.get("conjunto_id") or "").strip()
+    alcance = str(form.get("alcance") or "seleccion").strip()
+    radicados = [str(v).strip() for v in form.getlist("radicado_interno") if str(v).strip()]
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if alcance == "conjunto":
+                    if not conjunto_raw:
+                        raise ValueError("Seleccione un conjunto para asignar en lote.")
+                    radicados = crm_service.radicados_de_conjunto(cur, int(conjunto_raw))
+                auxiliar_id = int(auxiliar_raw) if auxiliar_raw else None
+                n = crm_service.asignar_cuentas(
+                    cur,
+                    radicados=radicados,
+                    auxiliar_id=auxiliar_id,
+                    usuario=crm_service.nombre_usuario_sesion(request),
+                )
+        mensaje = (
+            f"{n} cuenta(s) asignada(s)"
+            if auxiliar_id
+            else f"{n} cuenta(s) quedaron sin encargado"
+        )
+        params = {"mensaje": mensaje}
+        if conjunto_raw:
+            params["conjunto_id"] = conjunto_raw
+        return _redirect("/crm", **params)
+    except Exception as exc:
+        print(f"[CRM] Error asignando cartera: {exc!r}", flush=True)
+        error_msg = (
+            str(exc).strip()
+            if isinstance(exc, ValueError) and str(exc).strip()
+            else "No fue posible asignar la cartera"
+        )
+        return _redirect("/crm", error=error_msg)
+    finally:
+        conn.release()
+
+
+@app.post("/crm/contacto/guardar")
+async def crm_contacto_guardar(request: Request):
+    form = await request.form()
+    radicado = str(form.get("radicado_interno") or "").strip()
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                contacto_id = int(form.get("contacto_id"))
+                tipo = str(form.get("tipo") or "").strip().upper()
+                valor = str(form.get("valor") or "").strip()
+                accion = str(form.get("accion") or "guardar").strip()
+                canal_raw = str(form.get("canal_id") or "").strip()
+                original = str(form.get("valor_original") or "").strip()
+                if tipo not in {"TELEFONO", "EMAIL"}:
+                    raise ValueError("Tipo de contacto no válido")
+                if accion != "borrar" and not valor:
+                    raise ValueError("Escriba el dato de contacto")
+                if tipo == "TELEFONO" and accion != "borrar" and not crm_service.es_celular(valor):
+                    raise ValueError("Solo se pueden guardar celulares")
+                if accion == "borrar":
+                    if canal_raw:
+                        cur.execute("DELETE FROM contacto_canales WHERE id=%s AND contacto_id=%s", (int(canal_raw), contacto_id))
+                    cur.execute(
+                        "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                        (contacto_id, tipo, original or valor),
+                    )
+                elif accion == "agregar":
+                    cur.execute(
+                        """
+                        INSERT INTO contacto_canales (contacto_id, tipo, valor, es_principal, fuente)
+                        VALUES (%s, %s, %s, FALSE, 'CRM')
+                        """,
+                        (contacto_id, tipo, valor),
+                    )
+                else:
+                    if canal_raw:
+                        cur.execute(
+                            "UPDATE contacto_canales SET valor=%s WHERE id=%s AND contacto_id=%s",
+                            (valor, int(canal_raw), contacto_id),
+                        )
+                    elif original:
+                        cur.execute(
+                            """
+                            UPDATE contacto_canales
+                            SET valor=%s
+                            WHERE contacto_id=%s AND tipo=%s AND valor=%s
+                            """,
+                            (valor, contacto_id, tipo, original),
+                        )
+                        if cur.rowcount == 0:
+                            cur.execute(
+                                """
+                                INSERT INTO contacto_canales (contacto_id, tipo, valor, es_principal, fuente)
+                                VALUES (%s, %s, %s, FALSE, 'CRM')
+                                """,
+                                (contacto_id, tipo, valor),
+                            )
+                    if original and original != valor:
+                        cur.execute(
+                            "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                            (contacto_id, tipo, original),
+                        )
+                    estado = str(form.get("estado") or "").strip().upper()
+                    if estado in {"FUNCIONA", "NO_FUNCIONA"}:
+                        cur.execute(
+                            """
+                            INSERT INTO crm_contacto_marcas (contacto_id, tipo, valor, estado, marcado_por, marcado_en)
+                            VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                            ON CONFLICT (contacto_id, tipo, valor) DO UPDATE
+                               SET estado=EXCLUDED.estado, marcado_por=EXCLUDED.marcado_por, marcado_en=CURRENT_TIMESTAMP
+                            """,
+                            (contacto_id, tipo, valor, estado, crm_service.nombre_usuario_sesion(request)),
+                        )
+                    elif original or valor:
+                        cur.execute(
+                            "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                            (contacto_id, tipo, valor),
+                        )
+        return _redirect("/crm", radicado_interno=radicado, mensaje="Contacto actualizado")
+    except Exception as exc:
+        print(f"[CRM] Error guardando contacto: {exc!r}", flush=True)
+        error = str(exc).strip() if isinstance(exc, ValueError) and str(exc).strip() else "No fue posible guardar el contacto"
+        return _redirect("/crm", radicado_interno=radicado, error=error)
+    finally:
+        conn.release()
+
+
+@app.post("/crm/cuota/cumplir")
+def crm_cuota_cumplir(
+    request: Request,
+    cuota_id: int = Form(...),
+    radicado_interno: str = Form(...),
+    fecha_pago: str = Form(""),
+    resultado: str = Form("CUMPLIO"),
+):
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                fecha = str(fecha_pago or "").strip() or crm_service.hoy_colombia().isoformat()
+                autor = crm_service.nombre_usuario_sesion(request)
+                resultado_n = str(resultado or "CUMPLIO").strip().upper()
+                if resultado_n not in {"CUMPLIO", "INCUMPLIDO"}:
+                    raise ValueError("Resultado de cuota no válido")
+                cur.execute(
+                    """
+                    UPDATE acuerdos_pago_cuotas
+                    SET estado=%s,
+                        cumplida_en=%s,
+                        cumplida_por=%s,
+                        resultado_en=%s,
+                        resultado_por=%s,
+                        updated_at=CURRENT_TIMESTAMP
+                    WHERE id=%s
+                      AND UPPER(COALESCE(estado,'PENDIENTE')) IN ('PENDIENTE','')
+                    """,
+                    (resultado_n, fecha, autor, fecha, autor, int(cuota_id)),
+                )
+                if resultado_n == "INCUMPLIDO":
+                    cur.execute(
+                        """
+                        UPDATE acuerdos_pago
+                        SET estado='INCUMPLIDO', updated_at=CURRENT_TIMESTAMP
+                        WHERE id=(SELECT acuerdo_id FROM acuerdos_pago_cuotas WHERE id=%s)
+                        """,
+                        (int(cuota_id),),
+                    )
+                cur.execute("SELECT acuerdo_id FROM acuerdos_pago_cuotas WHERE id=%s", (int(cuota_id),))
+                fila = cur.fetchone()
+                if fila:
+                    cur.execute(
+                        """
+                        SELECT COUNT(*) AS total,
+                               COUNT(*) FILTER (
+                                   WHERE UPPER(COALESCE(estado,'')) IN ('CUMPLIDO','CUMPLIO','PAGADA')
+                                     AND NOT COALESCE(anulado, FALSE)
+                               ) AS cumplidas
+                        FROM acuerdos_pago_cuotas
+                        WHERE acuerdo_id=%s
+                        """,
+                        (int(fila["acuerdo_id"]),),
+                    )
+                    st = cur.fetchone()
+                    if st and int(st["total"] or 0) > 0 and int(st["total"]) == int(st["cumplidas"] or 0):
+                        cur.execute(
+                            "UPDATE acuerdos_pago SET estado='CUMPLIDO', updated_at=CURRENT_TIMESTAMP WHERE id=%s",
+                            (int(fila["acuerdo_id"]),),
+                        )
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), mensaje="Cuota marcada como cumplida")
+    except Exception as exc:
+        print(f"[CRM] Error marcando cuota: {exc!r}", flush=True)
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), error="No fue posible marcar la cuota")
+    finally:
+        conn.release()
+
+
+@app.post("/crm/contacto/marca")
+def crm_contacto_marca(
+    request: Request,
+    radicado_interno: str = Form(...),
+    contacto_id: int = Form(...),
+    tipo: str = Form(...),
+    valor: str = Form(...),
+    estado: str = Form(""),
+):
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                estado_n = str(estado or "").strip().upper()
+                if estado_n not in {"", "FUNCIONA", "NO_FUNCIONA"}:
+                    raise ValueError("Marca no válida")
+                if not estado_n:
+                    cur.execute(
+                        "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                        (int(contacto_id), str(tipo).upper(), str(valor)),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO crm_contacto_marcas
+                            (contacto_id, tipo, valor, estado, marcado_por, marcado_en)
+                        VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                        ON CONFLICT (contacto_id, tipo, valor) DO UPDATE
+                           SET estado=EXCLUDED.estado,
+                               marcado_por=EXCLUDED.marcado_por,
+                               marcado_en=CURRENT_TIMESTAMP
+                        """,
+                        (
+                            int(contacto_id),
+                            str(tipo).upper(),
+                            str(valor),
+                            estado_n,
+                            crm_service.nombre_usuario_sesion(request),
+                        ),
+                    )
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), mensaje="Marca de contacto guardada")
+    except Exception as exc:
+        print(f"[CRM] Error marcando contacto: {exc!r}", flush=True)
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), error="No fue posible guardar la marca")
+    finally:
+        conn.release()
+
+
+@app.post("/crm/nombre")
+def crm_nombre_visible(
+    request: Request,
+    radicado_interno: str = Form(...),
+    contacto_id: int = Form(...),
+    nombre_visible: str = Form(""),
+):
+    if str(getattr(request.state, "perfil_codigo", "") or "").upper() != "ADMIN":
+        return _redirect("/crm", error="Solo el administrador puede corregir el nombre visible")
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                texto = " ".join(str(nombre_visible or "").split())
+                if not texto:
+                    cur.execute("DELETE FROM crm_nombre_visible WHERE contacto_id=%s", (int(contacto_id),))
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO crm_nombre_visible (contacto_id, nombre_visible, actualizado_por, updated_at)
+                        VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+                        ON CONFLICT (contacto_id) DO UPDATE
+                           SET nombre_visible=EXCLUDED.nombre_visible,
+                               actualizado_por=EXCLUDED.actualizado_por,
+                               updated_at=CURRENT_TIMESTAMP
+                        """,
+                        (int(contacto_id), texto, crm_service.nombre_usuario_sesion(request)),
+                    )
+        return _redirect("/crm", radicado_interno=str(radicado_interno).strip(), mensaje="Nombre visible actualizado")
+    finally:
+        conn.release()
+
+
+@app.get("/crm/acuerdo/{acuerdo_id}/docx")
+def crm_acuerdo_docx(request: Request, acuerdo_id: int, radicado_interno: str | None = None):
+    return _crm_exportar_acuerdo(acuerdo_id, radicado_interno, "docx")
+
+
+@app.get("/crm/pruebas/acuerdo-pdf")
+def crm_prueba_acuerdo_pdf():
+    """Genera un PDF de muestra con la misma conversión del posible acuerdo.
+
+    Solo existe en modo pruebas, para comprobar LibreOffice en Render.
+    """
+    import modo_pruebas
+
+    if not modo_pruebas.activo():
+        raise HTTPException(status_code=404, detail="No encontrado")
+    contexto = acuerdo_export.contexto_acuerdo(
+        {
+            "deudor_nombre": "Prueba Acuerdo",
+            "deudor_identificacion": "1000000000",
+            "conjunto_nombre": "Conjunto de prueba",
+            "torre_apto": "1-01",
+            "radicado_interno": "EXP-PRUEBA",
+            "radicado_rama": "",
+            "acuerdo": {
+                "id": 0,
+                "valor_acordado": 100000,
+                "numero_cuotas": 1,
+                "created_at": crm_service.hoy_colombia(),
+            },
+            "cuotas": [
+                {
+                    "numero_cuota": 1,
+                    "fecha_vencimiento": crm_service.hoy_colombia(),
+                    "valor_cuota": 100000,
+                    "anulado": False,
+                }
+            ],
+        }
+    )
+    buf = acuerdo_export.render_pdf(contexto)
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="acuerdo_de_pago_prueba.pdf"'},
+    )
+
+
+@app.get("/crm/acuerdo/{acuerdo_id}/pdf")
+def crm_acuerdo_pdf(request: Request, acuerdo_id: int, radicado_interno: str | None = None):
+    return _crm_exportar_acuerdo(acuerdo_id, radicado_interno, "pdf")
+
+
+def _crm_exportar_acuerdo(acuerdo_id: int, radicado_interno: str | None, formato: str):
+    conn = db.get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            rid = str(radicado_interno or "").strip()
+            if not rid:
+                cur.execute(
+                    """
+                    SELECT po.radicado_interno
+                    FROM acuerdos_pago a
+                    JOIN proceso_obligaciones po ON po.obligacion_id=a.obligacion_id
+                    WHERE a.id=%s
+                    ORDER BY po.es_principal DESC, po.id
+                    LIMIT 1
+                    """,
+                    (int(acuerdo_id),),
+                )
+                row = cur.fetchone()
+                rid = str((row or {}).get("radicado_interno") or "").strip()
+            cuenta = crm_service.cargar_cuenta(cur, rid) if rid else None
+            if not cuenta or not cuenta.get("acuerdo") or int(cuenta["acuerdo"]["id"]) != int(acuerdo_id):
+                raise ValueError("No se encontró el acuerdo de esta cuenta.")
+            if cuenta.get("conjunto_id"):
+                cur.execute(
+                    """
+                    SELECT ct.identificacion AS nit
+                    FROM conjuntos_residenciales c
+                    LEFT JOIN contactos ct ON ct.id=c.contacto_id
+                    WHERE c.id=%s
+                    """,
+                    (int(cuenta["conjunto_id"]),),
+                )
+                nit_row = cur.fetchone()
+                cuenta["conjunto_nit"] = (nit_row or {}).get("nit") or ""
+            contexto = acuerdo_export.contexto_acuerdo(cuenta)
+        if formato == "pdf":
+            buf = acuerdo_export.render_pdf(contexto)
+            media = "application/pdf"
+        else:
+            buf = acuerdo_export.render_docx(contexto)
+            media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        filename = acuerdo_export.nombre_archivo(contexto, formato)
+        return StreamingResponse(
+            buf,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as exc:
+        print(f"[CRM] Error exportando acuerdo: {exc!r}", flush=True)
+        error_msg = (
+            str(exc).strip()
+            if isinstance(exc, ValueError) and str(exc).strip()
+            else "No fue posible descargar el acuerdo"
+        )
+        params = {"error": error_msg}
+        if radicado_interno:
+            params["radicado_interno"] = radicado_interno
+        return _redirect("/crm", **params)
     finally:
         conn.release()
 

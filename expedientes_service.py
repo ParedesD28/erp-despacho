@@ -35,7 +35,7 @@ def _row_value(row, key_or_index, default=None):
 
 def _table_exists_without_cartera(cur, table):
     cur.execute(
-        "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=%s)",
+        "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=current_schema() AND table_name=%s)",
         (table,),
     )
     row = cur.fetchone()
@@ -54,7 +54,7 @@ def _ensure_inmueble_propietarios_schema(cur):
             """
             SELECT column_name
             FROM information_schema.columns
-            WHERE table_schema='public' AND table_name=%s
+            WHERE table_schema=current_schema() AND table_name=%s
             """,
             (table,),
         )
@@ -75,7 +75,7 @@ def _ensure_cartera_schema(cur):
         """
         SELECT column_name
         FROM information_schema.columns
-        WHERE table_schema='public' AND table_name='procesos'
+        WHERE table_schema=current_schema() AND table_name='procesos'
         """
     )
     actual = names_set(cur.fetchall(), "column_name", lower=False)
@@ -91,7 +91,7 @@ def _cols(cur, table):
     if table == "procesos":
         _ensure_cartera_schema(cur)
     cur.execute(
-        "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=%s",
+        "SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=%s",
         (table,),
     )
     values = set()
@@ -104,7 +104,7 @@ def _cols(cur, table):
 
 def _table_exists(cur, table):
     cur.execute(
-        "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=%s) AS exists_table",
+        "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=current_schema() AND table_name=%s) AS exists_table",
         (table,),
     )
     row = cur.fetchone()

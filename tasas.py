@@ -63,7 +63,7 @@ def asegurar_tabla_tasas():
                 """
                 SELECT column_name
                 FROM information_schema.columns
-                WHERE table_schema='public' AND table_name='historico_tasas'
+                WHERE table_schema=current_schema() AND table_name='historico_tasas'
                 """
             )
             columns = names_set(cur.fetchall(), "column_name", lower=False)

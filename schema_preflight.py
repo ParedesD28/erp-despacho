@@ -36,7 +36,15 @@ REQUIRED_COLUMNS = {
         "id", "sha256", "conjunto_id", "periodo_anio", "periodo_mes", "detalle",
     },
     "gestiones_crm": {"id", "obligacion_id", "radicado_interno"},
-    "acuerdos_pago": {"id", "obligacion_id"},
+    "crm_cuenta_banderas": {
+        "radicado_interno", "no_contactar", "acuerdo_por_verificar",
+    },
+    "crm_cuenta_asignacion": {"radicado_interno", "auxiliar_id"},
+    "crm_asignacion_auditoria": {"id", "radicado_interno", "asignado_por", "asignado_en"},
+    "crm_contacto_marcas": {"contacto_id", "tipo", "valor", "estado"},
+    "crm_nombre_visible": {"contacto_id", "nombre_visible"},
+    "crm_liquidacion_mes": {"obligacion_id", "anio", "mes", "saldo", "huella"},
+    "acuerdos_pago": {"id", "obligacion_id", "honorarios", "cuenta_pago"},
     "acuerdos_pago_cuotas": {
         "id", "acuerdo_id", "numero_cuota", "fecha_vencimiento",
         "valor_cuota", "estado", "anulado", "abogado_id",
@@ -76,7 +84,7 @@ def _columns(cur, table: str) -> set[str]:
         """
         SELECT column_name
         FROM information_schema.columns
-        WHERE table_schema='public' AND table_name=%s
+        WHERE table_schema=current_schema() AND table_name=%s
         """,
         (table,),
     )
@@ -116,7 +124,7 @@ def verify() -> None:
                     """
                     SELECT 1
                     FROM pg_indexes
-                    WHERE schemaname='public' AND indexname=%s
+                    WHERE schemaname=current_schema() AND indexname=%s
                     LIMIT 1
                     """,
                     (index_name,),

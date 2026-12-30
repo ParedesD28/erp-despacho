@@ -113,6 +113,7 @@ def _payload_desde_html(html: str, valores: dict[str, str]) -> dict[str, str]:
 class AcuerdoGuardarPayloadTests(unittest.TestCase):
     def test_formulario_agenda_incluye_identificacion_al_elegir_deudor(self):
         html = (ROOT / "templates" / "vencimientos.html").read_text(encoding="utf-8")
+        html += (ROOT / "templates" / "partials" / "modal_acuerdo_pago.html").read_text(encoding="utf-8")
         self.assertIn('id="a-buscar"', html)
         self.assertIn('name="identificacion_deudor"', html)
         self.assertRegex(
@@ -237,6 +238,7 @@ class AcuerdoGuardarHttpTests(unittest.TestCase):
 
     def test_payload_con_deudor_no_cae_en_json_de_validacion(self):
         html = (ROOT / "templates" / "vencimientos.html").read_text(encoding="utf-8")
+        html += (ROOT / "templates" / "partials" / "modal_acuerdo_pago.html").read_text(encoding="utf-8")
         payload = _payload_desde_html(
             html,
             {

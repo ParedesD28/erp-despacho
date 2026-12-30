@@ -1,0 +1,49 @@
+Plantilla Word del posible acuerdo
+==================================
+
+Archivo reemplazable:
+  templates/docs/acuerdo_pago.docx
+
+El Word y el PDF usan esta misma plantilla. El PDF se obtiene
+convirtiendo el Word con LibreOffice. Si cambia el texto legal,
+reemplace el .docx conservando exactamente estos marcadores
+docxtpl / Jinja.
+
+Marcadores simples
+------------------
+{{ deudor }}                 Nombre del deudor
+{{ cedula }}                 Cédula o identificación
+{{ conjunto }}               Nombre del conjunto
+{{ unidad }}                 Torre / apartamento
+{{ ciudad }}                 Ciudad del acuerdo. Por defecto Pereira
+{{ fecha_acuerdo }}          Fecha del acuerdo, dd-mm-aaaa
+{{ conjunto_nit }}           NIT del conjunto. Si no está guardado: ________
+{{ deudor_telefono }}        Celular principal del deudor. Si no hay: ________
+{{ deudor_correo }}          Correo principal del deudor. Si no hay: ________
+{{ apoderado_cedula }}       Cédula del apoderado. Por defecto 1.004.681.583
+{{ valor_acuerdo }}          Valor total, formato $ 1.700.000
+{{ valor_acuerdo_letras }}   El mismo valor en letras, más PESOS M/CTE
+{{ numero_cuotas }}          Cantidad de cuotas
+{{ dia_pago }}               Día del mes pactado
+{{ honorarios }}             Honorarios pactados. Si no se indican: ________
+{{ cuenta_pago }}            Cuenta o medio de pago. Si no se indica: ________
+{{ radicado }}               Radicado Rama de 23 dígitos. Si no hay: ________
+                             No se usa el radicado interno EXP-...
+
+Tabla de cuotas
+---------------
+En filas separadas de la tabla Word:
+
+  {%tr for cuota in cuotas %}
+  {{ cuota.numero }}
+  {{ cuota.fecha }}
+  {{ cuota.valor }}
+  {%tr endfor %}
+
+Cada cuota trae:
+  cuota.numero   número de cuota
+  cuota.fecha    vencimiento dd-mm-aaaa
+  cuota.valor    valor de la cuota, formato $ 850.000
+
+No cambie los nombres de los marcadores. Sí puede cambiar títulos,
+párrafos legales y el orden del documento.
