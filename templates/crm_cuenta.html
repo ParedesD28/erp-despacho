@@ -49,6 +49,9 @@
                 {% if cuenta.banderas.acuerdo_por_verificar %}
                 <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">Posible acuerdo</span>
                 {% endif %}
+                {% if cuenta.inmueble_id %}
+                <a href="/liquidador?inmueble_id={{ cuenta.inmueble_id }}" target="_blank" class="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs">Ver liquidación</a>
+                {% endif %}
                 <button type="button" onclick="abrirAcuerdo()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Acuerdo de pago</button>
                 <button type="button" onclick="abrirGestion()" class="px-3 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs">+ Registrar gestión</button>
             </div>
@@ -298,6 +301,9 @@
                     <button type="button" onclick="cerrarGestion(); abrirAcuerdoPago();" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold">Acuerdo de pago</button>
                     <span class="text-xs text-slate-400">Definir el valor, las cuotas y los meses de pago</span>
                 </div>
+                {% if cuenta.inmueble_id %}
+                <a href="/liquidador?inmueble_id={{ cuenta.inmueble_id }}" target="_blank" class="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Ver liquidación</a>
+                {% endif %}
                 <div class="flex items-center justify-between pt-1">
                     <p class="text-xs text-slate-400">La fecha y la hora se guardan automáticamente.</p>
                     <div class="flex gap-2">
