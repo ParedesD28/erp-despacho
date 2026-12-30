@@ -103,6 +103,26 @@
         </form>
     </header>
 
+    {% if cuenta.probabilidad %}
+    {% set pb = cuenta.probabilidad %}
+    <section class="mt-5 rounded-xl border p-5
+        {% if pb.tono == 'emerald' %}border-emerald-200 bg-emerald-50{% elif pb.tono == 'amber' %}border-amber-200 bg-amber-50{% elif pb.tono == 'rose' %}border-rose-200 bg-rose-50{% else %}border-slate-200 bg-slate-50{% endif %}">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-bold text-slate-900">Probabilidad de pago</h2>
+            <span class="inline-flex rounded-full border px-3 py-1 text-xs font-bold bg-white
+                {% if pb.tono == 'emerald' %}text-emerald-800 border-emerald-300{% elif pb.tono == 'amber' %}text-amber-800 border-amber-300{% elif pb.tono == 'rose' %}text-rose-800 border-rose-300{% else %}text-slate-700 border-slate-300{% endif %}">
+                {{ pb.nivel }}{% if pb.puntaje is not none %} · {{ pb.puntaje }} de 100{% endif %}
+            </span>
+        </div>
+        {% if pb.razones %}
+        <ul class="mt-3 list-disc pl-5 text-sm text-slate-800 space-y-1">
+            {% for r in pb.razones %}<li>{{ r }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        <p class="mt-3 text-xs text-slate-500">Calculada con la liquidación de {{ pb.periodo }}{% if pb.fuente_historial %} · historial de pagos: {{ pb.fuente_historial }}{% endif %}. Es una ayuda para priorizar la gestión; no cambia el saldo ni la liquidación.</p>
+    </section>
+    {% endif %}
+
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <section class="xl:col-span-6 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
             <div class="flex items-center justify-between mb-4">

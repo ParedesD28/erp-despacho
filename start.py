@@ -144,6 +144,11 @@ if __name__ == "__main__":
 
             hechos = crm_service.backfill_liquidaciones_pendientes()
             log_msg("💧 [CRM]", f"Saldos del mes completados: {hechos}")
+            # Probabilidad de pago: se recalcula una vez al mes, junto con la liquidación.
+            import crm_probabilidad_service
+
+            calculadas = crm_probabilidad_service.recalcular_mes()
+            log_msg("📈 [CRM]", f"Probabilidad de pago del mes calculada: {calculadas}")
         except Exception as exc:
             log_msg("⚠️ [CRM]", f"No se pudieron completar los saldos: {exc}")
 

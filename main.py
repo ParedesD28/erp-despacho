@@ -2036,6 +2036,7 @@ def crm(
     estado: str | None = None,
     vista: str | None = None,
     pagina: int = 1,
+    probabilidad: str | None = None,
 ):
     """CRM PH: listado de cuentas y ficha de cobro.
 
@@ -2107,6 +2108,7 @@ def crm(
                 vista=vista_n,
                 auxiliar_id=auxiliar_sesion,
                 pagina=pagina,
+                probabilidad=str(probabilidad or "").strip(),
             )
             auditoria = []
             if crm_service.puede_asignar_cartera(perfil) and crm_service._table_exists(cur, "crm_asignacion_auditoria"):
@@ -2141,6 +2143,8 @@ def crm(
                     "puede_asignar": crm_service.puede_asignar_cartera(perfil),
                     "es_admin": perfil == permisos.PERFIL_ADMIN,
                     "auditoria_asignacion": auditoria,
+                    "probabilidad": listado.get("probabilidad", ""),
+                    "niveles_probabilidad": listado.get("niveles_probabilidad", {}),
                 },
             )
     finally:

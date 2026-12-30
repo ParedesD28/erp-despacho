@@ -759,6 +759,36 @@ def _insertar_abono(cur, *, inmueble_id, obligation_id, anio, mes, valor) -> str
     return "INSERT"
 
 
+def _alimentar_historial_predictivo(
+    cur,
+    *,
+    invoices: list[dict],
+    conjunto_id: int,
+    periodo_anio: int,
+    periodo_mes: int,
+    archivo: str,
+    lote_id: Optional[int],
+) -> dict:
+    """Escribe en historial_pagos_predictivo una fila por factura del PDF. Solo escribe; no lee la tabla."""
+    cur.execute("SELECT to_regclass('public.historial_pagos_predictivo') IS NOT NULL AS ok")
+    row = cur.fetchone()
+    if not (row["ok"] if isinstance(row, dict) else row[0]):
+        return {"guardadas": 0, "motivo": "SIN_TABLA_PREDICTIVO"}
+    from historial_predictivo_carga import filas_desde_facturas, insertar_historial_predictivo
+
+    filas = filas_desde_facturas(
+        invoices, conjunto_id, periodo_anio, periodo_mes, archivo or "facturacion.pdf", lote_id
+    )
+    cur.execute("SAVEPOINT predictivo_historial")
+    try:
+        n = insertar_historial_predictivo(cur, filas)
+        cur.execute("RELEASE SAVEPOINT predictivo_historial")
+    except Exception as exc:  # el lote del liquidador no debe fallar por el predictivo
+        cur.execute("ROLLBACK TO SAVEPOINT predictivo_historial")
+        return {"guardadas": 0, "motivo": f"ERROR: {exc}"}
+    return {"guardadas": n, "facturas": len(filas)}
+
+
 def aplicar_lote(
     lote_id: str,
     *,
@@ -869,12 +899,25 @@ def aplicar_lote(
                 )
                 row = cur.fetchone()
                 lote_db_id = row["id"] if isinstance(row, dict) else row[0]
+                # Predictivo: guarda el historial de TODAS las facturas del PDF (también las
+                # unidades al día) en historial_pagos_predictivo. No toca expensas_ph ni el
+                # flujo de abonos de arriba. Si falla, el lote se aplica igual.
+                predictivo = _alimentar_historial_predictivo(
+                    cur,
+                    invoices=invoices,
+                    conjunto_id=conjunto_id,
+                    periodo_anio=periodo_anio,
+                    periodo_mes=periodo_mes,
+                    archivo=lote.get("filename") or "",
+                    lote_id=lote_db_id,
+                )
     finally:
         conn.release()
 
     return {
         "ok": True,
         "lote_db_id": lote_db_id,
+        "predictivo": predictivo,
         "aplicadas": len(aplicadas),
         "bloqueadas": plan["resumen"]["bloqueadas"],
         "periodo": plan["periodo_etiqueta"],
