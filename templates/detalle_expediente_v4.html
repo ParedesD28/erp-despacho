@@ -44,6 +44,15 @@
       {% if es_juridico and proceso.inmueble_id and puede_liquidar %}<a href="/liquidador?inmueble_id={{ proceso.inmueble_id }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white font-bold text-xs">Liquidar</a>{% endif %}
     </div>
   </div>
+  {% if perfil_exp == 'ADMIN' and excluir_crm_disponible %}
+  <form method="POST" action="/expediente/excluir-crm" class="flex justify-end">
+    <input type="hidden" name="radicado_interno" value="{{ proceso.radicado_interno }}">
+    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+      <input type="checkbox" name="excluir_crm" value="1" {% if proceso.excluir_crm %}checked{% endif %} onchange="this.form.submit()">
+      Excluir del CRM
+    </label>
+  </form>
+  {% endif %}
   {% if request.query_params.get('mensaje') %}<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">{{ request.query_params.get('mensaje')|replace('+',' ') }}</div>{% endif %}
   {% if request.query_params.get('error') %}<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold">{{ request.query_params.get('error')|replace('+',' ') }}</div>{% endif %}
 

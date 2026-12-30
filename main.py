@@ -1346,6 +1346,7 @@ def detalle_expediente(request: Request, radicado: str):
                         "inmueble_apartamento": inmueble_apartamento,
                         "tipo_tramite_seleccionado": tipo_tramite_seleccionado,
                         "calidad_seleccionada": calidad_seleccionada,
+                        "excluir_crm_disponible": "excluir_crm" in proceso,
                         **_tramite.contexto_tramite(),
                         "demandante_ids": {str(x.get("identificacion")) for x in demandantes if x.get("identificacion")},
                         "demandado_ids": {str(x.get("identificacion")) for x in demandados if x.get("identificacion")},
@@ -1748,6 +1749,58 @@ def cambiar_estado_expediente(
         else:
             texto = f"No se cambió el estado del expediente: error interno en el paso '{etapa}'. Avise al administrador."
         return _redirect(f"/expediente/{radicado}", error=texto)
+    finally:
+        conn.release()
+
+
+@app.post("/expediente/excluir-crm", include_in_schema=False)
+def cambiar_excluir_crm(
+    request: Request,
+    radicado_interno: str = Form(...),
+    excluir_crm: str | None = Form(None),
+):
+    radicado = str(radicado_interno or "").strip()
+    if getattr(request.state, "perfil_codigo", None) != permisos.PERFIL_ADMIN:
+        return _redirect(
+            f"/expediente/{radicado}" if radicado else "/expedientes",
+            error="Solo el administrador puede excluir un proceso del CRM",
+        )
+    if not radicado:
+        return _redirect("/expedientes", error="Radicado interno requerido")
+
+    marcado = str(excluir_crm or "").strip().lower() in {"1", "true", "on", "si"}
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if "excluir_crm" not in expedientes_service._cols(cur, "procesos"):
+                    return _redirect(
+                        f"/expediente/{radicado}",
+                        error="Falta aplicar la migración de exclusión del CRM",
+                    )
+                cur.execute(
+                    "SELECT radicado_interno FROM procesos WHERE radicado_interno=%s",
+                    (radicado,),
+                )
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Expediente no encontrado")
+                cur.execute(
+                    "UPDATE procesos SET excluir_crm=%s WHERE radicado_interno=%s",
+                    (marcado, radicado),
+                )
+        mensaje = (
+            "Proceso excluido del CRM"
+            if marcado
+            else "Proceso visible de nuevo en el CRM"
+        )
+        return _redirect(f"/expediente/{radicado}", mensaje=mensaje)
+    except HTTPException:
+        raise
+    except Exception:
+        return _redirect(
+            f"/expediente/{radicado}",
+            error="No fue posible actualizar la exclusión del CRM",
+        )
     finally:
         conn.release()
 

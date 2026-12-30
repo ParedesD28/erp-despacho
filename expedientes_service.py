@@ -368,6 +368,7 @@ def _get_process(cur, radicado):
         "pretensiones", "medidas_cautelares", "abogado_id", "inmueble_id",
         "fecha_radicacion", "torre_apto",
         "tipo_tramite_codigo", "calidad", "calidad_motivo", "asesora_deudor",
+        "excluir_crm",
     ]
     avail = [c for c in wanted if c in cols]
     if not avail:
