@@ -684,8 +684,13 @@ def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float
     )
     guardados = {}
     faltan = []
+    # Leer la caché ANTES de calcular las huellas: huellas_liquidacion usa el mismo
+    # cursor y reemplaza el resultado pendiente. Si se leía después, la caché
+    # parecía vacía (recaudos_contabilidad no tiene filas) y cada apertura
+    # recalculaba la liquidación de todas las cuentas.
+    filas_guardadas = cur.fetchall()
     huellas = huellas_liquidacion(cur, ids)
-    for row in cur.fetchall():
+    for row in filas_guardadas:
         oid = int(row["obligacion_id"])
         huella_actual = huellas.get(oid, "")
         saldo = None if row["saldo"] is None else float(row["saldo"])
