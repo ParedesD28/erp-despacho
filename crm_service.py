@@ -717,9 +717,10 @@ def backfill_liquidaciones_pendientes() -> int:
             )
             ids = [int(r["id"]) for r in cur.fetchall()]
         for oid in ids:
-            with conn:
-                with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    _guardar_liquidacion(cur, oid)
+            # No usar "with conn": al salir devuelve la conexión al pool y la cierra.
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                _guardar_liquidacion(cur, oid)
+            conn.commit()
             hechos += 1
         return hechos
     finally:
