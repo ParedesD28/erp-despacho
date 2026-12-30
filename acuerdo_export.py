@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +24,7 @@ import fechas_display
 ROOT = Path(__file__).resolve().parent
 PLANTILLA_DOCX = ROOT / "templates" / "docs" / "acuerdo_pago.docx"
 LINEA_VACIA = "________"
+_INSTALL_LOCK = threading.Lock()
 CIUDAD_DEFAULT = "Pereira"
 APODERADO_CEDULA_DEFAULT = "1.004.681.583"
 
@@ -293,30 +295,36 @@ def _soffice() -> str:
 
 def asegurar_libreoffice_portable() -> None:
     """Descarga LibreOffice portable si el servidor no lo trae instalado."""
-    if any(p.is_file() and os.access(p, os.X_OK) for p in _candidatos_soffice()):
-        return
-    if shutil.which("soffice") or shutil.which("libreoffice"):
-        return
-    script = ROOT / "scripts" / "instalar_libreoffice_portable.sh"
-    if not script.is_file():
-        return
-    destinos = [ROOT / ".libreoffice", Path("/tmp/libreoffice-portable")]
-    ultimo = ""
-    for destino in destinos:
-        env = os.environ.copy()
-        env["LIBREOFFICE_PORTABLE_DIR"] = str(destino)
-        proc = subprocess.run(
-            ["bash", str(script)],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            env=env,
-        )
-        if proc.returncode == 0:
+    with _INSTALL_LOCK:
+        if any(p.is_file() and os.access(p, os.X_OK) for p in _candidatos_soffice()):
             return
-        ultimo = (proc.stderr or proc.stdout or "").strip()
-    if ultimo:
-        print(f"[ACUERDO] No se pudo instalar LibreOffice portable: {ultimo}", flush=True)
+        if shutil.which("soffice") or shutil.which("libreoffice"):
+            return
+        script = ROOT / "scripts" / "instalar_libreoffice_portable.sh"
+        if not script.is_file():
+            return
+        # En Render el disco del proyecto puede ser de solo lectura al ejecutar.
+        # /tmp sí se puede escribir. El script usa un candado para no instalar dos veces.
+        destinos = [Path("/tmp/libreoffice-portable"), ROOT / ".libreoffice"]
+        ultimo = ""
+        for destino in destinos:
+            env = os.environ.copy()
+            env["LIBREOFFICE_PORTABLE_DIR"] = str(destino)
+            proc = subprocess.run(
+                ["bash", str(script)],
+                capture_output=True,
+                text=True,
+                timeout=300,
+                env=env,
+            )
+            salida = (proc.stdout or "").strip()
+            if salida:
+                print(salida, flush=True)
+            if proc.returncode == 0:
+                return
+            ultimo = (proc.stderr or proc.stdout or "").strip()
+        if ultimo:
+            print(f"[ACUERDO] No se pudo instalar LibreOffice portable: {ultimo}", flush=True)
 
 
 def render_pdf(contexto: dict) -> io.BytesIO:
@@ -340,7 +348,9 @@ def render_pdf(contexto: dict) -> io.BytesIO:
             tmp,
             str(origen),
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        env = os.environ.copy()
+        env["SAL_USE_VCLPLUGIN"] = "svp"
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=env)
         pdf_path = Path(tmp) / "acuerdo.pdf"
         if proc.returncode != 0 or not pdf_path.is_file():
             detalle = (proc.stderr or proc.stdout or "").strip()

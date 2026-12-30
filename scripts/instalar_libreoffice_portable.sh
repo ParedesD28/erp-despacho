@@ -11,13 +11,23 @@ URL="https://download.documentfoundation.org/libreoffice/stable/${VERSION}/deb/x
 SHA256="7f4d7b2e36921eec5122c655249a24cc88935ee357e8261fd3bccd15aa1f7b9f"
 SOFFICE="$DEST/opt/libreoffice25.8/program/soffice"
 
+LOCKDIR="/tmp/libreoffice-portable.lockdir"
+while ! mkdir "$LOCKDIR" 2>/dev/null; do
+  if [[ -x "$SOFFICE" ]]; then
+    echo "LibreOffice portable ya está en $SOFFICE"
+    exit 0
+  fi
+  sleep 1
+done
+
 if [[ -x "$SOFFICE" ]]; then
+  rmdir "$LOCKDIR" || true
   echo "LibreOffice portable ya está en $SOFFICE"
   exit 0
 fi
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf "$TMP"; rmdir "$LOCKDIR" 2>/dev/null || true' EXIT
 
 echo "Descargando LibreOffice ${VERSION}..."
 curl -fsSL "$URL" -o "$TMP/$ARCHIVO"
@@ -25,9 +35,11 @@ echo "${SHA256}  $TMP/$ARCHIVO" | sha256sum -c -
 
 mkdir -p "$TMP/extraido" "$DEST"
 tar -xzf "$TMP/$ARCHIVO" -C "$TMP/extraido"
+rm -f "$TMP/$ARCHIVO"
 shopt -s nullglob
 for deb in "$TMP/extraido"/LibreOffice_*_Linux_x86-64_deb/DEBS/*.deb; do
   dpkg-deb -x "$deb" "$DEST"
+  rm -f "$deb"
 done
 
 if [[ ! -x "$SOFFICE" ]]; then
@@ -36,4 +48,3 @@ if [[ ! -x "$SOFFICE" ]]; then
 fi
 
 echo "LibreOffice portable listo: $SOFFICE"
-"$SOFFICE" --headless --version
