@@ -321,10 +321,13 @@ class CrmSaldosListaTests(unittest.TestCase):
         self.assertIn("huellas = huellas_liquidacion(cur, ids)", fuente)
 
     def test_huella_agrupada_coincide_con_la_fila_guardada(self):
-        import db
+        dsn = os.environ.get("DATABASE_URL") or os.environ.get("TEST_DATABASE_URL")
+        if not dsn:
+            self.skipTest("sin base de datos")
+        import psycopg2
         from psycopg2.extras import RealDictCursor
 
-        conn = db.get_connection()
+        conn = psycopg2.connect(dsn)
         try:
             cur = conn.cursor(cursor_factory=RealDictCursor)
             if not crm_service._table_exists(cur, "crm_liquidacion_mes"):
@@ -338,7 +341,7 @@ class CrmSaldosListaTests(unittest.TestCase):
             for fila in filas:
                 self.assertEqual(huellas[int(fila["obligacion_id"])], fila["huella"])
         finally:
-            conn.release()
+            conn.close()
 
 
 if __name__ == "__main__":
