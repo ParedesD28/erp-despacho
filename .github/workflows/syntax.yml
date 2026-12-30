@@ -30,6 +30,8 @@ jobs:
           python-version: "3.12"
       - name: Install runtime dependencies
         run: python -m pip install -r requirements.txt
+      - name: Install LibreOffice for agreement PDF
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation
       - name: Compile Python modules
         run: python -m compileall -q .
       - name: Migrations apply on an empty DB and are idempotent
