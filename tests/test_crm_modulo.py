@@ -73,13 +73,16 @@ class CrmEtiquetasTests(unittest.TestCase):
 
 
 class CrmNombreYFestivoTests(unittest.TestCase):
-    def test_apellidos_primero_pasan_al_final(self):
+    def test_nombre_visible_manda_y_si_no_hay_solo_capitaliza(self):
         self.assertEqual(
             crm_service.nombre_para_mostrar("LEON CALDERON JUAN ANDRES"),
-            "Juan Andres Leon Calderon",
+            "Leon Calderon Juan Andres",
+        )
+        self.assertEqual(
+            crm_service.nombre_para_mostrar("GASCA YUCUMA EDGAR FABIAN", "Edgar Fabian Gasca Yucuma"),
+            "Edgar Fabian Gasca Yucuma",
         )
         self.assertEqual(crm_service.nombre_para_mostrar("ALEXAnDER ALVAREZ"), "Alexander Alvarez")
-        self.assertEqual(crm_service.nombre_para_mostrar("Marta Ejemplo Villamil"), "Marta Ejemplo Villamil")
 
     def test_celular_colombiano(self):
         self.assertTrue(crm_service.es_celular("3001234567"))
@@ -149,14 +152,16 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         html = (ROOT / "templates" / "crm_cuenta.html").read_text(encoding="utf-8")
         modal = (ROOT / "templates" / "partials" / "modal_acuerdo_pago.html").read_text(encoding="utf-8")
         venc = (ROOT / "templates" / "vencimientos.html").read_text(encoding="utf-8")
-        self.assertIn("Acuerdo de pago", html)
+        self.assertIn("Posible acuerdo", html)
         self.assertIn('partials/modal_acuerdo_pago.html', html)
         self.assertIn('partials/modal_acuerdo_pago.html', venc)
-        self.assertIn("Registrar acuerdo de pago", modal)
+        self.assertIn("Posible acuerdo", modal)
         self.assertIn('action="{{ acuerdo_action }}"', modal)
         self.assertIn('name="valor_acordado"', modal)
         self.assertIn('name="numero_cuotas"', modal)
         self.assertIn('name="dia_pago"', modal)
+        self.assertIn('name="honorarios"', modal)
+        self.assertIn('name="cuenta_pago"', modal)
         self.assertIn('name="meses_pago"', (ROOT / "static" / "js" / "acuerdo_pago_modal.js").read_text(encoding="utf-8"))
         self.assertIn("Vista previa de las cuotas", modal)
         self.assertNotIn("Promesa de pago", html)
@@ -168,7 +173,7 @@ class CrmPlantillasYPermisosTests(unittest.TestCase):
         self.assertNotIn("Auxiliar", html)
         self.assertIn("Cancelar", html)
         self.assertIn("ya tiene un acuerdo vigente", modal)
-        self.assertIn("Registrar acuerdo de pago", html)
+        self.assertIn("Posible acuerdo", html)
 
     def test_rutas_crm_siguen_protegidas(self):
         auxiliar = permisos.permisos_de_perfil(permisos.PERFIL_AUXILIAR)
@@ -205,56 +210,95 @@ class AcuerdoExportTests(unittest.TestCase):
 
     def test_marcadores_documentados_existen_en_plantilla(self):
         texto = (ROOT / "templates" / "docs" / "acuerdo_pago_marcadores.txt").read_text(encoding="utf-8")
-        for clave in ("deudor", "cedula", "acreedor", "concepto", "conjunto", "unidad", "radicado", "valor_acuerdo", "numero_cuotas", "dia_pago", "fecha_acuerdo"):
+        for clave in (
+            "deudor", "cedula", "conjunto", "unidad", "radicado", "valor_acuerdo",
+            "numero_cuotas", "dia_pago", "fecha_acuerdo", "ciudad", "conjunto_nit",
+            "deudor_telefono", "deudor_correo", "apoderado_cedula", "valor_acuerdo_letras",
+            "honorarios", "cuenta_pago",
+        ):
             self.assertIn(clave, texto)
         self.assertTrue((ROOT / "templates" / "docs" / "acuerdo_pago.docx").is_file())
+        self.assertEqual((ROOT / "templates" / "docs" / "acuerdo_pago.docx").stat().st_size, 67712)
+
+    def _texto_docx(self, docx):
+        from docx import Document
+        docx.seek(0)
+        doc = Document(docx)
+        partes = [p.text for p in doc.paragraphs]
+        for tabla in doc.tables:
+            for fila in tabla.rows:
+                partes.append(" | ".join(c.text for c in fila.cells))
+        return "\n".join(partes)
+
+    def test_valor_en_letras(self):
+        self.assertEqual(acuerdo_export.numero_a_letras(1700000), "UN MILLÓN SETECIENTOS MIL PESOS M/CTE")
+        self.assertEqual(acuerdo_export.numero_a_letras(1), "UN PESOS M/CTE")
 
     def test_exporta_word_y_pdf_con_datos_del_acuerdo(self):
         contexto = acuerdo_export.contexto_acuerdo(self._cuenta())
         self.assertEqual(contexto["deudor"], "Carlos Marino Fuentes Bermúdez")
         self.assertEqual(contexto["dia_pago"], 15)
         self.assertEqual(len(contexto["cuotas"]), 2)
+        self.assertEqual(contexto["radicado"], "________")
+        self.assertEqual(contexto["ciudad"], "Pereira")
+        self.assertEqual(contexto["conjunto_nit"], "________")
+        self.assertNotIn("EXP-0033", contexto["radicado"])
         docx = acuerdo_export.render_docx(contexto)
         pdf = acuerdo_export.render_pdf(contexto)
         self.assertGreater(len(docx.getvalue()), 1000)
         self.assertTrue(pdf.getvalue().startswith(b"%PDF"))
-        from docx import Document
-        docx.seek(0)
-        texto = "\n".join(p.text for p in Document(docx).paragraphs)
+        texto = self._texto_docx(docx)
         self.assertIn("Carlos Marino Fuentes Bermúdez", texto)
-        self.assertIn("EXP-0033", texto)
+        self.assertIn("UN MILLÓN SETECIENTOS MIL PESOS M/CTE", texto)
         self.assertNotIn("{{ deudor }}", texto)
+        self.assertNotIn("EXP-0033", texto)
+        self.assertNotIn("texto final puede ser reemplazado", texto)
 
-    def test_exporta_acuerdo_sin_inmueble_con_acreedor_y_concepto(self):
+    def test_exporta_uno_cinco_y_doce_cuotas(self):
+        for n in (1, 5, 12):
+            cuenta = self._cuenta()
+            cuenta["acuerdo"]["numero_cuotas"] = n
+            cuenta["acuerdo"]["valor_acordado"] = 120000 * n
+            cuenta["cuotas"] = [
+                {
+                    "numero_cuota": i,
+                    "fecha_vencimiento": date(2027, 1, 15),
+                    "valor_cuota": 120000,
+                    "anulado": False,
+                }
+                for i in range(1, n + 1)
+            ]
+            contexto = acuerdo_export.contexto_acuerdo(cuenta)
+            self.assertEqual(len(contexto["cuotas"]), n)
+            texto = self._texto_docx(acuerdo_export.render_docx(contexto))
+            self.assertIn(str(n), texto)
+            self.assertNotIn("{%tr", texto)
+            pdf = acuerdo_export.render_pdf(contexto)
+            self.assertTrue(pdf.getvalue().startswith(b"%PDF"))
+
+    def test_radicado_rama_de_23_digitos_y_campos_opcionales(self):
         cuenta = self._cuenta()
-        cuenta.update(
-            {
-                "deudor_nombre": "Ana Ejemplo Ríos",
-                "deudor_identificacion": "52111222",
-                "conjunto_nombre": "",
-                "torre_apto": "",
-                "acreedor_nombre": "Comercial Andina S.A.S.",
-                "tipo_obligacion_nombre": "Pagaré",
-                "numero_obligacion": "45821",
-                "radicado_interno": "EXP-0200",
-            }
-        )
+        cuenta["radicado_rama"] = "66001400300120260012300"
+        cuenta["conjunto_nit"] = "900123456"
+        cuenta["acuerdo"]["honorarios"] = 150000
+        cuenta["acuerdo"]["cuenta_pago"] = "Bancolombia 123"
+        cuenta["propietarios"] = [{
+            "id": 1,
+            "telefono": "3001112233",
+            "email": "ana@ejemplo.com",
+            "canales": [
+                {"tipo": "TELEFONO", "valor": "3001112233", "es_principal": True},
+                {"tipo": "EMAIL", "valor": "ana@ejemplo.com", "es_principal": True},
+            ],
+        }]
+        cuenta["deudor_contacto_id"] = 1
         contexto = acuerdo_export.contexto_acuerdo(cuenta)
-        self.assertEqual(contexto["acreedor"], "Comercial Andina S.A.S.")
-        self.assertEqual(contexto["concepto"], "Pagaré · 45821")
-        self.assertEqual(contexto["conjunto"], "")
-        self.assertEqual(contexto["unidad"], "")
-        docx = acuerdo_export.render_docx(contexto)
-        pdf = acuerdo_export.render_pdf(contexto)
-        self.assertTrue(pdf.getvalue().startswith(b"%PDF"))
-        from docx import Document
-        docx.seek(0)
-        texto = "\n".join(p.text for p in Document(docx).paragraphs)
-        self.assertIn("Comercial Andina S.A.S.", texto)
-        self.assertIn("Pagaré · 45821", texto)
-        self.assertNotIn("Conjunto:", texto)
-        self.assertNotIn("Unidad:", texto)
-        self.assertNotIn("{{ acreedor }}", texto)
+        self.assertEqual(contexto["radicado"], "66001400300120260012300")
+        self.assertEqual(contexto["conjunto_nit"], "900123456")
+        self.assertEqual(contexto["honorarios"], "$ 150.000")
+        self.assertEqual(contexto["cuenta_pago"], "Bancolombia 123")
+        self.assertEqual(contexto["deudor_telefono"], "3001112233")
+        self.assertEqual(contexto["deudor_correo"], "ana@ejemplo.com")
 
 
 if __name__ == "__main__":

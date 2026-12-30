@@ -415,6 +415,8 @@ def _crear_router_agenda() -> APIRouter:
         obligacion_id: int | None = Form(None),
         dia_pago: int | None = Form(None),
         meses_pago: list[str] = Form([]),
+        honorarios: str = Form(""),
+        cuenta_pago: str = Form(""),
     ):
         ident = str(identificacion_deudor or "").strip().split(" - ", 1)[0]
         if not ident:
@@ -551,6 +553,18 @@ def _crear_router_agenda() -> APIRouter:
                     """, (inmueble_id,obligacion_id,ident,nombre_real,telefono_real,total,n,primera,
                           observaciones.strip(),abogado_id,frecuencia))
                     acuerdo_id = int(cur.fetchone()["id"])
+                    honorarios_n = None
+                    texto_hon = str(honorarios or "").strip().replace(",", ".")
+                    if texto_hon:
+                        honorarios_n = round(float(texto_hon), 2)
+                    cur.execute(
+                        """
+                        UPDATE acuerdos_pago
+                        SET honorarios=%s, cuenta_pago=%s
+                        WHERE id=%s
+                        """,
+                        (honorarios_n, str(cuenta_pago or "").strip() or None, acuerdo_id),
+                    )
 
                     cuota_base = round(total / n, 2)
                     acumulado = 0.0

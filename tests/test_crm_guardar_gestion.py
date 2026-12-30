@@ -86,7 +86,7 @@ class CrmGuardarGestionTests(unittest.TestCase):
         self.assertIn("{% if cuenta.inmueble_id %}", html)
         self.assertNotIn('name="promesa_pago_fecha"', html)
         self.assertIn("tipos_contacto", html)
-        self.assertIn("Acuerdo de pago", html)
+        self.assertIn("Posible acuerdo", html)
 
     def test_crm_guardar_usa_realdic_tcursor(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")

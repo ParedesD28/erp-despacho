@@ -43,7 +43,8 @@ REQUIRED_COLUMNS = {
     "crm_asignacion_auditoria": {"id", "radicado_interno", "asignado_por", "asignado_en"},
     "crm_contacto_marcas": {"contacto_id", "tipo", "valor", "estado"},
     "crm_nombre_visible": {"contacto_id", "nombre_visible"},
-    "acuerdos_pago": {"id", "obligacion_id"},
+    "crm_liquidacion_mes": {"obligacion_id", "anio", "mes", "saldo", "huella"},
+    "acuerdos_pago": {"id", "obligacion_id", "honorarios", "cuenta_pago"},
     "acuerdos_pago_cuotas": {
         "id", "acuerdo_id", "numero_cuota", "fecha_vencimiento",
         "valor_cuota", "estado", "anulado", "abogado_id",

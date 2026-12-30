@@ -20,25 +20,17 @@
                 <h1 class="text-2xl font-black text-slate-900 break-words">{{ cuenta.deudor_nombre or 'Sin deudor' }}</h1>
                 <p class="text-sm text-slate-600 mt-1">{% if cuenta.ubicacion %}{{ cuenta.ubicacion }} · {% endif %}C.C. {{ cuenta.deudor_identificacion or '—' }}</p>
                 <p class="text-xs text-slate-500 mt-1">Encargado: <span class="font-bold text-slate-800">{{ cuenta.auxiliar_nombre or 'Sin encargado' }}</span></p>
-                {% if puede_asignar and cuenta.deudor_contacto_id %}
-                <form method="POST" action="/crm/nombre" class="mt-2 flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
-                    <input type="hidden" name="contacto_id" value="{{ cuenta.deudor_contacto_id }}">
-                    <input name="nombre_visible" value="{{ cuenta.deudor_nombre }}" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs" aria-label="Nombre visible">
-                    <button class="rounded-lg border border-slate-300 text-xs font-bold px-3 py-1.5">Corregir nombre</button>
-                </form>
-                {% endif %}
                 {% if puede_asignar %}
                 <form method="POST" action="/crm/asignar" class="mt-2 flex flex-wrap items-center gap-2">
                     <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
                     <input type="hidden" name="alcance" value="seleccion">
-                    <select name="auxiliar_id" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
-                        <option value="">Quitar asignación</option>
+                    <select name="auxiliar_id" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                        <option value="">Sin encargado</option>
                         {% for a in auxiliares %}
                         <option value="{{ a.id }}" {% if cuenta.auxiliar_id and cuenta.auxiliar_id|int == a.id|int %}selected{% endif %}>{{ a.nombre }}</option>
                         {% endfor %}
                     </select>
-                    <button class="rounded-lg bg-slate-900 text-white text-xs font-bold px-3 py-1.5">Guardar encargado</button>
+                    <button class="rounded-lg bg-slate-900 text-white text-xs font-bold px-2 py-1">Guardar</button>
                 </form>
                 {% endif %}
             </div>
@@ -57,7 +49,7 @@
                 {% if cuenta.banderas.acuerdo_por_verificar %}
                 <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">Acuerdo por verificar</span>
                 {% endif %}
-                <button type="button" onclick="abrirAcuerdo()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Acuerdo de pago</button>
+                <button type="button" onclick="abrirAcuerdo()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Posible acuerdo</button>
                 <button type="button" onclick="abrirGestion()" class="px-3 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs">+ Registrar gestión</button>
             </div>
         </div>
@@ -77,7 +69,7 @@
                 {% if cuenta.radicado_rama %}<div class="text-xs text-slate-500">{{ cuenta.radicado_rama }}</div>{% endif %}
             </div>
             <div class="rounded-lg border border-slate-200 p-3">
-                <div class="text-[10px] uppercase font-bold text-slate-400">Acuerdo de pago</div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Posible acuerdo</div>
                 {% if cuenta.proxima_cuota %}
                 <div class="text-sm font-black mt-1">Próxima cuota: {{ cuenta.proxima_cuota.fecha_vencimiento|fecha }}</div>
                 <div class="text-xs text-slate-500">Cuota {{ cuenta.proxima_cuota.numero_cuota }} de {{ cuenta.acuerdo.numero_cuotas }} · $ {{ '{:,.0f}'.format(cuenta.proxima_cuota.valor_cuota or 0).replace(',', '.') }}</div>
@@ -111,7 +103,7 @@
         <section class="xl:col-span-6 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="font-bold text-slate-900">Datos de contacto</h2>
-                <span class="text-xs text-slate-500">{{ cuenta.propietarios|length }} titular(es)</span>
+                <button type="button" onclick="document.getElementById('modal-contactos').classList.remove('hidden')" class="rounded-lg border border-slate-200 p-1.5 text-slate-600" aria-label="Editar contactos" title="Editar contactos">✎</button>
             </div>
             {% if cuenta.propietarios %}
             <div class="space-y-4">
@@ -124,34 +116,20 @@
                     <div class="mt-3 space-y-2">
                         {% for canal in p.canales %}
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
-                            <div>
-                                <div class="font-semibold">{{ canal.valor }}</div>
-                                <div class="text-xs text-slate-500">
-                                    {% if canal.tipo == 'EMAIL' %}Correo{% else %}Teléfono{% endif %}
-                                    {% if canal.es_principal %} · Principal{% endif %}
-                                    {% if canal.fuente %} · {{ canal.fuente }}{% endif %}
-                                </div>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-2">
                                 {% if canal.marca == 'FUNCIONA' %}
-                                <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">Funciona</span>
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500" title="Funciona"></span>
                                 {% elif canal.marca == 'NO_FUNCIONA' %}
-                                <span class="rounded-full bg-rose-100 text-rose-800 px-2 py-0.5 text-[10px] font-bold">No funciona</span>
-                                {% else %}
-                                <span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[10px] font-bold">Sin marcar</span>
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500" title="No funciona"></span>
                                 {% endif %}
-                                <form method="POST" action="/crm/contacto/marca" class="flex gap-1">
-                                    <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
-                                    <input type="hidden" name="contacto_id" value="{{ p.id }}">
-                                    <input type="hidden" name="tipo" value="{{ canal.tipo }}">
-                                    <input type="hidden" name="valor" value="{{ canal.valor }}">
-                                    <button name="estado" value="FUNCIONA" class="rounded-lg border border-emerald-200 px-2 py-1 text-[10px] font-bold text-emerald-700">Funciona</button>
-                                    <button name="estado" value="NO_FUNCIONA" class="rounded-lg border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700">No funciona</button>
-                                    <button name="estado" value="" class="rounded-lg border px-2 py-1 text-[10px] font-bold">Quitar</button>
-                                </form>
                                 {% if canal.tipo == 'EMAIL' %}
-                                <a href="mailto:{{ canal.valor }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">Correo</a>
+                                <a href="mailto:{{ canal.valor }}" class="font-semibold text-blue-700">{{ canal.valor }}</a>
                                 {% else %}
+                                <span class="font-semibold">{{ canal.valor }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                {% if canal.tipo != 'EMAIL' %}
                                 <a href="tel:{{ canal.valor }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold">Llamar</a>
                                 <a href="https://wa.me/57{{ canal.valor|replace(' ', '') }}" target="_blank" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">WhatsApp</a>
                                 {% endif %}
@@ -171,7 +149,7 @@
             {% if cuenta.acuerdo %}
             <div class="mt-6">
                 <div class="flex items-center justify-between mb-3">
-                    <h2 class="font-bold text-slate-900">Acuerdo de pago</h2>
+                    <h2 class="font-bold text-slate-900">Posible acuerdo</h2>
                     <span class="text-xs font-bold text-emerald-700">{{ cuenta.acuerdo.estado }}</span>
                 </div>
                 <div class="grid grid-cols-3 gap-3 text-sm mb-3">
@@ -181,24 +159,38 @@
                 </div>
                 <table class="min-w-full text-sm">
                     <thead class="text-xs uppercase text-slate-500">
-                        <tr><th class="text-left py-2 pr-3">Cuota</th><th class="text-left py-2 pr-3">Vencimiento</th><th class="text-right py-2 pr-3">Valor</th><th class="text-left py-2">Estado</th></tr>
+                        <tr><th class="text-left py-2 pr-3">Cuota</th><th class="text-left py-2 pr-3">Vencimiento</th><th class="text-right py-2 pr-4">Valor</th><th class="text-left py-2 pl-3">Estado</th></tr>
                     </thead>
                     <tbody>
                         {% for cuota in cuenta.cuotas %}
                         <tr class="border-t border-slate-100">
                             <td class="py-2">{{ cuota.numero_cuota }} de {{ cuenta.acuerdo.numero_cuotas }}</td>
                             <td class="py-2 {% if cuota.dia_no_habil %}text-rose-700 font-bold{% endif %}">{{ cuota.fecha_vencimiento|fecha }}{% if cuota.dia_no_habil %}<div class="text-[10px] font-semibold">Cae en día no hábil</div>{% endif %}</td>
-                            <td class="py-2 text-right whitespace-nowrap">$ {{ '{:,.0f}'.format(cuota.valor_cuota or 0).replace(',', '.') }}</td>
-                            <td class="py-2">
-                                {{ cuota.estado }}
-                                {% if cuota.cumplida_por %}<div class="text-[10px] text-slate-500">{{ cuota.cumplida_por }} · {{ cuota.cumplida_en }}</div>{% endif %}
-                                {% if cuota.estado not in ['CUMPLIDO', 'PAGADA'] %}
-                                <form method="POST" action="/crm/cuota/cumplir" class="mt-1">
-                                    <input type="hidden" name="cuota_id" value="{{ cuota.id }}">
-                                    <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
-                                    <button class="text-[11px] font-bold text-emerald-700">Marcar cumplida</button>
-                                </form>
+                            <td class="py-2 pr-4 text-right whitespace-nowrap">$ {{ '{:,.0f}'.format(cuota.valor_cuota or 0).replace(',', '.') }}</td>
+                            <td class="py-2 pl-3 whitespace-nowrap">
+                                {% set est = (cuota.estado or 'PENDIENTE')|upper %}
+                                {% if est in ['CUMPLIO', 'CUMPLIDO', 'PAGADA'] %}
+                                <span class="font-bold text-emerald-700">CUMPLIÓ</span>
+                                {% elif est == 'INCUMPLIDO' %}
+                                <span class="font-bold text-rose-700">INCUMPLIDO</span>
+                                {% else %}
+                                <div class="flex items-center gap-2">
+                                    <span>PENDIENTE</span>
+                                    <form method="POST" action="/crm/cuota/cumplir">
+                                        <input type="hidden" name="cuota_id" value="{{ cuota.id }}">
+                                        <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                                        <input type="hidden" name="resultado" value="CUMPLIO">
+                                        <button class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-black" aria-label="Cumplió" title="Cumplió">✓</button>
+                                    </form>
+                                    <form method="POST" action="/crm/cuota/cumplir">
+                                        <input type="hidden" name="cuota_id" value="{{ cuota.id }}">
+                                        <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                                        <input type="hidden" name="resultado" value="INCUMPLIDO">
+                                        <button class="w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-black" aria-label="Incumplido" title="Incumplido">✕</button>
+                                    </form>
+                                </div>
                                 {% endif %}
+                                {% if cuota.resultado_por or cuota.cumplida_por %}<div class="text-[10px] text-slate-500">{{ cuota.resultado_por or cuota.cumplida_por }} · {{ cuota.resultado_en or cuota.cumplida_en }}</div>{% endif %}
                             </td>
                         </tr>
                         {% endfor %}
@@ -218,7 +210,7 @@
                 <h2 class="font-bold text-slate-900 mb-3">Registrar gestión</h2>
                 <p class="text-xs text-slate-500 mb-3">Se guardará a nombre de: <span class="font-bold text-slate-800">{{ usuario_sesion }}</span></p>
                 <button type="button" onclick="abrirGestion()" class="w-full rounded-xl bg-blue-600 text-white font-bold py-2.5 text-sm">Abrir formulario de gestión</button>
-                <button type="button" onclick="abrirAcuerdo()" class="mt-2 w-full px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Acuerdo de pago</button>
+                <button type="button" onclick="abrirAcuerdo()" class="mt-2 w-full px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🤝 Posible acuerdo</button>
             </div>
 
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
@@ -301,7 +293,7 @@
                     <textarea name="resumen" required rows="4" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" placeholder="Describa la gestión realizada..."></textarea>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <button type="button" onclick="cerrarGestion(); abrirAcuerdoPago();" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold">Registrar acuerdo de pago</button>
+                    <button type="button" onclick="cerrarGestion(); abrirAcuerdoPago();" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold">Posible acuerdo</button>
                     <span class="text-xs text-slate-400">Definir el valor, las cuotas y los meses de pago</span>
                 </div>
                 <div class="flex items-center justify-between pt-1">
@@ -335,4 +327,45 @@ function cerrarGestion(){ document.getElementById('modal-gestion').classList.add
 function abrirAcuerdo(){ abrirAcuerdoPago(); }
 function cerrarAcuerdo(){ cerrarAcuerdoPago(); }
 </script>
+<div id="modal-contactos" class="hidden fixed inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 my-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-lg">Editar contactos</h3>
+            <button type="button" onclick="document.getElementById('modal-contactos').classList.add('hidden')">✕</button>
+        </div>
+        {% for p in cuenta.propietarios %}
+        <div class="border-t border-slate-100 py-3">
+            <div class="font-semibold text-sm mb-2">{{ p.nombre }}</div>
+            {% for canal in p.canales %}
+            <form method="POST" action="/crm/contacto/guardar" class="flex flex-wrap items-center gap-2 mb-2">
+                <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                <input type="hidden" name="contacto_id" value="{{ p.id }}">
+                <input type="hidden" name="canal_id" value="{{ canal.id or '' }}">
+                <input type="hidden" name="tipo" value="{{ canal.tipo }}">
+                <input type="hidden" name="valor_original" value="{{ canal.valor }}">
+                <input name="valor" value="{{ canal.valor }}" class="rounded-lg border border-slate-300 px-2 py-1 text-sm flex-1 min-w-[8rem]">
+                <select name="estado" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                    <option value="">Sin marca</option>
+                    <option value="FUNCIONA" {% if canal.marca == 'FUNCIONA' %}selected{% endif %}>Funciona</option>
+                    <option value="NO_FUNCIONA" {% if canal.marca == 'NO_FUNCIONA' %}selected{% endif %}>No funciona</option>
+                </select>
+                <button name="accion" value="guardar" class="text-xs font-bold text-blue-700">Guardar</button>
+                <button name="accion" value="borrar" class="text-xs font-bold text-rose-700">Borrar</button>
+            </form>
+            {% endfor %}
+            <form method="POST" action="/crm/contacto/guardar" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="radicado_interno" value="{{ cuenta.radicado_interno }}">
+                <input type="hidden" name="contacto_id" value="{{ p.id }}">
+                <input type="hidden" name="accion" value="agregar">
+                <select name="tipo" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                    <option value="TELEFONO">Celular</option>
+                    <option value="EMAIL">Correo</option>
+                </select>
+                <input name="valor" placeholder="Nuevo dato" class="rounded-lg border border-slate-300 px-2 py-1 text-sm flex-1">
+                <button class="text-xs font-bold text-emerald-700">Agregar</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
 {% endblock %}

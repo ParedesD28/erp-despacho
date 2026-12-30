@@ -43,8 +43,8 @@ ESTADOS_CUENTA = (
     ("hoy", "Por gestionar hoy"),
     ("sin_gestionar", "Sin gestionar"),
     ("en_gestion", "En gestión"),
-    ("acuerdo_vigente", "Acuerdo vigente"),
-    ("acuerdo_incumplido", "Acuerdo incumplido"),
+    ("acuerdo_vigente", "Posible acuerdo vigente"),
+    ("acuerdo_incumplido", "Posible acuerdo incumplido"),
     ("pagada", "Pagada / Al día"),
     ("todas", "Todas"),
 )
@@ -104,18 +104,10 @@ def capitalizar_nombre(valor: Any) -> str:
 
 
 def nombre_para_mostrar(valor: Any, override: Any = None) -> str:
-    """Muestra nombres y luego apellidos. El dato suele venir APELLIDOS NOMBRES."""
+    """Usa el nombre visible cargado a mano; si no hay, el nombre del contacto en tipo título."""
     if str(override or "").strip():
         return capitalizar_nombre(override)
-    original = " ".join(str(valor or "").split())
-    partes = [p for p in original.split() if p]
-    letras = [c for c in original if c.isalpha()]
-    parece_apellidos_primero = bool(letras) and all(c.isupper() for c in letras)
-    if parece_apellidos_primero and len(partes) >= 4:
-        partes = partes[-2:] + partes[:-2]
-    elif parece_apellidos_primero and len(partes) == 3:
-        partes = [partes[2], partes[0], partes[1]]
-    return capitalizar_nombre(" ".join(partes))
+    return capitalizar_nombre(valor)
 
 
 def es_celular(valor: Any) -> bool:
@@ -439,7 +431,7 @@ def _cuota_vencida(cuotas: list[dict], hoy: date) -> Optional[dict]:
         if cuota.get("anulado"):
             continue
         estado = str(cuota.get("estado") or "PENDIENTE").upper()
-        if estado in {"CUMPLIDO", "PAGADA", "ANULADO"}:
+        if estado in {"CUMPLIDO", "CUMPLIO", "CUMPLIÓ", "PAGADA", "ANULADO"}:
             continue
         fecha = cuota.get("fecha_vencimiento")
         if isinstance(fecha, datetime):
@@ -469,14 +461,15 @@ def clasificar_estado(
 
     estado_acuerdo = str((acuerdo or {}).get("estado") or "").upper()
     vencida = _cuota_vencida(cuotas, hoy) if acuerdo else None
-    if acuerdo and (estado_acuerdo == "INCUMPLIDO" or vencida):
+    marcada = any(str(c.get("estado") or "").upper() == "INCUMPLIDO" and not c.get("anulado") for c in cuotas)
+    if acuerdo and (estado_acuerdo == "INCUMPLIDO" or vencida or marcada):
         detalle = "Acuerdo marcado como incumplido"
         if vencida:
             fecha = vencida.get("fecha_vencimiento")
             detalle = f"Cuota {vencida.get('numero_cuota')} venció el {fecha}"
         return {
             "codigo": "acuerdo_incumplido",
-            "etiqueta": "Acuerdo incumplido",
+            "etiqueta": "Posible acuerdo incumplido",
             "detalle": detalle,
             "tono": "rose",
         }
@@ -485,16 +478,16 @@ def clasificar_estado(
         for cuota in cuotas:
             if cuota.get("anulado"):
                 continue
-            if str(cuota.get("estado") or "PENDIENTE").upper() in {"CUMPLIDO", "PAGADA", "ANULADO"}:
+            if str(cuota.get("estado") or "PENDIENTE").upper() in {"CUMPLIDO", "CUMPLIO", "CUMPLIÓ", "PAGADA", "ANULADO", "INCUMPLIDO"}:
                 continue
             proxima = cuota
             break
-        detalle = "Acuerdo de pago vigente"
+        detalle = "Posible acuerdo vigente"
         if proxima:
             detalle = f"Próxima cuota: {proxima.get('fecha_vencimiento')}"
         return {
             "codigo": "acuerdo_vigente",
-            "etiqueta": "Acuerdo vigente",
+            "etiqueta": "Posible acuerdo vigente",
             "detalle": detalle,
             "tono": "emerald",
         }
@@ -513,31 +506,155 @@ def clasificar_estado(
     }
 
 
-_CACHE_SALDO: dict[tuple, tuple[float, Optional[float]]] = {}
+def ultimo_dia_mes(hoy: Optional[date] = None) -> date:
+    hoy = hoy or hoy_colombia()
+    return date(hoy.year, hoy.month, monthrange(hoy.year, hoy.month)[1])
 
 
-def saldo_liquidador(obligacion_id: Optional[int]) -> Optional[float]:
-    """Total vigente del liquidador. Cache corta para no repetir el cálculo en la misma vista."""
+def _texto_fila(row) -> str:
+    if row is None:
+        return ""
+    if isinstance(row, dict):
+        return ":".join(str(row[k]) for k in row)
+    return ":".join(str(x) for x in row)
+
+
+def huella_liquidacion(cur, obligacion_id: int) -> str:
+    partes = []
+    if _table_exists(cur, "expensas_ph"):
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n, COALESCE(SUM(valor_capital),0) AS suma,
+                   COUNT(*) FILTER (WHERE UPPER(COALESCE(estado,'')) IN ('PAGADO','PAGADA','CANCELADO','CANCELADA')) AS pagadas
+            FROM expensas_ph
+            WHERE obligation_id=%s
+            """,
+            (int(obligacion_id),),
+        )
+        partes.append("e:" + _texto_fila(cur.fetchone()))
+    if _table_exists(cur, "obligacion_movimientos"):
+        cur.execute(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(valor),0) AS suma FROM obligacion_movimientos WHERE obligacion_id=%s",
+            (int(obligacion_id),),
+        )
+        partes.append("m:" + _texto_fila(cur.fetchone()))
+    if _table_exists(cur, "recaudos_contabilidad"):
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n, COALESCE(SUM(valor_total),0) AS suma,
+                   COUNT(*) FILTER (WHERE UPPER(COALESCE(estado_conciliacion,'')) LIKE %s) AS pagados
+            FROM recaudos_contabilidad
+            WHERE obligacion_id=%s
+            """,
+            ("%PAG%", int(obligacion_id)),
+        )
+        partes.append("r:" + _texto_fila(cur.fetchone()))
+    return "|".join(partes)
+
+
+def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float]]:
+    """Lee la liquidación del mes. No recalcula en la carga de la página."""
+    ids = [int(x) for x in obligacion_ids if x]
+    if not ids or not _table_exists(cur, "crm_liquidacion_mes"):
+        return {}
+    hoy = hoy_colombia()
+    cur.execute(
+        """
+        SELECT obligacion_id, saldo, huella
+        FROM crm_liquidacion_mes
+        WHERE anio=%s AND mes=%s AND obligacion_id = ANY(%s)
+        """,
+        (hoy.year, hoy.month, ids),
+    )
+    guardados = {}
+    faltan = []
+    for row in cur.fetchall():
+        oid = int(row["obligacion_id"])
+        if str(row["huella"] or "") != huella_liquidacion(cur, oid):
+            faltan.append(oid)
+            continue
+        guardados[oid] = None if row["saldo"] is None else float(row["saldo"])
+    presentes = set(guardados) | set(faltan)
+    faltan.extend(oid for oid in ids if oid not in presentes)
+    if faltan:
+        programar_liquidacion(faltan)
+    return guardados
+
+
+_LIQUIDACION_EN_CURSO = False
+
+
+def programar_liquidacion(obligacion_ids: list[int]) -> None:
+    global _LIQUIDACION_EN_CURSO
+    if _LIQUIDACION_EN_CURSO or not obligacion_ids:
+        return
+    _LIQUIDACION_EN_CURSO = True
+    import threading
+
+    ids = list(dict.fromkeys(int(x) for x in obligacion_ids))
+
+    def _correr():
+        global _LIQUIDACION_EN_CURSO
+        try:
+            reconstruir_liquidaciones(ids)
+        finally:
+            _LIQUIDACION_EN_CURSO = False
+
+    threading.Thread(target=_correr, daemon=True, name="crm-liquidacion").start()
+
+
+def reconstruir_liquidaciones(obligacion_ids: Optional[list[int]] = None) -> int:
+    conn = db.get_connection()
+    hechos = 0
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if not _table_exists(cur, "crm_liquidacion_mes"):
+                    return 0
+                if obligacion_ids:
+                    ids = [int(x) for x in obligacion_ids]
+                else:
+                    cur.execute("SELECT id FROM obligaciones")
+                    ids = [int(r["id"]) for r in cur.fetchall()]
+                corte = ultimo_dia_mes()
+                hoy = hoy_colombia()
+                for oid in ids:
+                    try:
+                        info = obligacion_saldo_service.calcular_saldo_obligacion(oid, fecha_corte=corte)
+                        saldo = None if info.get("saldo_total") is None else float(info["saldo_total"])
+                    except Exception:
+                        saldo = None
+                    huella = huella_liquidacion(cur, oid)
+                    cur.execute(
+                        """
+                        INSERT INTO crm_liquidacion_mes (obligacion_id, anio, mes, saldo, huella, calculado_en)
+                        VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                        ON CONFLICT (obligacion_id, anio, mes) DO UPDATE
+                           SET saldo=EXCLUDED.saldo, huella=EXCLUDED.huella, calculado_en=CURRENT_TIMESTAMP
+                        """,
+                        (oid, hoy.year, hoy.month, saldo, huella),
+                    )
+                    hechos += 1
+        return hechos
+    finally:
+        conn.release()
+
+
+def saldo_liquidador(obligacion_id: Optional[int], cur=None) -> Optional[float]:
     if not obligacion_id:
         return None
-    import time
-
-    clave = (int(obligacion_id), hoy_colombia().isoformat())
-    ahora = time.monotonic()
-    previo = _CACHE_SALDO.get(clave)
-    if previo and ahora - previo[0] < 90:
-        return previo[1]
-    try:
-        info = obligacion_saldo_service.calcular_saldo_obligacion(int(obligacion_id))
-        saldo = None if info.get("saldo_total") is None else float(info["saldo_total"])
-    except Exception:
-        saldo = None
-    _CACHE_SALDO[clave] = (ahora, saldo)
-    return saldo
+    if cur is None:
+        conn = db.get_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as propio:
+                return saldos_guardados(propio, [int(obligacion_id)]).get(int(obligacion_id))
+        finally:
+            conn.release()
+    return saldos_guardados(cur, [int(obligacion_id)]).get(int(obligacion_id))
 
 
 def _saldo_lista(cur, obligacion_id: Optional[int], inmueble_id: Optional[int]) -> Optional[float]:
-    return saldo_liquidador(obligacion_id)
+    return saldo_liquidador(obligacion_id, cur)
 
 
 def _fecha_simple(valor: Any) -> Optional[date]:
@@ -778,6 +895,7 @@ def listar_cuentas(
             if str(fila.get("tipo_cartera") or "").upper() != etapa_n:
                 continue
         nombre = str(fila.get("deudor_nombre") or "").split("|")[0].strip()
+        fila["deudor_nombre_crudo"] = nombre
         fila["deudor_nombre"] = nombre_para_mostrar(nombre)
         fila["ubicacion"] = nomenclatura_cuenta(
             conjunto=fila.get("conjunto_nombre"),
@@ -845,12 +963,24 @@ def listar_cuentas(
         for r in cur.fetchall():
             cuotas_map.setdefault(int(r["acuerdo_id"]), []).append(dict(r))
 
+    saldos_mes = saldos_guardados(cur, obligaciones)
+    visibles_nombre = {}
+    ids_contacto = [int(f["deudor_contacto_id"]) for f in candidatas if f.get("deudor_contacto_id")]
+    if ids_contacto and _table_exists(cur, "crm_nombre_visible"):
+        cur.execute(
+            "SELECT contacto_id, nombre_visible FROM crm_nombre_visible WHERE contacto_id = ANY(%s)",
+            (ids_contacto,),
+        )
+        visibles_nombre = {int(r["contacto_id"]): r["nombre_visible"] for r in cur.fetchall()}
+    for fila in candidatas:
+        override = visibles_nombre.get(int(fila["deudor_contacto_id"])) if fila.get("deudor_contacto_id") else None
+        fila["deudor_nombre"] = nombre_para_mostrar(fila.get("deudor_nombre_crudo"), override)
     for fila in candidatas:
         radicado = str(fila["radicado_interno"])
         ultima = gestiones.get(radicado)
         acuerdo = acuerdos.get(int(fila["obligacion_id"])) if fila.get("obligacion_id") else None
         cuotas = cuotas_map.get(int(acuerdo["id"]), []) if acuerdo else []
-        saldo = saldo_liquidador(fila.get("obligacion_id"))
+        saldo = saldos_mes.get(int(fila["obligacion_id"])) if fila.get("obligacion_id") else None
         estado_info = clasificar_estado(
             saldo=saldo,
             tiene_gestiones=ultima is not None,
@@ -975,7 +1105,7 @@ def _propietarios(cur, cuenta: dict) -> list[dict]:
         if canales_ok and prop.get("id"):
             cur.execute(
                 """
-                SELECT tipo, valor, es_principal, fuente, fecha_reporte
+                SELECT id, tipo, valor, es_principal, fuente, fecha_reporte
                 FROM contacto_canales
                 WHERE contacto_id=%s
                 ORDER BY es_principal DESC, tipo, valor
@@ -1159,7 +1289,7 @@ def cargar_cuenta(cur, radicado: str) -> Optional[dict]:
         identificacion=str(cuenta.get("deudor_identificacion") or "").split("|")[0],
     )
     cuotas = _cuotas_acuerdo(cur, int(acuerdo["id"])) if acuerdo else []
-    saldo = saldo_liquidador(cuenta.get("obligacion_id"))
+    saldo = saldo_liquidador(cuenta.get("obligacion_id"), cur)
     for cuota in cuotas:
         fecha = cuota.get("fecha_vencimiento")
         if isinstance(fecha, datetime):
@@ -1268,6 +1398,19 @@ def identificacion_vinculada(
     return False
 
 
+def _honorarios_o_nulo(valor: Any) -> Optional[float]:
+    texto = str(valor or "").strip().replace(",", ".")
+    if not texto:
+        return None
+    try:
+        numero = float(texto)
+    except ValueError as exc:
+        raise ValueError("Los honorarios deben ser un valor numérico.") from exc
+    if numero < 0:
+        raise ValueError("Los honorarios no pueden ser negativos.")
+    return round(numero, 2)
+
+
 def registrar_acuerdo(
     cur,
     request,
@@ -1280,6 +1423,8 @@ def registrar_acuerdo(
     mes_inicio: str,
     observaciones: str = "",
     meses_pago: list[str] | None = None,
+    honorarios: Any = None,
+    cuenta_pago: str = "",
 ) -> dict:
     cuenta = cargar_cuenta(cur, radicado)
     if not cuenta:
@@ -1337,8 +1482,8 @@ def registrar_acuerdo(
         INSERT INTO acuerdos_pago
             (inmueble_id, obligacion_id, identificacion_deudor, nombre_deudor, telefono,
              valor_acordado, numero_cuotas, cuota_actual, fecha_compromiso,
-             estado, origen, observaciones, abogado_id, frecuencia)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,1,%s,'PENDIENTE','ABOGADO_HUMANO',%s,%s,'MENSUAL')
+             estado, origen, observaciones, abogado_id, frecuencia, honorarios, cuenta_pago)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,1,%s,'PENDIENTE','ABOGADO_HUMANO',%s,%s,'MENSUAL',%s,%s)
         RETURNING id
         """,
         (
@@ -1352,6 +1497,8 @@ def registrar_acuerdo(
             primera,
             str(observaciones or "").strip(),
             abogado_id,
+            _honorarios_o_nulo(honorarios),
+            str(cuenta_pago or "").strip() or None,
         ),
     )
     acuerdo_id = int(cur.fetchone()["id"])

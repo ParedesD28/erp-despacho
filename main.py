@@ -2355,6 +2355,8 @@ def crm_acuerdo(
     mes_inicio: str = Form(...),
     observaciones: str = Form(""),
     meses_pago: list[str] = Form([]),
+    honorarios: str = Form(""),
+    cuenta_pago: str = Form(""),
 ):
     conn = db.get_connection()
     try:
@@ -2371,6 +2373,8 @@ def crm_acuerdo(
                     mes_inicio=mes_inicio,
                     observaciones=observaciones,
                     meses_pago=meses_pago,
+                    honorarios=honorarios,
+                    cuenta_pago=cuenta_pago,
                 )
         return _redirect(
             "/crm",
@@ -2477,12 +2481,101 @@ async def crm_asignar(request: Request):
         conn.release()
 
 
+@app.post("/crm/contacto/guardar")
+async def crm_contacto_guardar(request: Request):
+    form = await request.form()
+    radicado = str(form.get("radicado_interno") or "").strip()
+    conn = db.get_connection()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                contacto_id = int(form.get("contacto_id"))
+                tipo = str(form.get("tipo") or "").strip().upper()
+                valor = str(form.get("valor") or "").strip()
+                accion = str(form.get("accion") or "guardar").strip()
+                canal_raw = str(form.get("canal_id") or "").strip()
+                original = str(form.get("valor_original") or "").strip()
+                if tipo not in {"TELEFONO", "EMAIL"}:
+                    raise ValueError("Tipo de contacto no válido")
+                if accion != "borrar" and not valor:
+                    raise ValueError("Escriba el dato de contacto")
+                if tipo == "TELEFONO" and accion != "borrar" and not crm_service.es_celular(valor):
+                    raise ValueError("Solo se pueden guardar celulares")
+                if accion == "borrar":
+                    if canal_raw:
+                        cur.execute("DELETE FROM contacto_canales WHERE id=%s AND contacto_id=%s", (int(canal_raw), contacto_id))
+                    cur.execute(
+                        "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                        (contacto_id, tipo, original or valor),
+                    )
+                elif accion == "agregar":
+                    cur.execute(
+                        """
+                        INSERT INTO contacto_canales (contacto_id, tipo, valor, es_principal, fuente)
+                        VALUES (%s, %s, %s, FALSE, 'CRM')
+                        """,
+                        (contacto_id, tipo, valor),
+                    )
+                else:
+                    if canal_raw:
+                        cur.execute(
+                            "UPDATE contacto_canales SET valor=%s WHERE id=%s AND contacto_id=%s",
+                            (valor, int(canal_raw), contacto_id),
+                        )
+                    elif original:
+                        cur.execute(
+                            """
+                            UPDATE contacto_canales
+                            SET valor=%s
+                            WHERE contacto_id=%s AND tipo=%s AND valor=%s
+                            """,
+                            (valor, contacto_id, tipo, original),
+                        )
+                        if cur.rowcount == 0:
+                            cur.execute(
+                                """
+                                INSERT INTO contacto_canales (contacto_id, tipo, valor, es_principal, fuente)
+                                VALUES (%s, %s, %s, FALSE, 'CRM')
+                                """,
+                                (contacto_id, tipo, valor),
+                            )
+                    if original and original != valor:
+                        cur.execute(
+                            "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                            (contacto_id, tipo, original),
+                        )
+                    estado = str(form.get("estado") or "").strip().upper()
+                    if estado in {"FUNCIONA", "NO_FUNCIONA"}:
+                        cur.execute(
+                            """
+                            INSERT INTO crm_contacto_marcas (contacto_id, tipo, valor, estado, marcado_por, marcado_en)
+                            VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                            ON CONFLICT (contacto_id, tipo, valor) DO UPDATE
+                               SET estado=EXCLUDED.estado, marcado_por=EXCLUDED.marcado_por, marcado_en=CURRENT_TIMESTAMP
+                            """,
+                            (contacto_id, tipo, valor, estado, crm_service.nombre_usuario_sesion(request)),
+                        )
+                    elif original or valor:
+                        cur.execute(
+                            "DELETE FROM crm_contacto_marcas WHERE contacto_id=%s AND tipo=%s AND valor=%s",
+                            (contacto_id, tipo, valor),
+                        )
+        return _redirect("/crm", radicado_interno=radicado, mensaje="Contacto actualizado")
+    except Exception as exc:
+        print(f"[CRM] Error guardando contacto: {exc!r}", flush=True)
+        error = str(exc).strip() if isinstance(exc, ValueError) and str(exc).strip() else "No fue posible guardar el contacto"
+        return _redirect("/crm", radicado_interno=radicado, error=error)
+    finally:
+        conn.release()
+
+
 @app.post("/crm/cuota/cumplir")
 def crm_cuota_cumplir(
     request: Request,
     cuota_id: int = Form(...),
     radicado_interno: str = Form(...),
     fecha_pago: str = Form(""),
+    resultado: str = Form("CUMPLIO"),
 ):
     conn = db.get_connection()
     try:
@@ -2490,17 +2583,32 @@ def crm_cuota_cumplir(
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 fecha = str(fecha_pago or "").strip() or crm_service.hoy_colombia().isoformat()
                 autor = crm_service.nombre_usuario_sesion(request)
+                resultado_n = str(resultado or "CUMPLIO").strip().upper()
+                if resultado_n not in {"CUMPLIO", "INCUMPLIDO"}:
+                    raise ValueError("Resultado de cuota no válido")
                 cur.execute(
                     """
                     UPDATE acuerdos_pago_cuotas
-                    SET estado='CUMPLIDO',
+                    SET estado=%s,
                         cumplida_en=%s,
                         cumplida_por=%s,
+                        resultado_en=%s,
+                        resultado_por=%s,
                         updated_at=CURRENT_TIMESTAMP
                     WHERE id=%s
+                      AND UPPER(COALESCE(estado,'PENDIENTE')) IN ('PENDIENTE','')
                     """,
-                    (fecha, autor, int(cuota_id)),
+                    (resultado_n, fecha, autor, fecha, autor, int(cuota_id)),
                 )
+                if resultado_n == "INCUMPLIDO":
+                    cur.execute(
+                        """
+                        UPDATE acuerdos_pago
+                        SET estado='INCUMPLIDO', updated_at=CURRENT_TIMESTAMP
+                        WHERE id=(SELECT acuerdo_id FROM acuerdos_pago_cuotas WHERE id=%s)
+                        """,
+                        (int(cuota_id),),
+                    )
                 cur.execute("SELECT acuerdo_id FROM acuerdos_pago_cuotas WHERE id=%s", (int(cuota_id),))
                 fila = cur.fetchone()
                 if fila:
@@ -2508,7 +2616,7 @@ def crm_cuota_cumplir(
                         """
                         SELECT COUNT(*) AS total,
                                COUNT(*) FILTER (
-                                   WHERE UPPER(COALESCE(estado,'')) IN ('CUMPLIDO','PAGADA')
+                                   WHERE UPPER(COALESCE(estado,'')) IN ('CUMPLIDO','CUMPLIO','PAGADA')
                                      AND NOT COALESCE(anulado, FALSE)
                                ) AS cumplidas
                         FROM acuerdos_pago_cuotas
@@ -2643,6 +2751,18 @@ def _crm_exportar_acuerdo(acuerdo_id: int, radicado_interno: str | None, formato
             cuenta = crm_service.cargar_cuenta(cur, rid) if rid else None
             if not cuenta or not cuenta.get("acuerdo") or int(cuenta["acuerdo"]["id"]) != int(acuerdo_id):
                 raise ValueError("No se encontró el acuerdo de esta cuenta.")
+            if cuenta.get("conjunto_id"):
+                cur.execute(
+                    """
+                    SELECT ct.identificacion AS nit
+                    FROM conjuntos_residenciales c
+                    LEFT JOIN contactos ct ON ct.id=c.contacto_id
+                    WHERE c.id=%s
+                    """,
+                    (int(cuenta["conjunto_id"]),),
+                )
+                nit_row = cur.fetchone()
+                cuenta["conjunto_nit"] = (nit_row or {}).get("nit") or ""
             contexto = acuerdo_export.contexto_acuerdo(cuenta)
         if formato == "pdf":
             buf = acuerdo_export.render_pdf(contexto)

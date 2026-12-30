@@ -1,39 +1,43 @@
-Plantilla Word del acuerdo de pago
-=================================
+Plantilla Word del posible acuerdo
+==================================
 
 Archivo reemplazable:
   templates/docs/acuerdo_pago.docx
 
-El PDF se genera con los mismos datos (no usa LibreOffice). Si cambia el
-texto legal, reemplace el .docx conservando exactamente estos marcadores
+El Word y el PDF usan esta misma plantilla. El PDF se obtiene
+convirtiendo el Word con LibreOffice. Si cambia el texto legal,
+reemplace el .docx conservando exactamente estos marcadores
 docxtpl / Jinja.
 
 Marcadores simples
 ------------------
-{{ deudor }}             Nombre del deudor
-{{ cedula }}             Cédula o identificación
-{{ acreedor }}           Nombre del acreedor o cliente
-{{ concepto }}           Tipo y número de la obligación, si existen
-{{ tipo_obligacion }}    Tipo de obligación (pagaré, factura, cuotas, etc.)
-{{ numero_obligacion }}  Número o referencia de la obligación
-{{ conjunto }}           Nombre del conjunto, vacío si no aplica
-{{ unidad }}             Torre / apartamento, vacío si no aplica
-{{ radicado }}           Radicado Rama si existe; si no, radicado interno
-{{ radicado_interno }}   Radicado interno del ERP (EXP-...)
-{{ radicado_rama }}      Radicado judicial, vacío si no hay
-{{ valor_acuerdo }}      Valor total, formato $ 1.700.000
-{{ numero_cuotas }}      Cantidad de cuotas
-{{ dia_pago }}           Día del mes pactado
-{{ fecha_acuerdo }}      Fecha del acuerdo, dd-mm-aaaa
-{{ firma_deudor }}       Nombre para la línea de firma del deudor
-{{ firma_acreedor }}     Texto de la línea de firma del acreedor
+{{ deudor }}                 Nombre del deudor
+{{ cedula }}                 Cédula o identificación
+{{ conjunto }}               Nombre del conjunto
+{{ unidad }}                 Torre / apartamento
+{{ ciudad }}                 Ciudad del acuerdo. Por defecto Pereira
+{{ fecha_acuerdo }}          Fecha del acuerdo, dd-mm-aaaa
+{{ conjunto_nit }}           NIT del conjunto. Si no está guardado: ________
+{{ deudor_telefono }}        Celular principal del deudor. Si no hay: ________
+{{ deudor_correo }}          Correo principal del deudor. Si no hay: ________
+{{ apoderado_cedula }}       Cédula del apoderado. Por defecto 1.004.681.583
+{{ valor_acuerdo }}          Valor total, formato $ 1.700.000
+{{ valor_acuerdo_letras }}   El mismo valor en letras, más PESOS M/CTE
+{{ numero_cuotas }}          Cantidad de cuotas
+{{ dia_pago }}               Día del mes pactado
+{{ honorarios }}             Honorarios pactados. Si no se indican: ________
+{{ cuenta_pago }}            Cuenta o medio de pago. Si no se indica: ________
+{{ radicado }}               Radicado Rama de 23 dígitos. Si no hay: ________
+                             No se usa el radicado interno EXP-...
 
 Tabla de cuotas
 ---------------
-En una fila de tabla Word:
+En filas separadas de la tabla Word:
 
   {%tr for cuota in cuotas %}
-  {{ cuota.numero }}    {{ cuota.fecha }}    {{ cuota.valor }}
+  {{ cuota.numero }}
+  {{ cuota.fecha }}
+  {{ cuota.valor }}
   {%tr endfor %}
 
 Cada cuota trae:

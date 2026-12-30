@@ -1,47 +1,62 @@
-"""Exporta un acuerdo de pago a Word y PDF para firma del deudor.
+"""Exporta un posible acuerdo a Word y PDF con la plantilla aprobada.
 
 La plantilla Word vive en templates/docs/acuerdo_pago.docx y se puede
 reemplazar. Los marcadores exactos están en templates/docs/acuerdo_pago_marcadores.txt.
-El PDF se arma con ReportLab usando los mismos datos, sin depender de LibreOffice.
+El PDF se obtiene convirtiendo ese mismo Word con LibreOffice.
 """
 from __future__ import annotations
 
 import io
+import os
+import re
+import shutil
+import subprocess
+import tempfile
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
 from docxtpl import DocxTemplate
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import LETTER
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import cm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 import fechas_display
 
 ROOT = Path(__file__).resolve().parent
 PLANTILLA_DOCX = ROOT / "templates" / "docs" / "acuerdo_pago.docx"
+LINEA_VACIA = "________"
+CIUDAD_DEFAULT = "Pereira"
+APODERADO_CEDULA_DEFAULT = "1.004.681.583"
 
 MARCADORES = (
     "deudor",
     "cedula",
     "conjunto",
     "unidad",
-    "acreedor",
-    "concepto",
-    "tipo_obligacion",
-    "numero_obligacion",
     "radicado",
-    "radicado_interno",
-    "radicado_rama",
     "valor_acuerdo",
     "numero_cuotas",
     "dia_pago",
     "fecha_acuerdo",
-    "cuotas",  # lista: cuota.numero, cuota.fecha, cuota.valor
-    "firma_deudor",
-    "firma_acreedor",
+    "ciudad",
+    "conjunto_nit",
+    "deudor_telefono",
+    "deudor_correo",
+    "apoderado_cedula",
+    "valor_acuerdo_letras",
+    "honorarios",
+    "cuenta_pago",
+    "cuotas",
+)
+
+_UNIDADES = (
+    "CERO", "UN", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE",
+    "DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISÉIS", "DIECISIETE",
+    "DIECIOCHO", "DIECINUEVE", "VEINTE", "VEINTIUNO", "VEINTIDÓS", "VEINTITRÉS",
+    "VEINTICUATRO", "VEINTICINCO", "VEINTISÉIS", "VEINTISIETE", "VEINTIOCHO", "VEINTINUEVE",
+)
+_DECENAS = ("", "", "VEINTE", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA")
+_CENTENAS = (
+    "", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS",
+    "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS",
 )
 
 
@@ -58,10 +73,116 @@ def _dinero(valor: Any) -> str:
     return f"$ {entero}"
 
 
+def _linea(valor: Any) -> str:
+    texto = str(valor or "").strip()
+    return texto or LINEA_VACIA
+
+
+def _centenas(n: int) -> str:
+    if n == 0:
+        return ""
+    if n == 100:
+        return "CIEN"
+    if n < 30:
+        return _UNIDADES[n]
+    if n < 100:
+        decena, unidad = divmod(n, 10)
+        if unidad == 0:
+            return _DECENAS[decena]
+        return f"{_DECENAS[decena]} Y {_UNIDADES[unidad]}"
+    centena, resto = divmod(n, 100)
+    cabeza = _CENTENAS[centena]
+    cola = _centenas(resto)
+    return f"{cabeza} {cola}".strip()
+
+
+def _miles(n: int) -> str:
+    if n < 1000:
+        return _centenas(n)
+    miles, resto = divmod(n, 1000)
+    if miles == 1:
+        cabeza = "MIL"
+    else:
+        cabeza = f"{_centenas(miles)} MIL"
+    cola = _centenas(resto)
+    return f"{cabeza} {cola}".strip()
+
+
+def numero_a_letras(valor: Any) -> str:
+    """Convierte un monto entero a letras y agrega PESOS M/CTE."""
+    try:
+        numero = int(round(float(valor or 0)))
+    except (TypeError, ValueError):
+        numero = 0
+    if numero < 0:
+        numero = abs(numero)
+    if numero == 0:
+        palabras = "CERO"
+    else:
+        millones, resto = divmod(numero, 1_000_000)
+        partes = []
+        if millones:
+            if millones == 1:
+                partes.append("UN MILLÓN")
+            else:
+                partes.append(f"{_miles(millones)} MILLONES")
+        if resto or not partes:
+            partes.append(_miles(resto) if resto else "")
+        palabras = " ".join(p for p in partes if p)
+        if palabras.startswith("UN MIL "):
+            palabras = "MIL " + palabras[7:]
+        elif palabras == "UN MIL":
+            palabras = "MIL"
+    return f"{palabras} PESOS M/CTE"
+
+
+def apoderado_cedula() -> str:
+    return str(os.getenv("APODERADO_CEDULA") or APODERADO_CEDULA_DEFAULT).strip() or APODERADO_CEDULA_DEFAULT
+
+
+def ciudad_acuerdo() -> str:
+    return str(os.getenv("ACUERDO_CIUDAD") or CIUDAD_DEFAULT).strip() or CIUDAD_DEFAULT
+
+
+def radicado_judicial(valor: Any) -> str:
+    digitos = re.sub(r"\D", "", str(valor or ""))
+    if len(digitos) == 23:
+        return digitos
+    return LINEA_VACIA
+
+
+def _canal_principal(cuenta: dict, tipo: str) -> str:
+    deudor_id = cuenta.get("deudor_contacto_id")
+    propietarios = cuenta.get("propietarios") or []
+    elegidos = []
+    for prop in propietarios:
+        if deudor_id and prop.get("id") and int(prop["id"]) != int(deudor_id):
+            continue
+        elegidos.append(prop)
+    if not elegidos and propietarios:
+        elegidos = [propietarios[0]]
+    for prop in elegidos:
+        for canal in prop.get("canales") or []:
+            if str(canal.get("tipo") or "").upper() == tipo and canal.get("es_principal"):
+                valor = str(canal.get("valor") or "").strip()
+                if valor:
+                    return valor
+        for canal in prop.get("canales") or []:
+            if str(canal.get("tipo") or "").upper() == tipo:
+                valor = str(canal.get("valor") or "").strip()
+                if valor:
+                    return valor
+        campo = "telefono" if tipo == "TELEFONO" else "email"
+        valor = str(prop.get(campo) or "").strip()
+        if valor:
+            return valor
+    return ""
+
+
 def contexto_acuerdo(cuenta: dict) -> dict:
     acuerdo = cuenta.get("acuerdo") or {}
     if not acuerdo:
-        raise ValueError("Esta cuenta no tiene un acuerdo de pago para exportar.")
+        raise ValueError("Esta cuenta no tiene un posible acuerdo para exportar.")
     cuotas = []
     dias = []
     for cuota in cuenta.get("cuotas") or []:
@@ -83,8 +204,13 @@ def contexto_acuerdo(cuenta: dict) -> dict:
     fecha_acuerdo = acuerdo.get("created_at") or acuerdo.get("fecha_compromiso") or date.today()
     if isinstance(fecha_acuerdo, datetime):
         fecha_acuerdo = fecha_acuerdo.date()
-    radicado_rama = str(cuenta.get("radicado_rama") or "").strip()
-    radicado_interno = str(cuenta.get("radicado_interno") or "").strip()
+    honorarios = acuerdo.get("honorarios")
+    honorarios_txt = LINEA_VACIA
+    if honorarios not in (None, ""):
+        try:
+            honorarios_txt = _dinero(honorarios)
+        except Exception:
+            honorarios_txt = _linea(honorarios)
     return {
         "deudor": cuenta.get("deudor_nombre") or acuerdo.get("nombre_deudor") or "",
         "cedula": str(cuenta.get("deudor_identificacion") or acuerdo.get("identificacion_deudor") or "").split("|")[0].strip(),
@@ -99,13 +225,21 @@ def contexto_acuerdo(cuenta: dict) -> dict:
                 str(cuenta.get("numero_obligacion") or "").strip(),
             ) if x
         ),
-        "radicado": radicado_rama or radicado_interno,
-        "radicado_interno": radicado_interno,
-        "radicado_rama": radicado_rama,
+        "radicado": radicado_judicial(cuenta.get("radicado_rama")),
+        "radicado_interno": str(cuenta.get("radicado_interno") or "").strip(),
+        "radicado_rama": str(cuenta.get("radicado_rama") or "").strip(),
         "valor_acuerdo": _dinero(acuerdo.get("valor_acordado")),
+        "valor_acuerdo_letras": numero_a_letras(acuerdo.get("valor_acordado")),
         "numero_cuotas": acuerdo.get("numero_cuotas") or len(cuotas),
         "dia_pago": dia_pago,
         "fecha_acuerdo": _fecha(fecha_acuerdo),
+        "ciudad": ciudad_acuerdo(),
+        "conjunto_nit": _linea(cuenta.get("conjunto_nit")),
+        "deudor_telefono": _linea(_canal_principal(cuenta, "TELEFONO") or acuerdo.get("telefono")),
+        "deudor_correo": _linea(_canal_principal(cuenta, "EMAIL")),
+        "apoderado_cedula": apoderado_cedula(),
+        "honorarios": honorarios_txt,
+        "cuenta_pago": _linea(acuerdo.get("cuenta_pago")),
         "cuotas": cuotas,
         "firma_deudor": cuenta.get("deudor_nombre") or "",
         "firma_acreedor": "El acreedor / apoderado",
@@ -125,87 +259,49 @@ def render_docx(contexto: dict, plantilla: Optional[Path] = None) -> io.BytesIO:
     return buf
 
 
+def _soffice() -> str:
+    for nombre in ("soffice", "libreoffice"):
+        ruta = shutil.which(nombre)
+        if ruta:
+            return ruta
+    raise RuntimeError(
+        "No está LibreOffice para convertir el acuerdo a PDF. "
+        "Instale LibreOffice en el servidor."
+    )
+
+
 def render_pdf(contexto: dict) -> io.BytesIO:
-    buf = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buf,
-        pagesize=LETTER,
-        leftMargin=2 * cm,
-        rightMargin=2 * cm,
-        topMargin=1.8 * cm,
-        bottomMargin=1.8 * cm,
-        title="Acuerdo de pago",
-    )
-    styles = getSampleStyleSheet()
-    titulo = ParagraphStyle("TituloAcuerdo", parent=styles["Heading1"], fontSize=16, spaceAfter=12)
-    cuerpo = ParagraphStyle("CuerpoAcuerdo", parent=styles["Normal"], fontSize=11, leading=15, spaceAfter=8)
-    story = [
-        Paragraph("Acuerdo de pago", titulo),
-        Paragraph(
-            "Documento para revisión y firma. El texto definitivo del formato "
-            "puede reemplazarse en la plantilla Word; este PDF usa los mismos datos.",
-            cuerpo,
-        ),
-        Paragraph(f"<b>Fecha del acuerdo:</b> {contexto.get('fecha_acuerdo') or '—'}", cuerpo),
-        Paragraph(f"<b>Deudor:</b> {contexto.get('deudor') or '—'}", cuerpo),
-        Paragraph(f"<b>Cédula:</b> {contexto.get('cedula') or '—'}", cuerpo),
-        Paragraph(f"<b>Acreedor:</b> {contexto.get('acreedor') or '—'}", cuerpo),
-        Paragraph(f"<b>Concepto:</b> {contexto.get('concepto') or '—'}", cuerpo),
-        Paragraph(f"<b>Radicado:</b> {contexto.get('radicado') or '—'}", cuerpo),
-    ]
-    if contexto.get("conjunto"):
-        story.append(Paragraph(f"<b>Conjunto:</b> {contexto.get('conjunto')}", cuerpo))
-    if contexto.get("unidad"):
-        story.append(Paragraph(f"<b>Unidad:</b> {contexto.get('unidad')}", cuerpo))
-    story.extend(
-        [
-        Paragraph(f"<b>Valor del acuerdo:</b> {contexto.get('valor_acuerdo') or '—'}", cuerpo),
-        Paragraph(f"<b>Número de cuotas:</b> {contexto.get('numero_cuotas') or '—'}", cuerpo),
-        Paragraph(f"<b>Día de pago:</b> {contexto.get('dia_pago') or '—'}", cuerpo),
-        Spacer(1, 8),
-        Paragraph("<b>Cuotas</b>", cuerpo),
+    docx_buf = render_docx(contexto)
+    soffice = _soffice()
+    with tempfile.TemporaryDirectory(prefix="acuerdo-pdf-") as tmp:
+        origen = Path(tmp) / "acuerdo.docx"
+        origen.write_bytes(docx_buf.getvalue())
+        perfil = Path(tmp) / "perfil"
+        perfil.mkdir()
+        cmd = [
+            soffice,
+            "--headless",
+            "--nologo",
+            "--nofirststartwizard",
+            "--norestore",
+            f"-env:UserInstallation=file://{perfil}",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            tmp,
+            str(origen),
         ]
-    )
-    data = [["Cuota", "Fecha", "Valor"]]
-    for cuota in contexto.get("cuotas") or []:
-        data.append([str(cuota.get("numero") or ""), cuota.get("fecha") or "", cuota.get("valor") or ""])
-    tabla = Table(data, colWidths=[3 * cm, 5 * cm, 5 * cm])
-    tabla.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
-                ("ALIGN", (2, 1), (2, -1), "RIGHT"),
-                ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#f8fafc")),
-                ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-            ]
-        )
-    )
-    story.extend(
-        [
-            tabla,
-            Spacer(1, 28),
-            Paragraph("El deudor se compromete a pagar las cuotas en las fechas indicadas.", cuerpo),
-            Spacer(1, 36),
-            Paragraph("________________________________", cuerpo),
-            Paragraph(f"Firma del deudor: {contexto.get('firma_deudor') or ''}", cuerpo),
-            Paragraph(f"C.C. {contexto.get('cedula') or ''}", cuerpo),
-            Spacer(1, 28),
-            Paragraph("________________________________", cuerpo),
-            Paragraph(f"Firma del acreedor: {contexto.get('firma_acreedor') or ''}", cuerpo),
-        ]
-    )
-    doc.build(story)
-    buf.seek(0)
-    return buf
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        pdf_path = Path(tmp) / "acuerdo.pdf"
+        if proc.returncode != 0 or not pdf_path.is_file():
+            detalle = (proc.stderr or proc.stdout or "").strip()
+            raise RuntimeError(f"No fue posible convertir el acuerdo a PDF. {detalle}".strip())
+        buf = io.BytesIO(pdf_path.read_bytes())
+        buf.seek(0)
+        return buf
 
 
 def nombre_archivo(contexto: dict, extension: str) -> str:
     rid = str(contexto.get("radicado_interno") or "acuerdo").replace("/", "-")
     aid = contexto.get("acuerdo_id") or "x"
-    return f"acuerdo_pago_{rid}_{aid}.{extension.lstrip('.')}"
+    return f"posible_acuerdo_{rid}_{aid}.{extension.lstrip('.')}"
