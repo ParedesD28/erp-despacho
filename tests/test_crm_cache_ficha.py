@@ -99,11 +99,12 @@ class CacheFichaBaseLocalTests(unittest.TestCase):
     """Contra una copia local: abrir fichas no recalcula ni cambia saldos guardados."""
 
     def test_abrir_fichas_no_recalcula_ni_cambia_saldos(self):
-        os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
-        import db
+        # CI solo define TEST_DATABASE_URL. db._DSN se lee al importar el módulo,
+        # así que esta prueba abre la copia local con psycopg2, igual que el resto.
+        import psycopg2
         from psycopg2.extras import RealDictCursor
 
-        conn = db.get_connection()
+        conn = psycopg2.connect(os.environ["TEST_DATABASE_URL"])
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("SELECT obligacion_id, saldo, huella, calculado_en FROM crm_liquidacion_mes ORDER BY obligacion_id")
@@ -126,7 +127,7 @@ class CacheFichaBaseLocalTests(unittest.TestCase):
                 despues = [dict(r) for r in cur.fetchall()]
             conn.rollback()
         finally:
-            conn.release()
+            conn.close()
         self.assertEqual(calculos, [])
         self.assertEqual(
             [(r["obligacion_id"], r["saldo"]) for r in antes],
