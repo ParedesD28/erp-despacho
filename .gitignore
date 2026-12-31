@@ -4,3 +4,4 @@ private_pdfs/*
 !private_pdfs/.gitkeep
 static/pdfs/*__pycache__/
 *.pyc
+scripts/carga_inicial_predictivo.json

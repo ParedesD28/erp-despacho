@@ -684,8 +684,13 @@ def saldos_guardados(cur, obligacion_ids: list[int]) -> dict[int, Optional[float
     )
     guardados = {}
     faltan = []
+    # Leer la caché ANTES de calcular las huellas: huellas_liquidacion usa el mismo
+    # cursor y reemplaza el resultado pendiente. Si se leía después, la caché
+    # parecía vacía (recaudos_contabilidad no tiene filas) y cada apertura
+    # recalculaba la liquidación de todas las cuentas.
+    filas_guardadas = cur.fetchall()
     huellas = huellas_liquidacion(cur, ids)
-    for row in cur.fetchall():
+    for row in filas_guardadas:
         oid = int(row["obligacion_id"])
         huella_actual = huellas.get(oid, "")
         saldo = None if row["saldo"] is None else float(row["saldo"])
@@ -1094,6 +1099,7 @@ def listar_cuentas(
     vista: str = "todas",
     auxiliar_id: Optional[int] = None,
     pagina: int = 1,
+    probabilidad: str = "",
 ) -> dict:
     hoy = hoy_colombia()
     cur.execute(_sql_cuentas_base(cur) + " ORDER BY p.radicado_interno DESC")
@@ -1224,6 +1230,21 @@ def listar_cuentas(
             ultima["usuario_visible"] = rotulo_usuario(ultima.get("usuario"))
         cuentas.append(fila)
 
+    # Probabilidad de pago: lee el puntaje guardado del mes (no recalcula).
+    import crm_probabilidad_service
+
+    crm_probabilidad_service.adjuntar(cur, cuentas)
+    niveles_probabilidad = {n: 0 for n in crm_probabilidad_service.NIVELES}
+    for cuenta in cuentas:
+        prob = cuenta.get("probabilidad")
+        if prob:
+            niveles_probabilidad[prob["nivel"]] = niveles_probabilidad.get(prob["nivel"], 0) + 1
+    probabilidad_n = str(probabilidad or "").strip()
+    if probabilidad_n in crm_probabilidad_service.NIVELES:
+        cuentas = [c for c in cuentas if (c.get("probabilidad") or {}).get("nivel") == probabilidad_n]
+    else:
+        probabilidad_n = ""
+
     conteos = {codigo: 0 for codigo, _ in ESTADOS_CUENTA}
     conteos["todas"] = len(cuentas)
     por_hoy = []
@@ -1256,6 +1277,8 @@ def listar_cuentas(
     visibles.sort(
         key=lambda c: (
             prioridad.get(c["estado_cuenta"]["codigo"], 9),
+            # Dentro de cada estado, primero el puntaje más alto.
+            -((c.get("probabilidad") or {}).get("puntaje") if (c.get("probabilidad") or {}).get("puntaje") is not None else -1),
             -(c.get("mora_dias") or 0),
             str(c.get("deudor_nombre") or ""),
         )
@@ -1274,6 +1297,8 @@ def listar_cuentas(
         "pagina": pagina_n,
         "paginas": max(1, (len(visibles) + tamano - 1) // tamano),
         "hoy": hoy,
+        "niveles_probabilidad": niveles_probabilidad,
+        "probabilidad": probabilidad_n,
     }
 
 
@@ -1400,7 +1425,7 @@ def _historial(cur, cuenta: dict) -> list[dict]:
             SELECT id, tipo_contacto AS tipo,
                    identificacion_deudor AS deudor_nombre,
                    resumen, promesa_pago_fecha AS promesa,
-                   usuario, fecha
+                   usuario, fecha, canal, resultado_contacto, resultado_gestion, promesa_valor
             FROM gestiones_crm
             WHERE ({' OR '.join(condiciones)})
               AND COALESCE(anulado, FALSE)=FALSE
@@ -1409,7 +1434,13 @@ def _historial(cur, cuenta: dict) -> list[dict]:
             """,
             params,
         )
-        historial = [dict(r) | {"tabla_origen": "gestiones_crm"} for r in cur.fetchall()]
+        import crm_tipificacion
+
+        historial = []
+        for r in cur.fetchall():
+            fila = dict(r) | {"tabla_origen": "gestiones_crm"}
+            fila["tipificacion"] = crm_tipificacion.etiqueta_fila(fila)
+            historial.append(fila)
 
     if _table_exists(cur, "gestiones_cartera"):
         ids_deudores = [
@@ -1554,6 +1585,9 @@ def cargar_cuenta(cur, radicado: str) -> Optional[dict]:
             "ultima_gestion": ultima,
         }
     )
+    import crm_probabilidad_service
+
+    crm_probabilidad_service.adjuntar(cur, [cuenta])
     return cuenta
 
 

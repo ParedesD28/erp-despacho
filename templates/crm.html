@@ -39,6 +39,7 @@
         <div class="lg:col-span-1 flex items-end">
             <input type="hidden" name="estado" value="{{ estado or 'hoy' }}">
             <input type="hidden" name="vista" value="{{ vista or 'todas' }}">
+            {% if probabilidad %}<input type="hidden" name="probabilidad" value="{{ probabilidad }}">{% endif %}
             <button class="w-full rounded-lg bg-slate-900 text-white text-sm font-bold py-2.5">Buscar</button>
         </div>
     </form>
@@ -46,11 +47,11 @@
     {% if es_admin %}
     <div>
         <div class="flex flex-wrap gap-2">
-            <a href="/crm?vista=mias&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+            <a href="/crm?vista=mias&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}{% if probabilidad %}&probabilidad={{ probabilidad }}{% endif %}"
                class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'mias' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Mis cuentas</a>
-            <a href="/crm?vista=todas&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+            <a href="/crm?vista=todas&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}{% if probabilidad %}&probabilidad={{ probabilidad }}{% endif %}"
                class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'todas' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Todas las cuentas</a>
-            <a href="/crm?vista=sin_asignar&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+            <a href="/crm?vista=sin_asignar&estado={{ estado or 'hoy' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}{% if probabilidad %}&probabilidad={{ probabilidad }}{% endif %}"
                class="rounded-xl border px-3 py-2 text-xs font-bold {% if vista == 'sin_asignar' %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Sin encargado</a>
         </div>
         <p class="text-xs text-slate-500 mt-2">Mis cuentas: las que tiene asignadas usted. Todas las cuentas: la cartera completa, incluidas las que aún no tienen encargado. Sin encargado: solo las que faltan por asignar.</p>
@@ -59,11 +60,31 @@
 
     <div class="flex flex-wrap gap-2">
         {% for codigo, titulo in estados_cuenta %}
-        <a href="/crm?estado={{ codigo }}&vista={{ vista or 'todas' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}"
+        <a href="/crm?estado={{ codigo }}&vista={{ vista or 'todas' }}{% if q %}&q={{ q }}{% endif %}{% if conjunto_id %}&conjunto_id={{ conjunto_id }}{% endif %}{% if etapa %}&etapa={{ etapa }}{% endif %}{% if probabilidad %}&probabilidad={{ probabilidad }}{% endif %}"
            class="min-w-[7.5rem] rounded-xl border px-3 py-2 {% if estado == codigo %}bg-blue-700 border-blue-700 shadow-md{% else %}bg-white border-slate-200{% endif %}">
             <div class="text-lg font-black {% if estado == codigo %}text-white{% else %}text-slate-900{% endif %}">{{ conteos.get(codigo, 0) }}</div>
             <div class="text-[11px] font-bold {% if estado == codigo %}text-blue-50{% else %}text-slate-500{% endif %}">{{ titulo }}</div>
         </a>
+        {% endfor %}
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Probabilidad de pago</span>
+        {% set base_prob = '/crm?estado=' ~ (estado or 'hoy') ~ '&vista=' ~ (vista or 'todas') ~ ('&q=' ~ q if q else '') ~ ('&conjunto_id=' ~ conjunto_id if conjunto_id else '') ~ ('&etapa=' ~ etapa if etapa else '') %}
+        <a href="{{ base_prob }}" class="rounded-xl border px-3 py-2 text-xs font-bold {% if not probabilidad %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-slate-700 border-slate-200{% endif %}">Todas</a>
+        {% for nivel, tono in [('Alta', 'emerald'), ('Media', 'amber'), ('Baja', 'rose'), ('Sin datos', 'slate')] %}
+        <a href="{{ base_prob }}&probabilidad={{ nivel }}" class="rounded-xl border px-3 py-2 text-xs font-bold
+            {% if probabilidad == nivel %}
+                {% if tono == 'emerald' %}bg-emerald-600 text-white border-emerald-600
+                {% elif tono == 'amber' %}bg-amber-500 text-white border-amber-500
+                {% elif tono == 'rose' %}bg-rose-600 text-white border-rose-600
+                {% else %}bg-slate-700 text-white border-slate-700{% endif %}
+            {% else %}
+                {% if tono == 'emerald' %}bg-emerald-50 text-emerald-800 border-emerald-200
+                {% elif tono == 'amber' %}bg-amber-50 text-amber-800 border-amber-200
+                {% elif tono == 'rose' %}bg-rose-50 text-rose-800 border-rose-200
+                {% else %}bg-white text-slate-700 border-slate-200{% endif %}
+            {% endif %}">{{ nivel }}{% if niveles_probabilidad %} · {{ niveles_probabilidad.get(nivel, 0) }}{% endif %}</a>
         {% endfor %}
     </div>
 
@@ -102,6 +123,7 @@
                         <th class="text-right font-bold px-4 py-3">Saldo</th>
                         <th class="text-left font-bold px-4 py-3">Etapa</th>
                         <th class="text-left font-bold px-4 py-3">Estado de la cuenta</th>
+                        <th class="text-left font-bold px-4 py-3">Probabilidad de pago</th>
                         <th class="text-left font-bold px-4 py-3">Encargado</th>
                         <th class="text-left font-bold px-4 py-3">Última gestión</th>
                         <th class="px-4 py-3"></th>
@@ -134,6 +156,21 @@
                                 {{ c.estado_cuenta.etiqueta }}
                             </span>
                             <div class="text-xs text-slate-500 mt-1">{{ c.estado_cuenta.detalle }}</div>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            {% if c.probabilidad %}
+                            {% set tp = c.probabilidad.tono %}
+                            <span class="inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold
+                                {% if tp == 'rose' %}bg-rose-50 text-rose-800 border-rose-200
+                                {% elif tp == 'emerald' %}bg-emerald-50 text-emerald-800 border-emerald-200
+                                {% elif tp == 'amber' %}bg-amber-50 text-amber-800 border-amber-200
+                                {% else %}bg-slate-100 text-slate-700 border-slate-200{% endif %}"
+                                title="{{ c.probabilidad.razones | join(' · ') }}">
+                                {{ c.probabilidad.nivel }}{% if c.probabilidad.puntaje is not none %} · {{ c.probabilidad.puntaje }}{% endif %}
+                            </span>
+                            {% else %}
+                            <span class="text-xs text-slate-400">—</span>
+                            {% endif %}
                         </td>
                         <td class="px-4 py-3 text-xs text-slate-700">{{ c.auxiliar_nombre or 'Sin encargado' }}</td>
                         <td class="px-4 py-3 text-xs text-slate-600">
@@ -194,9 +231,9 @@
     {% endif %}
     {% if paginas and paginas > 1 %}
     <div class="flex items-center gap-3 text-sm">
-        {% if pagina > 1 %}<a class="font-bold text-blue-700" href="/crm?estado={{ estado }}&vista={{ vista }}&pagina={{ pagina - 1 }}{% if q %}&q={{ q }}{% endif %}">Anterior</a>{% endif %}
+        {% if pagina > 1 %}<a class="font-bold text-blue-700" href="/crm?estado={{ estado }}&vista={{ vista }}&pagina={{ pagina - 1 }}{% if q %}&q={{ q }}{% endif %}{% if probabilidad %}&probabilidad={{ probabilidad }}{% endif %}">Anterior</a>{% endif %}
         <span>Página {{ pagina }} de {{ paginas }} · {{ total_vista }} cuenta(s)</span>
-        {% if pagina < paginas %}<a class="font-bold text-blue-700" href="/crm?estado={{ estado }}&vista={{ vista }}&pagina={{ pagina + 1 }}{% if q %}&q={{ q }}{% endif %}">Siguiente</a>{% endif %}
+        {% if pagina < paginas %}<a class="font-bold text-blue-700" href="/crm?estado={{ estado }}&vista={{ vista }}&pagina={{ pagina + 1 }}{% if q %}&q={{ q }}{% endif %}{% if probabilidad %}&probabilidad={{ probabilidad }}{% endif %}">Siguiente</a>{% endif %}
     </div>
     {% endif %}
 

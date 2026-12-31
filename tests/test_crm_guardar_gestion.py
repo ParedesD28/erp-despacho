@@ -84,8 +84,9 @@ class CrmGuardarGestionTests(unittest.TestCase):
         # No enviar inmueble_id="" (antes rompía parsers más estrictos).
         self.assertNotIn("cuenta.inmueble_id or ''", html)
         self.assertIn("{% if cuenta.inmueble_id %}", html)
-        self.assertNotIn('name="promesa_pago_fecha"', html)
-        self.assertIn("tipos_contacto", html)
+        self.assertIn('name="promesa_pago_fecha"', html)
+        self.assertIn("canales_gestion", html)
+        self.assertIn('name="resultado_contacto"', html)
         self.assertIn("Acuerdo de pago", html)
 
     def test_crm_guardar_usa_realdic_tcursor(self):
@@ -127,6 +128,10 @@ class CrmGuardarGestionTests(unittest.TestCase):
                         resumen="Cliente atendió y promete pago",
                         promesa_pago_fecha=None,
                         identificacion_deudor="1234567890",
+                        canal="LLAMADA",
+                        resultado_contacto="CONTACTADO_TITULAR",
+                        resultado_gestion="SIN_RESULTADO",
+                        promesa_valor=None,
                     )
 
         self.assertEqual(resp, "redir")
@@ -145,6 +150,9 @@ class CrmGuardarGestionTests(unittest.TestCase):
         self.assertEqual(insert_params[3], "Llamada Telefónica")
         self.assertEqual(insert_params[5], None)
         self.assertEqual(insert_params[7], "Laura Ejemplo")
+        self.assertEqual(insert_params[8], "LLAMADA")
+        self.assertEqual(insert_params[9], "CONTACTADO_TITULAR")
+        self.assertEqual(insert_params[10], "SIN_RESULTADO")
         self.assertNotIn("'ERP'", insert_sql)
         redir.assert_called_once()
         kwargs = redir.call_args.kwargs
