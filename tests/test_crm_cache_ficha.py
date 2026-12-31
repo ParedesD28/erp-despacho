@@ -103,6 +103,10 @@ class CacheFichaBaseLocalTests(unittest.TestCase):
         import db
         from psycopg2.extras import RealDictCursor
 
+        # db lee DATABASE_URL al importarse. En CI solo existe TEST_DATABASE_URL,
+        # y otros tests ya importaron db sin esa variable.
+        db._DSN = os.environ["DATABASE_URL"]
+
         conn = db.get_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
